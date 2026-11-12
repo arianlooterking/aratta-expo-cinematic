@@ -49,6 +49,7 @@ import { SearchPalette } from "./SearchPalette";
 import { TOUR_KEYS, TOUR_ROUTES, TourProvider, useTour } from "./Tour";
 import { AvatarChooser, StaffAvatar } from "./people";
 import { useChatBadge } from "./chat/useChat";
+import { useAccessRequestCount } from "./team/AccessRequests";
 import { IconButton, MenuItem, Popover } from "./ui";
 import { useToday } from "./useToday";
 
@@ -106,6 +107,7 @@ function Shell({
   // Full-height screens manage their own scrolling.
   const isFull = isMap || isChat;
   const chat = useChatBadge();
+  const accessRequests = useAccessRequestCount();
   const search = useSearchParams();
   const inConversation = isChat && Boolean(search?.get("c"));
 
@@ -170,12 +172,13 @@ function Shell({
       },
       { href: `${base}/tasks`, label: t(lang, "tasks"), icon: <ListTodo className={icon} />, match: (p) => p.startsWith(`${base}/tasks`), badge: today.myTasksDue, tone: "danger" },
     ];
-    team.push({ href: `${base}/team`, label: t(lang, "team"), icon: <Users className={icon} />, match: (p) => p.startsWith(`${base}/team`) });
+    // With requests waiting, the link opens them.
+    team.push({ href: accessRequests ? `${base}/team?tab=requests` : `${base}/team`, label: t(lang, "team"), icon: <Users className={icon} />, match: (p) => p.startsWith(`${base}/team`), badge: accessRequests });
     team.push({ href: `${base}/agents`, label: fa ? "دستیارهای هوشمند" : "AI agents", icon: <Bot className={icon} />, match: (p) => p.startsWith(`${base}/agents`) });
     if (can.manage) team.push({ href: `${base}/settings`, label: t(lang, "settings"), icon: <Settings2 className={icon} />, match: (p) => p.startsWith(`${base}/settings`) });
     out.push({ label: fa ? "تیم و سازمان" : "Team and setup", items: team });
     return out;
-  }, [base, lang, fa, can.finance, can.manage, today.followUps, today.overdueInvoices, today.myTasksDue, openProblems, chat.badge, chat.mentions]);
+  }, [base, lang, fa, can.finance, can.manage, today.followUps, today.overdueInvoices, today.myTasksDue, openProblems, chat.badge, chat.mentions, accessRequests]);
   const nav = groups.flatMap((g) => g.items);
   const tabs: NavItem[] = [
     nav[0],

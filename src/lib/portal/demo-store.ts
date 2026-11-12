@@ -3,14 +3,14 @@
 import { afterChatMessage, dmKey } from "./chat.ts";
 import { carryFurniture, cleanStaffIds, deriveBooth, deriveHandoverPeople, deriveOrder, deriveProblem, deriveTeam, staffChangeError } from "./rules.ts";
 import { DEMO_STAFF_ID } from "./demo-seed.ts";
-import { PortalStore, newId, type AnyRow, type Collection, type HistoryQuery, type MyProfilePatch } from "./store.ts";
+import { PortalStore, newId, type AccessChoice, type AnyRow, type Collection, type HistoryQuery, type MyProfilePatch } from "./store.ts";
 import { passwordProblem } from "./team.ts";
 import type { AuditEntry, Insert, MutationResult, Patch, PortalTable, Row } from "./types";
 
 const STORAGE_KEY = "aratta.portal.demo.v1";
 const HISTORY_KEY = "aratta.portal.demo.history.v1";
 /** Tables whose changes are kept in the history, as the audit triggers do. */
-const AUDITED = new Set<PortalTable>(["staff_members", "teams", "exhibitions", "halls", "booths", "deals", "invoices", "payments", "tasks", "equipment_orders"]);
+const AUDITED = new Set<PortalTable>(["staff_members", "teams", "exhibitions", "halls", "booths", "deals", "invoices", "payments", "tasks", "equipment_orders", "access_requests", "access_settings"]);
 const HISTORY_MAX = 400;
 
 type Tables = Record<PortalTable, Map<string, AnyRow>>;
@@ -38,6 +38,8 @@ const TABLES: PortalTable[] = [
   "chat_channels",
   "chat_members",
   "chat_messages",
+  "access_requests",
+  "access_settings",
 ];
 
 // Column defaults, as in the migrations, so demo rows look like database rows.
@@ -84,6 +86,10 @@ function defaults(table: PortalTable, now: string): Record<string, unknown> {
       return { ...stamps, kind: "channel", slug: null, name: null, topic: null, is_private: false, is_default: false, exhibition_id: null, dm_key: null, created_by: null, last_message_at: null, last_message_preview: null, archived_at: null };
     case "chat_members":
       return { last_read_at: now, unread_count: 0, mention_count: 0, muted: false, joined_at: now };
+    case "access_requests":
+      return { ...stamps, method: "email", email_verified: false, company: null, job_title: null, note: null, state: "pending", decline_reason: null, staff_id: null, decided_by: null, decided_at: null };
+    case "access_settings":
+      return { updated_at: now, singleton: true, requests_open: true };
     case "chat_messages":
       return { created_at: now, author_id: null, bot_name: null, kind: "text", body: "", mentions: [], attachments: [], reply_to: null, link: null, entity_type: null, entity_id: null, edited_at: null, deleted_at: null };
   }
@@ -133,6 +139,11 @@ export class DemoStore extends PortalStore {
       if (!saved.chat_channels) {
         const seed = this.seed();
         for (const t of ["chat_channels", "chat_members", "chat_messages"] as const) saved[t] = seed[t] ?? [];
+      }
+      // A demo saved before access requests existed gets the samples too.
+      if (!saved.access_settings) {
+        const seed = this.seed();
+        for (const t of ["access_requests", "access_settings"] as const) saved[t] = seed[t] ?? [];
       }
       return this.fromSnapshot(saved);
     } catch {
@@ -483,6 +494,63 @@ export class DemoStore extends PortalStore {
   async setStaffPassword(staffId: string, password: string) {
     if (!this.isStaff(staffId)) return this.fail("missing");
     if (passwordProblem(password)) return this.fail("password-length");
+    return { ok: true as const };
+  }
+
+  // The demo user is the owner, so the same rules as the database apply to them.
+  async approveAccessRequest(requestId: string, choice: AccessChoice) {
+    const request = this.tables.access_requests.get(requestId);
+    if (!request) return { ok: false as const, error: "missing" };
+    if (request.state === "approved") return { ok: false as const, error: "access_request:decided" };
+    const email = String(request.email).toLowerCase();
+    const existing = [...this.tables.staff_members.values()].find((s) => String(s.email).toLowerCase() === email);
+    let staffId: string;
+    if (existing) {
+      const saved = await this.update("staff_members", existing.id, {
+        status: "active",
+        role: choice.role,
+        departments: choice.departments,
+        display_name: (existing.display_name as string | null) ?? (request.full_name as string),
+        phone: (existing.phone as string | null) ?? (request.phone as string),
+        job_title: (existing.job_title as string | null) ?? (request.job_title as string | null),
+      });
+      if (!saved.ok) return saved;
+      staffId = existing.id;
+    } else {
+      staffId = newId();
+      const saved = await this.insert("staff_members", {
+        id: staffId,
+        email,
+        display_name: request.full_name as string,
+        job_title: request.job_title as string | null,
+        phone: request.phone as string,
+        role: choice.role,
+        departments: choice.departments,
+        status: "active",
+        invited_by: DEMO_STAFF_ID,
+      });
+      if (!saved.ok) return saved;
+    }
+    for (const teamId of choice.teamIds) {
+      const team = this.tables.teams.get(teamId);
+      if (team && !(team.member_ids as string[]).includes(staffId)) await this.update("teams", teamId, { member_ids: [...(team.member_ids as string[]), staffId] });
+    }
+    await this.update("access_requests", requestId, { state: "approved", staff_id: staffId, decided_by: DEMO_STAFF_ID, decided_at: new Date().toISOString(), decline_reason: null } as never);
+    return { ok: true as const, staffId };
+  }
+
+  async declineAccessRequest(requestId: string, reason: string | null) {
+    const request = this.tables.access_requests.get(requestId);
+    if (!request) return { ok: false as const, error: "missing" };
+    if (request.state !== "pending") return { ok: false as const, error: "access_request:decided" };
+    await this.update("access_requests", requestId, { state: "declined", decline_reason: reason?.trim() || null, decided_by: DEMO_STAFF_ID, decided_at: new Date().toISOString() } as never);
+    return { ok: true as const };
+  }
+
+  async setAccessRequestsOpen(open: boolean) {
+    const row = [...this.tables.access_settings.values()][0];
+    if (!row) return { ok: false as const, error: "missing" };
+    await this.update("access_settings", row.id, { requests_open: open } as never);
     return { ok: true as const };
   }
 

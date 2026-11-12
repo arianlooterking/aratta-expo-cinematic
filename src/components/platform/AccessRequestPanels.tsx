@@ -498,7 +498,7 @@ export function RequestPanel({
         </Notice>
         <dl className="grid gap-x-4 gap-y-2 rounded-2xl border border-[#10211d]/10 p-4 text-sm sm:grid-cols-[auto_1fr]">
           <dt className="text-[#65726d]">{t.fullName}</dt>
-          <dd className="font-semibold">{request.full_name}</dd>
+          <dd dir="auto" className="font-semibold">{request.full_name}</dd>
           <dt className="text-[#65726d]">{t.phone}</dt>
           <dd><bdi dir="ltr">{request.phone}</bdi></dd>
           {request.company ? (
@@ -537,7 +537,7 @@ export function RequestPanel({
         {request?.decline_reason ? (
           <p>
             <span className="font-semibold">{t.reason}: </span>
-            {request.decline_reason}
+            <bdi>{request.decline_reason}</bdi>
           </p>
         ) : null}
         <p>{t.declinedBody}</p>

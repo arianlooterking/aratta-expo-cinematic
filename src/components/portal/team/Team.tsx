@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Download, History as HistoryIcon, KeyRound, Search, UserPlus, Users, UsersRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, History as HistoryIcon, Inbox, KeyRound, Search, UserPlus, Users, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -17,13 +17,14 @@ import { useCollection, useNow, usePortal } from "../PortalProvider";
 import { personName, StaffAvatar } from "../people";
 import { normalizeSearch } from "../SearchPalette";
 import { Button, Card, Empty, Input, Segmented, Select, Skeleton } from "../ui";
+import { AccessRequests, useAccessRequestCount } from "./AccessRequests";
 import { History } from "./History";
 import { InviteSheet } from "./InviteSheet";
 import { RolesMatrix } from "./RolesMatrix";
 import { DepartmentChips, RolePill, Stat, StatusPill, TeamChip } from "./shared";
 import { TeamsBoard } from "./TeamsBoard";
 
-type Tab = "people" | "teams" | "roles" | "history";
+type Tab = "people" | "requests" | "teams" | "roles" | "history";
 
 export function Team() {
   const { lang, can } = usePortal();
@@ -31,7 +32,8 @@ export function Team() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const tabs: Tab[] = ["people", "teams", "roles", ...(can.manage ? (["history"] as const) : [])];
+  const tabs: Tab[] = ["people", ...(can.admin ? (["requests"] as const) : []), "teams", "roles", ...(can.manage ? (["history"] as const) : [])];
+  const waiting = useAccessRequestCount();
   const requested = params.get("tab") as Tab | null;
   const tab: Tab = requested && tabs.includes(requested) ? requested : "people";
   const setTab = (next: Tab) => {
@@ -68,6 +70,24 @@ export function Team() {
           onChange={setTab}
           options={[
             { value: "people", label: fa ? "کارکنان" : "People", icon: <Users className="size-4" /> },
+            ...(can.admin
+              ? [
+                  {
+                    value: "requests" as const,
+                    label: (
+                      <>
+                        {fa ? "درخواست‌های دسترسی" : "Access requests"}
+                        {waiting ? (
+                          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-p-danger px-1 text-[11px] font-semibold leading-none text-white tabular-nums">
+                            {num(lang, waiting)}
+                          </span>
+                        ) : null}
+                      </>
+                    ),
+                    icon: <Inbox className="size-4" />,
+                  },
+                ]
+              : []),
             { value: "teams", label: fa ? "تیم ها" : "Teams", icon: <UsersRound className="size-4" /> },
             { value: "roles", label: fa ? "نقش ها و دسترسی" : "Roles and access", icon: <KeyRound className="size-4" /> },
             ...(can.manage ? [{ value: "history" as const, label: fa ? "تاریخچه" : "History", icon: <HistoryIcon className="size-4" /> }] : []),
@@ -75,6 +95,7 @@ export function Team() {
         />
       </div>
       {tab === "people" ? <People teams={teams.rows as TeamRow[]} onInvite={() => setInviting(true)} /> : null}
+      {tab === "requests" ? <AccessRequests /> : null}
       {tab === "teams" ? <TeamsBoard /> : null}
       {tab === "roles" ? <RolesMatrix /> : null}
       {tab === "history" ? <History tables={["staff_members", "teams", "exhibitions"]} /> : null}

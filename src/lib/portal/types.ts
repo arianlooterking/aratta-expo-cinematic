@@ -22,7 +22,9 @@ export type PortalTable =
   | "notifications"
   | "chat_channels"
   | "chat_members"
-  | "chat_messages";
+  | "chat_messages"
+  | "access_requests"
+  | "access_settings";
 
 export type Row<T extends PortalTable> = Tables<T>;
 export type Insert<T extends PortalTable> = TablesInsert<T>;
@@ -46,6 +48,7 @@ export type Problem = Row<"problems">;
 export type StaffMember = Row<"staff_members">;
 export type Notification = Row<"notifications">;
 export type Team = Row<"teams">;
+export type AccessRequest = Row<"access_requests">;
 
 /** One entry of the change history (audit_log). */
 export type AuditEntry = {

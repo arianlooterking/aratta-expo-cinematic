@@ -12,6 +12,8 @@ import {
   signUpProblem,
 } from "../src/lib/platform/access-requests.ts";
 import { providersFromSettings, providersOverridden, signInProviders } from "../src/lib/platform/sign-in.ts";
+import { DemoStore } from "../src/lib/portal/demo-store.ts";
+import { demoSeed } from "../src/lib/portal/demo-seed.ts";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 const MIGRATION = "../supabase/migrations/20261112140000_access_requests.sql";
@@ -97,6 +99,47 @@ test("pages send each person to the right place", async () => {
   const buttons = await read("../src/components/platform/ProviderButtons.tsx");
   assert.match(buttons, /new URL\("\/auth\/callback", window\.location\.origin\)/, "returns to the origin it started on");
   assert.match(buttons, /startNativeSignIn/, "the phone app uses the system browser");
+});
+
+test("the demo approves and declines requests like the database", async () => {
+  const seed = demoSeed();
+  const store = new DemoStore(() => seed);
+  const [partner, matching] = seed.access_requests;
+  const team = seed.teams[0];
+  const approved = await store.approveAccessRequest(partner.id, { role: "member", departments: ["operations"], teamIds: [team.id] });
+  assert.equal(approved.ok, true);
+  const snapshot = (table) => store.getSnapshot(table).rows;
+  const rows = () => {
+    const unsubscribe = [];
+    for (const table of ["staff_members", "teams", "access_requests"]) unsubscribe.push(store.subscribe(table, null, () => {}));
+    return unsubscribe;
+  };
+  const stop = rows();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const staff = snapshot("staff_members").find((s) => s.email === "partner@buildco.example");
+  assert.equal(staff?.status, "active");
+  assert.equal(staff?.role, "member");
+  assert.deepEqual(staff?.departments, ["operations"]);
+  assert.ok(snapshot("teams").find((t) => t.id === team.id)?.member_ids.includes(staff.id), "joins the chosen team");
+  assert.equal(snapshot("access_requests").find((r) => r.id === partner.id)?.state, "approved");
+  assert.equal((await store.approveAccessRequest(partner.id, { role: "member", departments: [], teamIds: [] })).ok, false, "only once");
+
+  // The unverified request with the invited colleague's email links to that record when approved.
+  const invited = seed.staff_members.find((s) => s.email === matching.email);
+  assert.equal(invited?.status, "invited");
+  assert.equal((await store.declineAccessRequest(matching.id, "  Not yet ")).ok, true);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const declined = snapshot("access_requests").find((r) => r.id === matching.id);
+  assert.equal(declined?.state, "declined");
+  assert.equal(declined?.decline_reason, "Not yet");
+  assert.equal((await store.declineAccessRequest(matching.id, null)).ok, false, "no second decline");
+  assert.equal((await store.approveAccessRequest(matching.id, { role: "viewer", departments: [], teamIds: [] })).ok, true, "approve after a decline");
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const linked = snapshot("staff_members").find((s) => s.id === invited.id);
+  assert.equal(linked?.status, "active");
+  assert.equal(linked?.role, "viewer");
+  assert.equal(snapshot("staff_members").filter((s) => s.email === matching.email).length, 1, "no second record");
+  for (const unsubscribe of stop) unsubscribe();
 });
 
 test("the migration closes every new table and function before granting", async () => {

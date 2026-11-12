@@ -277,6 +277,8 @@ export function demoSeed(): DemoSnapshot {
     chat_channels: [],
     chat_members: [],
     chat_messages: [],
+    access_requests: [],
+    access_settings: [],
   };
   const push = (table: keyof DemoSnapshot, r: Record<string, unknown>) => {
     out[table].push(r as AnyRow);
@@ -980,6 +982,49 @@ export function demoSeed(): DemoSnapshot {
       if (mentionsMe && m.staff_id === DEMO_STAFF_ID) m.mention_count = Number(m.mention_count) + 1;
     }
   }
+
+  // Access requests: a partner who used Google, and someone who registered
+  // with the invited colleague's address (unverified).
+  push("access_settings", { id: id(), singleton: true, requests_open: true, updated_at: now });
+  const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+  push("access_requests", {
+    id: id(),
+    user_id: id(),
+    email: "partner@buildco.example",
+    method: "google",
+    email_verified: true,
+    full_name: "پویا مرادی",
+    phone: "09121234567",
+    company: "غرفه‌سازی بنا",
+    job_title: "مدیر پروژه",
+    note: "پیمانکار غرفه‌سازی سالن ۳ هستیم و باید برنامهٔ تحویل را ببینیم.",
+    state: "pending",
+    decline_reason: null,
+    staff_id: null,
+    decided_by: null,
+    decided_at: null,
+    created_at: hoursAgo(3),
+    updated_at: hoursAgo(3),
+  });
+  push("access_requests", {
+    id: id(),
+    user_id: id(),
+    email: "new.colleague@example.com",
+    method: "email",
+    email_verified: false,
+    full_name: "Laleh Karimi",
+    phone: "09359876543",
+    company: null,
+    job_title: null,
+    note: null,
+    state: "pending",
+    decline_reason: null,
+    staff_id: null,
+    decided_by: null,
+    decided_at: null,
+    created_at: hoursAgo(26),
+    updated_at: hoursAgo(26),
+  });
 
   return out;
 }
