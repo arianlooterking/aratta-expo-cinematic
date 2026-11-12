@@ -684,6 +684,17 @@ $$;
 revoke execute on function public.access_request_decline(uuid, text) from public, anon, authenticated, service_role;
 grant execute on function public.access_request_decline(uuid, text) to authenticated;
 
+-- Colleagues invited after they had already signed in with Google or Apple
+-- were never linked (the old trigger only ran at sign-in). Link them now,
+-- under the same rule as above.
+select public.link_staff_for_user(u.id)
+from auth.users u
+where u.is_sso_user is not true
+  and exists (
+    select 1 from public.staff_members s
+    where s.user_id is null and lower(s.email) = lower(u.email)
+  );
+
 -- Live updates: the admins' list and badge, and the requester's status page.
 do $$
 begin
