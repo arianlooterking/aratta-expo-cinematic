@@ -506,6 +506,7 @@ export class DemoStore extends PortalStore {
     const existing = [...this.tables.staff_members.values()].find((s) => String(s.email).toLowerCase() === email);
     let staffId: string;
     if (existing) {
+      if (!request.email_verified) return { ok: false as const, error: "access_request:unverified_invite" };
       const saved = await this.update("staff_members", existing.id, {
         status: "active",
         role: choice.role,

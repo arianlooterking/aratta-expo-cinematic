@@ -177,6 +177,8 @@ function RequestCard({
   const x = useExhibition();
   const decider = r.decided_by ? x.staffById.get(r.decided_by) : null;
   const linkedElsewhere = match?.user_id && match.user_id !== r.user_id;
+  // The database refuses to put an unchecked email onto an invited colleague's record.
+  const uncheckedInvite = Boolean(match) && !linkedElsewhere && !r.email_verified && r.state === "pending";
 
   return (
     <Card className="space-y-3 p-4">
@@ -224,7 +226,7 @@ function RequestCard({
       {r.note ? <p dir="auto" className="whitespace-pre-line rounded-xl bg-p-surface-2 px-3 py-2 text-[13px] leading-relaxed text-p-ink-2">{r.note}</p> : null}
 
       {match && r.state === "pending" ? (
-        <p className={cn("flex items-start gap-2 rounded-xl px-3 py-2 text-xs leading-relaxed", linkedElsewhere ? "bg-p-danger-soft text-p-danger" : "bg-p-info-soft text-p-info")}>
+        <p className={cn("flex items-start gap-2 rounded-xl px-3 py-2 text-xs leading-relaxed", linkedElsewhere || uncheckedInvite ? "bg-p-danger-soft text-p-danger" : "bg-p-info-soft text-p-info")}>
           <Link2 className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span>
             {linkedElsewhere ? (
@@ -232,6 +234,18 @@ function RequestCard({
                 <>این ایمیل از قبل به حساب <bdi>«{personName(match, lang)}»</bdi> وصل است و این درخواست تأیید نمی‌شود.</>
               ) : (
                 <>This email already belongs to <bdi>{personName(match, lang)}</bdi>’s account, so this request can’t be approved.</>
+              )
+            ) : uncheckedInvite ? (
+              fa ? (
+                <>
+                  همکاری با همین ایمیل دعوت شده است{match.display_name ? <> (<bdi>{match.display_name}</bdi>)</> : null}، ولی ایمیل این درخواست تأیید
+                  نشده و تأیید نمی‌شود. برای آن همکار در فهرست کارکنان «گذرواژه شروع» بگذارید.
+                </>
+              ) : (
+                <>
+                  A colleague was invited with this email{match.display_name ? <> (<bdi>{match.display_name}</bdi>)</> : null}, but this
+                  request’s email isn’t verified, so it can’t be approved. Give that colleague a starting password from the staff list instead.
+                </>
               )
             ) : match.display_name ? (
               fa ? (
@@ -244,11 +258,6 @@ function RequestCard({
             ) : (
               "A colleague was invited with this email. Approving links this account to their record."
             )}
-            {!linkedElsewhere && !r.email_verified
-              ? fa
-                ? " ایمیل تأیید نشده است؛ پیش از تأیید مطمئن شوید خود او است."
-                : " The email isn’t verified, so make sure it’s really them first."
-              : ""}
           </span>
         </p>
       ) : null}
@@ -265,12 +274,12 @@ function RequestCard({
             <Button size="sm" tone="ghost" icon={<CircleSlash className="size-4" />} onClick={onDecline}>
               {fa ? "رد" : "Decline"}
             </Button>
-            <Button size="sm" tone="primary" icon={<UserCheck className="size-4" />} onClick={onApprove} disabled={Boolean(linkedElsewhere)}>
+            <Button size="sm" tone="primary" icon={<UserCheck className="size-4" />} onClick={onApprove} disabled={Boolean(linkedElsewhere) || uncheckedInvite}>
               {fa ? "تأیید و تعیین نقش" : "Approve"}
             </Button>
           </div>
         ) : r.state === "declined" ? (
-          <Button size="sm" icon={<UserCheck className="size-4" />} onClick={onApprove} disabled={Boolean(linkedElsewhere)}>
+          <Button size="sm" icon={<UserCheck className="size-4" />} onClick={onApprove} disabled={Boolean(linkedElsewhere) || uncheckedInvite}>
             {fa ? "تأیید با وجود رد" : "Approve instead"}
           </Button>
         ) : null}

@@ -27,6 +27,8 @@ export type AccessRequestProblem =
   | "staff"
   | "decided"
   | "email_taken"
+  | "unverified_invite"
+  | "two_sign_ins"
   | "sign_in"
   | "owner_only"
   | "not_permitted"
@@ -45,6 +47,8 @@ const CODES = new Set<AccessRequestProblem>([
   "staff",
   "decided",
   "email_taken",
+  "unverified_invite",
+  "two_sign_ins",
   "sign_in",
 ]);
 
@@ -114,6 +118,14 @@ export const accessRequestMessages: Record<AccessRequestProblem, { fa: string; e
   staff: { fa: "این حساب از قبل دسترسی دارد.", en: "This account already has access." },
   decided: { fa: "این درخواست بررسی شده و دیگر تغییر نمی‌کند.", en: "This request has been decided and can’t be changed." },
   email_taken: { fa: "این ایمیل به حساب دیگری وصل است.", en: "This email belongs to another account." },
+  unverified_invite: {
+    fa: "ایمیل این درخواست تأیید نشده و با ایمیل یک همکار دعوت‌شده یکی است. برای آن همکار در فهرست کارکنان «گذرواژه شروع» بگذارید.",
+    en: "This email isn’t verified and matches an invited colleague. Give that colleague a starting password from the staff list instead.",
+  },
+  two_sign_ins: {
+    fa: "این حساب دو راه ورود دارد، گذرواژه و گوگل یا اپل، که شاید مال دو نفر باشد. درخواست را رد کنید و این فرد را با «دعوت» و گذرواژه شروع اضافه کنید.",
+    en: "This account has two ways in, a password and Google or Apple, which may belong to two people. Decline it and add the person through Invite with a starting password.",
+  },
   sign_in: { fa: "دوباره وارد شوید.", en: "Please sign in again." },
   owner_only: { fa: "فقط مالک می‌تواند دسترسی مالک بدهد.", en: "Only an owner can grant owner access." },
   not_permitted: { fa: "اجازهٔ این کار را ندارید.", en: "You don’t have permission to do that." },

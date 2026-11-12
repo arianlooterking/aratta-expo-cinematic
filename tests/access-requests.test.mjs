@@ -65,6 +65,8 @@ test("refusals from the database read as plain reasons", () => {
   assert.equal(accessRequestProblem({ message: "access_request:later" }), "later");
   assert.equal(accessRequestProblem({ message: "access_request:closed" }), "closed");
   assert.equal(accessRequestProblem({ message: "access_request:made_up" }), "unknown");
+  assert.equal(accessRequestProblem({ message: "access_request:unverified_invite" }), "unverified_invite");
+  assert.equal(accessRequestProblem({ message: "access_request:two_sign_ins" }), "two_sign_ins");
   assert.equal(accessRequestProblem({ message: "Only an owner can grant owner access" }), "owner_only");
   assert.equal(accessRequestProblem({ message: "Only admins and owners decide access requests" }), "not_permitted");
   assert.equal(accessRequestProblem({ name: "AuthRetryableFetchError" }), "offline");
@@ -124,20 +126,23 @@ test("the demo approves and declines requests like the database", async () => {
   assert.equal(snapshot("access_requests").find((r) => r.id === partner.id)?.state, "approved");
   assert.equal((await store.approveAccessRequest(partner.id, { role: "member", departments: [], teamIds: [] })).ok, false, "only once");
 
-  // The unverified request with the invited colleague's email links to that record when approved.
+  // An unverified request with an invited colleague's email is never put on
+  // that colleague's record, before or after a decline.
   const invited = seed.staff_members.find((s) => s.email === matching.email);
   assert.equal(invited?.status, "invited");
+  const refused = await store.approveAccessRequest(matching.id, { role: "viewer", departments: [], teamIds: [] });
+  assert.equal(refused.ok, false, "an unchecked email is not approved onto an invite");
+  assert.equal(accessRequestProblem({ message: refused.error }), "unverified_invite");
   assert.equal((await store.declineAccessRequest(matching.id, "  Not yet ")).ok, true);
   await new Promise((resolve) => setTimeout(resolve, 5));
   const declined = snapshot("access_requests").find((r) => r.id === matching.id);
   assert.equal(declined?.state, "declined");
   assert.equal(declined?.decline_reason, "Not yet");
   assert.equal((await store.declineAccessRequest(matching.id, null)).ok, false, "no second decline");
-  assert.equal((await store.approveAccessRequest(matching.id, { role: "viewer", departments: [], teamIds: [] })).ok, true, "approve after a decline");
+  assert.equal((await store.approveAccessRequest(matching.id, { role: "viewer", departments: [], teamIds: [] })).ok, false, "still refused after a decline");
   await new Promise((resolve) => setTimeout(resolve, 5));
-  const linked = snapshot("staff_members").find((s) => s.id === invited.id);
-  assert.equal(linked?.status, "active");
-  assert.equal(linked?.role, "viewer");
+  const untouched = snapshot("staff_members").find((s) => s.id === invited.id);
+  assert.equal(untouched?.status, "invited");
   assert.equal(snapshot("staff_members").filter((s) => s.email === matching.email).length, 1, "no second record");
   for (const unsubscribe of stop) unsubscribe();
 });

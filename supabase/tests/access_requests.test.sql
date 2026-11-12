@@ -303,15 +303,38 @@ select ar_test.expect_error(
   format($$select public.access_request_decline((select id from public.access_requests where email = 'unchecked@example.test'), %L)$$, repeat('r', 501)),
   'reason is capped', 'access_request:too_long');
 
--- Approving a self-registered request for an invited colleague's email is the
--- admin's call: it links the existing staff record.
-select public.access_request_approve((select id from public.access_requests where email = 'invited@example.test'), 'viewer');
+-- A self-registered request for an invited colleague's email is refused even
+-- for an admin: nobody has checked the address, so approving could hand the
+-- colleague's record to someone else. Same for an unverified provider email.
+select ar_test.expect_error(
+  $$select public.access_request_approve((select id from public.access_requests where email = 'invited@example.test'), 'viewer')$$,
+  'an unchecked email is not approved onto an invite', 'access_request:unverified_invite');
+select ar_test.expect_error(
+  $$select public.access_request_approve((select id from public.access_requests where email = 'unchecked@example.test'), 'viewer')$$,
+  'nor is an unverified Apple email', 'access_request:unverified_invite');
 select ar_test.as_service();
 select ar_test.expect(
-  (select id = '00000000-0000-0000-0000-0000000000c4' and status = 'active' and role = 'viewer'
-          and user_id = (select id from auth.users where email = 'invited@example.test')
-   from public.staff_members where email = 'invited@example.test'),
-  'an admin can approve it onto the invite');
+  (select status = 'invited' and user_id is null from public.staff_members where email = 'invited@example.test'),
+  'the invite stays unlinked');
+
+-- A self-made password account that Google later joined is not approved:
+-- the person who typed the password and the owner of the Google account may
+-- be two people.
+select ar_test.as_anon();
+select ar_test.sign_up('shared@gmail.test', 'Whoever Came First');
+select ar_test.as_service();
+insert into auth.identities (user_id, provider_id, provider, identity_data)
+select id, 'g-shared', 'google', '{"email":"shared@gmail.test","email_verified":true}'
+from auth.users where email = 'shared@gmail.test';
+select ar_test.expect(
+  not public.account_email_verified((select id from auth.users where email = 'shared@gmail.test')),
+  'a joined Google identity does not make a self-registered account trusted');
+select ar_test.as_user('10000000-0000-0000-0000-0000000000c2');
+select ar_test.expect_error(
+  $$select public.access_request_approve((select id from public.access_requests where email = 'shared@gmail.test'), 'member')$$,
+  'an account with two ways in is not approved', 'access_request:two_sign_ins');
+select public.access_request_decline((select id from public.access_requests where email = 'shared@gmail.test'), 'Two sign-ins');
+select ar_test.as_service();
 
 select ar_test.expect(
   (select count(*) from public.audit_log

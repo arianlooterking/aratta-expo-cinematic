@@ -574,6 +574,15 @@ grant execute on function public.access_request_save(text, text, text, text, tex
 -- for this email, with the chosen role, departments and teams. Same limits as
 -- inviting: owners and admins only, and only an owner hands out owner access
 -- or changes an owner's record (guard_staff_change enforces it too).
+--
+-- Two requests are refused even for an admin, because approving them could
+-- hand a colleague's access to someone else:
+-- - a self-made password account that Google or Apple later joined (two
+--   people may each hold a way in), and
+-- - an account with an unchecked email asking for the record of a colleague
+--   who was invited with that email.
+-- In both cases the admin gives the colleague a starting password instead,
+-- which replaces the unchecked account (auth_account_put_password).
 create or replace function public.access_request_approve(
   p_request uuid,
   p_role public.staff_role,
@@ -614,11 +623,23 @@ begin
   if exists (select 1 from public.staff_members where user_id = req.user_id) then
     raise exception 'access_request:staff';
   end if;
+  if exists (
+    select 1
+    from auth.users u
+    where u.id = req.user_id
+      and coalesce(u.raw_app_meta_data ->> 'self_registered', '') = 'true'
+      and exists (select 1 from auth.identities i where i.user_id = u.id and i.provider <> 'email')
+  ) then
+    raise exception 'access_request:two_sign_ins';
+  end if;
 
   select * into existing from public.staff_members where lower(email) = lower(req.email) for update;
   if existing.id is not null then
     if existing.user_id is not null then
       raise exception 'access_request:email_taken';
+    end if;
+    if not public.account_email_verified(req.user_id) then
+      raise exception 'access_request:unverified_invite';
     end if;
     update public.staff_members
     set user_id = req.user_id,
