@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { SignInPanel } from "@/components/platform/SignInPanel";
 import { isLang } from "@/lib/lang";
 import { getStaffSession, safeNextPath } from "@/lib/platform/session";
-import { signInProviders } from "@/lib/platform/sign-in";
+import { getSignInProviders } from "@/lib/platform/providers";
 
 type SignInPageProps = {
   params: Promise<{ lang: string }>;
@@ -23,18 +23,15 @@ export default async function SignInPage({ params, searchParams }: SignInPagePro
 
   const session = await getStaffSession();
   if (session.state === "active") redirect(destination);
+  // Signed in but not on the staff list yet: their access request.
+  if (session.state === "pending") redirect(`/${lang}/staff/request`);
 
   return (
     <SignInPanel
       lang={lang}
       next={destination}
       error={session.state === "unconfigured" ? "unconfigured" : (error ?? null)}
-      providers={signInProviders(process.env.NEXT_PUBLIC_SIGN_IN_PROVIDERS)}
-      pending={
-        session.state === "pending"
-          ? { email: session.email, suspended: session.status === "suspended" }
-          : null
-      }
+      providers={await getSignInProviders()}
     />
   );
 }

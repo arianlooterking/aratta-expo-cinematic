@@ -5,6 +5,37 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      access_requests: {
+        Row: {
+          id: string;
+          user_id: string;
+          email: string;
+          method: "google" | "apple" | "email";
+          email_verified: boolean;
+          full_name: string;
+          phone: string;
+          company: string | null;
+          job_title: string | null;
+          note: string | null;
+          state: "pending" | "approved" | "declined";
+          decline_reason: string | null;
+          staff_id: string | null;
+          decided_by: string | null;
+          decided_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        // Written only through the access_request_* functions.
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      access_settings: {
+        Row: { id: string; singleton: boolean; requests_open: boolean; updated_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       ai_agents: {
         Row: {
           id: string;
@@ -1746,6 +1777,21 @@ export type Database = {
       set_my_avatar: { Args: { p_avatar: string | null }; Returns: Database["public"]["Tables"]["staff_members"]["Row"] };
       staff_set_password: { Args: { p_staff: string; p_password: string }; Returns: undefined };
       password_change_pending: { Args: Record<PropertyKey, never>; Returns: boolean };
+      access_requests_open: { Args: Record<PropertyKey, never>; Returns: boolean };
+      set_access_requests_open: { Args: { p_open: boolean }; Returns: boolean };
+      access_request_sign_up: {
+        Args: { p_email: string; p_password: string; p_full_name: string; p_phone: string; p_company?: string | null; p_job_title?: string | null; p_note?: string | null };
+        Returns: undefined;
+      };
+      access_request_save: {
+        Args: { p_full_name: string; p_phone: string; p_company?: string | null; p_job_title?: string | null; p_note?: string | null };
+        Returns: Database["public"]["Tables"]["access_requests"]["Row"];
+      };
+      access_request_approve: {
+        Args: { p_request: string; p_role: Database["public"]["Enums"]["staff_role"]; p_departments?: Database["public"]["Enums"]["department"][]; p_teams?: string[] };
+        Returns: string;
+      };
+      access_request_decline: { Args: { p_request: string; p_reason?: string | null }; Returns: undefined };
       update_my_profile: { Args: { p_display_name?: string; p_job_title?: string; p_phone?: string; p_locale?: string; p_bio?: string; p_skills?: string[] }; Returns: Database["public"]["Tables"]["staff_members"]["Row"] };
     };
     Enums: {

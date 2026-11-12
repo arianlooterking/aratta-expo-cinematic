@@ -4,7 +4,8 @@ import type { Database } from "@/lib/platform/database.types";
 import { getSupabaseConfig } from "./config";
 
 const STAFF_PATH = /^\/(fa|en)\/staff(?:\/|$)/;
-const SIGN_IN_PATH = /^\/(fa|en)\/staff\/sign-in(?:\/|$)/;
+/** Staff pages a signed-out visitor may open: sign in, or ask for access. */
+const OPEN_PATH = /^\/(fa|en)\/staff\/(?:sign-in|join)(?:\/|$)/;
 
 /**
  * Refreshes the Supabase session cookie on every staff request and sends
@@ -37,7 +38,7 @@ export async function updateStaffSession(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
   const staffMatch = pathname.match(STAFF_PATH);
-  if (staffMatch && !user && !SIGN_IN_PATH.test(pathname)) {
+  if (staffMatch && !user && !OPEN_PATH.test(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = `/${staffMatch[1]}/staff/sign-in`;
     url.search = "";

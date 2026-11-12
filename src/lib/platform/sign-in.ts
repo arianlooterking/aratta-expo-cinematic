@@ -4,15 +4,32 @@
 export type SignInProvider = "google" | "apple";
 
 /**
- * Which Google / Apple buttons to show. They only work after the provider is
- * set up in Supabase (docs/staff-platform.md), so they stay hidden until
- * NEXT_PUBLIC_SIGN_IN_PROVIDERS lists them, e.g. "google,apple".
+ * NEXT_PUBLIC_SIGN_IN_PROVIDERS as a list, e.g. "google,apple". When it is
+ * set, it decides which Google / Apple buttons show; when it is empty, the
+ * buttons follow what is turned on in Supabase (see providers.ts).
  */
 export function signInProviders(setting: string | undefined | null): SignInProvider[] {
   const wanted = (setting ?? "")
     .split(",")
     .map((item) => item.trim().toLowerCase());
   return (["google", "apple"] as const).filter((provider) => wanted.includes(provider));
+}
+
+/** Whether NEXT_PUBLIC_SIGN_IN_PROVIDERS says anything at all ("none" hides both buttons). */
+export function providersOverridden(setting: string | undefined | null) {
+  return Boolean(setting?.trim());
+}
+
+/**
+ * The providers Supabase Auth has turned on, from its public
+ * /auth/v1/settings answer ({ external: { google: true, apple: false, ... } }).
+ * Anything unexpected counts as off.
+ */
+export function providersFromSettings(settings: unknown): SignInProvider[] {
+  const external = (settings as { external?: unknown } | null)?.external;
+  if (!external || typeof external !== "object") return [];
+  const flags = external as Record<string, unknown>;
+  return (["google", "apple"] as const).filter((provider) => flags[provider] === true);
 }
 
 export type SignInProblem = "credentials" | "too-many" | "offline" | "unknown";

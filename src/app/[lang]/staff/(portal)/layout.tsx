@@ -28,7 +28,9 @@ export default async function PortalLayout({
   // Without Supabase settings the portal runs as an in-browser demo with
   // sample data. Once connected, only active staff members get in.
   const session = await getStaffSession();
-  if (session.state === "signed-out" || session.state === "pending") redirect(`/${lang}/staff/sign-in`);
+  if (session.state === "signed-out") redirect(`/${lang}/staff/sign-in`);
+  // Signed in without staff access: the access request (profile step or status).
+  if (session.state === "pending") redirect(`/${lang}/staff/request`);
   // A starting password from an admin is replaced before anything else.
   if (session.state === "active" && session.mustChangePassword) redirect(`/${lang}/staff/password`);
 
