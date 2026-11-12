@@ -9,6 +9,7 @@ equipment hand-over, contractor permits, guest travel and team tasks.
 | Database schema, permissions, live updates, storage | `supabase/migrations/*.sql` |
 | Permission and workflow tests (plain Postgres) | `supabase/tests/`, `npm run test:db` |
 | Sign-in (email and password; Google and Apple optional) | `/[lang]/staff/sign-in`, `/[lang]/staff/password`, `/auth/callback`, `src/proxy.ts` |
+| Access requests from outside the company | `/[lang]/staff/join`, `/[lang]/staff/request`, Team and staff → Access requests |
 | Team and staff: people, profiles, teams, roles, history | `/[lang]/staff/team`, `/[lang]/staff/team/[id]` |
 | Exhibition settings (dates, venue, rates, VAT, status) | `/[lang]/staff/settings` |
 | Typed client, session, live hooks | `src/lib/supabase/*`, `src/lib/platform/*` |
@@ -84,10 +85,110 @@ needs no email service and no Google or Apple setup.
   through the API; used for the first owner), all in
   `supabase/migrations/20261112120000_password_sign_in.sql`.
 
-Google and Apple buttons appear on the sign-in screen only when
-`NEXT_PUBLIC_SIGN_IN_PROVIDERS` lists them (`google`, `apple` or both), after
-the provider is set up in Supabase (steps 3 and 4 below). An account that
-first used Google can be given a password later and keeps both.
+Google and Apple buttons appear on their own as soon as the provider is turned
+on in Supabase (see "Turning on Google and Apple sign-in" below). The site
+reads the project's public auth settings and checks again every five minutes.
+`NEXT_PUBLIC_SIGN_IN_PROVIDERS` overrides that when it is set (`google`,
+`apple`, `google,apple`, or `none` to hide both). An invited colleague who
+signs in with Google or Apple using the invited email is linked to their staff
+record straight away, as long as the provider says the email is verified. An
+account that first used Google can be given a password later and keeps both.
+
+## People outside the company: access requests
+
+- The sign-in page links to **Request access** (`/fa/staff/join`). There a
+  person either continues with Google or Apple, or creates an account with an
+  email, a password (at least 10 characters) and their details.
+- After a first Google or Apple sign-in, someone who is not staff fills in a
+  short profile: full name and mobile (required), company, job title and why
+  they need access. They then see "Your request is with the admins", or the
+  decision and the reason once an admin has decided.
+- Owners and admins find them in **Team and staff → Access requests** (the
+  menu shows how many are waiting). Each request shows how the person signed
+  up; an email and password sign-up is marked **Email not verified**, because
+  nothing checked the address. When the email matches a colleague who was
+  already invited, the card says so and approving links the account to that
+  record. **Approve** sets the role, departments and teams (an admin cannot
+  make an owner); **Decline** takes an optional reason the person will see.
+- The owner's **Allow access requests** switch is on the same tab. When it is
+  off, the request page says registration is closed and the database refuses
+  new requests. Requests already waiting can still be decided.
+- Limits, enforced in the database: 20 email and password sign-ups an hour,
+  200 waiting requests in total. Above that the page says to try again later.
+  A sign-up with an email that already has an account gets the same answer and
+  changes nothing.
+- An email and password sign-up is never linked to an invited colleague by
+  itself. If an admin later gives that colleague a starting password, the
+  unverified account is deleted first, so whoever made it loses it.
+- Approvals and declines are in the change history with who and when. The
+  database side is `supabase/migrations/20261112140000_access_requests.sql`.
+
+## Turning on Google and Apple sign-in
+
+Only the Supabase project owner can do this. The callback address both
+providers need is your Supabase project URL followed by `/auth/v1/callback`.
+The project URL is the value of `NEXT_PUBLIC_SUPABASE_URL` (Supabase →
+Project Settings → API → Project URL), so the callback looks like
+`https://<project-ref>.supabase.co/auth/v1/callback`.
+
+### Google
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and pick or
+   create a project for Aratta.
+2. APIs & Services → **OAuth consent screen**: choose **External**, enter the
+   app name (Aratta Staff), a support email and the site's domain, and publish
+   the app (otherwise only listed test users can sign in).
+3. APIs & Services → **Credentials** → Create credentials → **OAuth client ID**,
+   type **Web application**.
+4. Under **Authorised redirect URIs** add the Supabase callback
+   (`https://<project-ref>.supabase.co/auth/v1/callback`). Save, then copy the
+   **Client ID** and **Client secret**.
+5. In Supabase → Authentication → **Sign In / Providers** → **Google**: turn it
+   on, paste the Client ID and Client secret, and save.
+
+### Apple
+
+Needs a paid Apple Developer account.
+
+1. In [Apple Developer](https://developer.apple.com/account) → Certificates,
+   Identifiers & Profiles → **Identifiers**, open the App ID of the staff app
+   (`ir.arattaexpo.staff`, or create one) and tick **Sign in with Apple**.
+2. Identifiers → **+** → **Services IDs**: create one (for example
+   `ir.arattaexpo.staff.web`), tick **Sign in with Apple** → Configure: choose
+   the App ID from step 1, add the Supabase domain (`<project-ref>.supabase.co`)
+   under Domains, and the Supabase callback
+   (`https://<project-ref>.supabase.co/auth/v1/callback`) under Return URLs.
+3. **Keys** → **+**: create a key with **Sign in with Apple** enabled, download
+   the `.p8` file (you can only download it once) and note the **Key ID**. Your
+   **Team ID** is at the top right of the developer account.
+4. In Supabase → Authentication → **Sign In / Providers** → **Apple**: turn it
+   on, enter the Services ID as the Client ID, and for the secret key use the
+   generator linked from that form (Supabase docs), which builds it from the
+   Team ID, Key ID, Services ID and the `.p8` key. Save. Apple's secret expires
+   after at most six months: set a reminder to generate a new one.
+5. Staff should choose **Share My Email** so the address matches their invite.
+   If someone hides their email, their request shows an `@privaterelay.appleid.com`
+   address; approve it as usual.
+
+### Both: URL configuration in Supabase
+
+Without these, Supabase sends people back to its default Site URL (often
+`http://localhost:3000`) instead of the site.
+
+1. Authentication → **URL Configuration** → **Site URL**: the production site,
+   `https://aratta-expo-cinematic.vercel.app` (or your custom domain).
+2. **Redirect URLs**, add each of:
+   - `https://aratta-expo-cinematic.vercel.app/auth/callback` (and the custom
+     domain's `/auth/callback` if you use one),
+   - `https://aratta-expo-cinematic-*.vercel.app/**` for Vercel preview
+     deployments,
+   - `ir.arattaexpo.staff://auth/callback` for the iOS and Android apps,
+   - `http://localhost:3000/auth/callback` for local development.
+3. Authentication → Sign In / Providers: keep **Allow new users to sign up**
+   on, or people outside the company cannot sign in with Google or Apple for
+   the first time. Email and password self-registration does not use it.
+4. Open the sign-in page: the buttons appear within five minutes. If they
+   should not show yet, set `NEXT_PUBLIC_SIGN_IN_PROVIDERS=none` in Vercel.
 
 ## Roles
 
@@ -112,28 +213,11 @@ the last active owner can't be removed.
    `insert into public.staff_members (email, role, departments) values ('you@example.com', 'owner', '{executive}');`
    `select public.staff_account_set_password('you@example.com', 'a-starting-password');`
    Sign in with those and choose your own password. After that, owners and
-   admins add everyone else from **Team and staff** (see "Signing in" above).
-   Optional: in Supabase → Authentication → Sign In / Providers, turn off
-   **Allow new users to sign up**. Staff accounts are only ever created from
-   Team and staff, so nothing else needs it. An outside sign-up has no staff
-   record and sees nothing either way.
-3. **Optional: turn on Google sign-in.** In Google Cloud, create an OAuth client of type
-   "Web application", add `https://<project>.supabase.co/auth/v1/callback` as an
-   authorised redirect URI, then paste the client ID and secret into Supabase
-   → Authentication → Providers → Google.
-4. **Optional: turn on Apple sign-in.** In Apple Developer, create a Services ID with
-   Sign in with Apple, use the same Supabase callback URL, create a key, and
-   enter the Services ID, Team ID, Key ID and key in Supabase → Providers →
-   Apple. Staff should choose "Share My Email" so the address matches their
-   invite. Otherwise invite the private relay address instead. Then set
-   `NEXT_PUBLIC_SIGN_IN_PROVIDERS` (for example `google,apple`) so the buttons
-   show.
-5. **URL configuration** (only needed for Google and Apple). In Supabase → Authentication → URL Configuration, set
-   the Site URL to the production domain and add
-   `https://<domain>/auth/callback` (plus `http://localhost:3000/auth/callback`
-   for development) to the redirect allow-list. For the iOS / Android apps also
-   add `ir.arattaexpo.staff://auth/callback` (see `docs/mobile-apps.md`).
-6. **Environment variables.** Set `NEXT_PUBLIC_SUPABASE_URL` and
+   admins add everyone else from **Team and staff** (see "Signing in" above),
+   or approve their access requests.
+3. **Optional: Google and Apple sign-in.** Follow "Turning on Google and Apple
+   sign-in" above, including the URL configuration.
+4. **Environment variables.** Set `NEXT_PUBLIC_SUPABASE_URL` and
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel (see `.env.example`).
    Add `ANTHROPIC_API_KEY` to let the new-exhibition form read halls out of an
    uploaded venue map.
