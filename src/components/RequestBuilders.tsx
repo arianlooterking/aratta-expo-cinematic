@@ -98,14 +98,16 @@ export function BoothRequestBuilder({ lang, events }: { lang: Lang; events: Requ
   const steps = fa ? ["رویداد و غرفه", "خدمات", "اطلاعات تماس"] : ["Event and booth", "Services", "Your details"];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_0.75fr] [&>*]:min-w-0">
       <div className="glass rounded-[2rem] p-5 sm:p-7">
-        <ol className="grid grid-cols-3 gap-2" aria-label={fa ? "مراحل" : "Steps"}>
+        <ol className="flex gap-2" aria-label={fa ? "مراحل" : "Steps"}>
           {steps.map((label, i) => (
-            <li key={label}>
+            // On a phone only the current step spells its name; the others keep their number.
+            <li key={label} className={step === i ? "min-w-0 flex-1" : "sm:min-w-0 sm:flex-1"}>
               <button
                 type="button"
                 onClick={() => setStep(i)}
+                aria-label={label}
                 aria-current={step === i ? "step" : undefined}
                 className={`flex w-full items-center gap-2 rounded-2xl border px-3 py-2.5 text-start text-sm font-bold transition ${
                   step === i ? "border-gilt-200/45 bg-gilt-200/12 text-ink" : "border-ink/10 bg-ink/[0.03] text-ink-58"
@@ -121,7 +123,7 @@ export function BoothRequestBuilder({ lang, events }: { lang: Lang; events: Requ
         </ol>
 
         {step === 0 ? (
-          <div className="mt-6 grid gap-5">
+          <div className="mt-6 grid grid-cols-1 gap-5">
             <Label text={fa ? "کدام نمایشگاه؟" : "Which exhibition?"}>
               <select value={req.exhibition} onChange={(e) => set("exhibition", e.target.value)} className={inputClass}>
                 {events.map((x) => (
@@ -176,7 +178,7 @@ export function BoothRequestBuilder({ lang, events }: { lang: Lang; events: Requ
         ) : null}
 
         {step === 1 ? (
-          <div className="mt-6 grid gap-5">
+          <div className="mt-6 grid grid-cols-1 gap-5">
             <fieldset>
               <legend className="text-sm font-semibold text-ink-82">{fa ? "به چه خدماتی نیاز دارید؟" : "Which services do you need?"}</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -277,7 +279,7 @@ export function EquipmentRequestBuilder({ lang, events }: { lang: Lang; events: 
   const setQty = (id: string, q: number) => setD((x) => ({ ...x, qty: { ...x.qty, [id]: Math.max(0, Math.min(999, q)) } }));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_0.75fr] [&>*]:min-w-0">
       <div className="glass rounded-[2rem] p-5 sm:p-7">
         <div className="grid gap-4 sm:grid-cols-2">
           <Label text={fa ? "نمایشگاه" : "Exhibition"}>
@@ -297,7 +299,7 @@ export function EquipmentRequestBuilder({ lang, events }: { lang: Lang; events: 
           </Label>
         </div>
 
-        <div className="mt-6 grid gap-5">
+        <div className="mt-6 grid grid-cols-1 gap-5">
           {publicEquipment.map((group) => (
             <fieldset key={group.id}>
               <legend className="text-sm font-black text-[var(--gold)]">{group[lang]}</legend>
@@ -519,7 +521,7 @@ function DraftPanel({
 
 function Label({ text, error, children }: { text: string; error?: string; children: ReactNode }) {
   return (
-    <label className="grid gap-2">
+    <label className="grid grid-cols-1 gap-2">
       <span className="text-sm font-semibold text-ink-82">{text}</span>
       {children}
       {error ? <span className="text-xs text-[var(--danger)]">{error}</span> : null}

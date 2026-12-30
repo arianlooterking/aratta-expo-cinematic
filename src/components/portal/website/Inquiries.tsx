@@ -65,7 +65,7 @@ export function Inquiries({ openId }: { openId: string | null }) {
                         <Pill tone="gold">{inquiryKindLabel[q.kind][lang]}</Pill>
                         {q.state !== "new" ? <Pill tone={state.tone}>{state[lang]}</Pill> : null}
                       </span>
-                      <span className="mt-1 block truncate text-[13px] text-p-ink-3">
+                      <span dir="auto" className="mt-1 block truncate text-[13px] text-p-ink-3">
                         {[q.company ? q.full_name : null, q.exhibition_name, q.area_m2 ? `${num(lang, q.area_m2)} ${fa ? "متر" : "m²"}` : null].filter(Boolean).join(" · ")}
                       </span>
                     </span>

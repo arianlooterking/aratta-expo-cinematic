@@ -223,13 +223,28 @@ export function Companies() {
         <Card>
           <Empty
             icon={<Building2 className="size-6" />}
-            title={fa ? "شرکتی با این مشخصات نیست" : "No company matches"}
-            hint={fa ? "فیلترها را عوض کنید یا شرکت تازه ثبت کنید." : "Change the filters or add a new company."}
+            title={x.companies.length ? (fa ? "شرکتی با این مشخصات نیست" : "No company matches") : fa ? "هنوز شرکتی ثبت نشده" : "No companies yet"}
+            hint={
+              x.companies.length
+                ? fa
+                  ? "فیلترها را عوض کنید یا شرکت تازه ثبت کنید."
+                  : "Change the filters or add a new company."
+                : fa
+                  ? "فهرست خودتان را از اکسل بیاورید یا اولین شرکت را دستی ثبت کنید."
+                  : "Bring your own list from Excel, or add the first company by hand."
+            }
             action={
               can.edit ? (
-                <Button tone="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
-                  {fa ? "شرکت جدید" : "New company"}
-                </Button>
+                <span className="flex flex-wrap justify-center gap-2">
+                  {x.companies.length ? null : (
+                    <Button tone="primary" icon={<FileSpreadsheet className="size-4" />} onClick={() => setImporting(true)}>
+                      {fa ? "ورود از اکسل" : "Import Excel"}
+                    </Button>
+                  )}
+                  <Button tone={x.companies.length ? "primary" : "secondary"} icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
+                    {fa ? "شرکت جدید" : "New company"}
+                  </Button>
+                </span>
               ) : null
             }
           />

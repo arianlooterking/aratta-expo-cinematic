@@ -8,6 +8,7 @@
   --panel-strong: rgba(18, 24, 30, 0.94);
   --border: rgba(216, 225, 226, 0.15);
   --gold: #d6ae65;
+  --on-gold: #000;
   --cyan: #7ddce8;
   --copper: #b98255;
   --steel: #d9e3e6;
@@ -52,6 +53,7 @@
 
 .on-photo {
   --gold: #d6ae65;
+  --on-gold: #000;
   --cyan: #7ddce8;
   --muted: #a9b2b8;
   --foreground: #f6f2ea;
@@ -75,6 +77,7 @@
   --panel-strong: rgba(255, 253, 249, 0.94);
   --border: rgba(29, 24, 18, 0.14);
   --gold: #845a12;
+  --on-gold: #fff;
   --cyan: #0e6670;
   --copper: #8f5a2e;
   --steel: #44505a;

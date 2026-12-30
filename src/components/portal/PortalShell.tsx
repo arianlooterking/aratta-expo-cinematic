@@ -495,7 +495,7 @@ function Inbox() {
           </span>
         ) : null}
       </IconButton>
-      <Popover open={open} onClose={() => setOpen(false)} className="w-[min(22rem,calc(100vw-1.5rem))]">
+      <Popover open={open} onClose={() => setOpen(false)} className="w-[22rem] max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(env(safe-area-inset-top)+3.75rem)] max-sm:mt-0 max-sm:w-auto">
         <div className="flex items-center justify-between px-2.5 py-1.5">
           <span className="text-sm font-semibold">{t(lang, "notifications")}</span>
           {unread ? (

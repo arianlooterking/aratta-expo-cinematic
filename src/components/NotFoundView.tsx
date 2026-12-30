@@ -3,9 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpLeft, ArrowUpRight, Search } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { getBrandAssets } from "@/lib/brand-assets";
 import type { Lang } from "@/lib/lang";
+import { restoreTheme } from "@/lib/theme";
 
 const none = () => () => {};
 
@@ -48,6 +49,8 @@ export function NotFoundView() {
     () => (/^\/en(\/|$)/.test(window.location.pathname) ? "en" : "fa"),
     () => "fa",
   );
+  // This page can replace a whole document, which loses the visitor's light or dark choice.
+  useLayoutEffect(restoreTheme, []);
   const t = copy[lang];
   const Arrow = lang === "fa" ? ArrowUpLeft : ArrowUpRight;
   return (
@@ -55,9 +58,7 @@ export function NotFoundView() {
       <Link href={`/${lang}`} className="w-fit" aria-label={t.links[0][1]}>
         <Image src={getBrandAssets(lang).icon192} alt="" width={64} height={64} className="rounded-2xl" />
       </Link>
-      <p className="mt-10 text-sm text-[var(--gold)]" dir="ltr">
-        404
-      </p>
+      <p className="mt-10 text-sm text-[var(--gold)]"><span className="font-latin">404</span></p>
       <h1 className="mt-3 text-3xl font-bold sm:text-5xl">{t.title}</h1>
       <p className="mt-5 max-w-xl leading-8 text-ink-65">{t.body}</p>
       <form action={`/${lang}/archive`} className="mt-8 flex max-w-xl gap-2">
@@ -66,7 +67,7 @@ export function NotFoundView() {
           <Search aria-hidden className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-ink-50" />
           <input name="q" type="search" placeholder={t.placeholder} className="h-12 w-full rounded-2xl border border-ink/15 bg-transparent ps-12 pe-4 text-base text-ink outline-none focus:border-[var(--gold)]" />
         </label>
-        <button type="submit" className="h-12 shrink-0 rounded-2xl bg-[var(--gold)] px-5 font-bold text-black transition hover:brightness-110">
+        <button type="submit" className="h-12 shrink-0 rounded-2xl bg-[var(--gold)] px-5 font-bold text-[var(--on-gold)] transition hover:brightness-110">
           {t.search}
         </button>
       </form>

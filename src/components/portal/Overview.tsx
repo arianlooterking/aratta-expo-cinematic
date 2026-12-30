@@ -397,7 +397,7 @@ function Kpi({
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[13px] font-medium text-p-ink-2">{label}</span>
+        <span className="line-clamp-2 text-[13px] leading-5 font-medium text-p-ink-2">{label}</span>
         <span className={cn("grid size-8 shrink-0 place-items-center rounded-xl", iconTone)}>{icon}</span>
       </div>
       <div>

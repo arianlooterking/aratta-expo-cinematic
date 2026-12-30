@@ -266,7 +266,10 @@ export function Sheet({
     };
     window.addEventListener("keydown", onKey);
     const previous = document.activeElement as HTMLElement | null;
-    panel.current?.querySelector<HTMLElement>("input, select, textarea, button")?.focus();
+    // With a mouse and keyboard, start in the first field. On touch that would throw
+    // the keyboard over the form, so only the sheet itself takes the focus.
+    const field = window.matchMedia("(pointer: fine)").matches ? panel.current?.querySelector<HTMLElement>("[data-sheet-body] input:not([type=checkbox], [type=radio], [type=file], [readonly], :disabled)") : null;
+    (field ?? panel.current)?.focus({ preventScroll: true });
     return () => {
       window.removeEventListener("keydown", onKey);
       previous?.focus?.();
@@ -281,8 +284,9 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         className={cn(
-          "animate-sheet relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-p-line bg-p-surface shadow-[var(--p-shadow-lg)] sm:rounded-3xl",
+          "outline-none animate-sheet relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-p-line bg-p-surface shadow-[var(--p-shadow-lg)] sm:rounded-3xl",
           wide ? "sm:max-w-3xl" : "sm:max-w-lg",
         )}
       >
@@ -294,7 +298,7 @@ export function Sheet({
             <X className="size-4" />
           </IconButton>
         </div>
-        <div className={cn("thin-scroll overflow-y-auto px-5 py-4", !footer && "pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4")}>{children}</div>
+        <div data-sheet-body className={cn("thin-scroll overflow-y-auto px-5 py-4", !footer && "pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4")}>{children}</div>
         {footer ? (
           <div className="flex flex-wrap justify-end gap-2 border-t border-p-line px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3">
             {footer}

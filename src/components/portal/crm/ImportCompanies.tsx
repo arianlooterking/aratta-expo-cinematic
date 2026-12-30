@@ -23,7 +23,7 @@ export function ImportCompanies({ open, onClose }: { open: boolean; onClose: () 
 }
 
 function ImportBody({ onClose }: { onClose: () => void }) {
-  const { lang, store, toast, user } = usePortal();
+  const { lang, store, user } = usePortal();
   const fa = lang === "fa";
   const { companies } = useExhibition();
   const picker = useRef<HTMLInputElement>(null);
@@ -88,7 +88,6 @@ function ImportBody({ onClose }: { onClose: () => void }) {
     }
     setResult({ companies: first.saved, contacts: people });
     setState(first.ok ? "done" : "idle");
-    if (first.ok) toast(fa ? `${num(lang, first.saved)} شرکت اضافه شد` : `${first.saved} companies added`);
   }
 
   if (state === "done")

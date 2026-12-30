@@ -443,7 +443,7 @@ function ConnectGuide({ mcpUrl }: { mcpUrl: string }) {
         {fa ? "اتصال دستیارها" : "Connect an assistant"}
       </h2>
       <Card className="space-y-4 p-4 sm:p-5">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
           <CopyLine label={fa ? "نشانی MCP" : "MCP server URL"} value={mcpUrl} />
           <CopyLine label={fa ? "نشانی REST" : "REST URL"} value={restUrl} />
         </div>

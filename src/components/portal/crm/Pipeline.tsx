@@ -29,6 +29,15 @@ import { PageHeader, STAGES } from "./shared";
 
 type View = "board" | "followups";
 
+/** The stage strip opens with the chosen stage in view. */
+function showActiveStage(strip: HTMLDivElement | null) {
+  const active = strip?.querySelector<HTMLElement>("[aria-selected=true]");
+  if (!strip || !active) return;
+  const s = strip.getBoundingClientRect();
+  const a = active.getBoundingClientRect();
+  strip.scrollLeft += a.left + a.width / 2 - (s.left + s.width / 2);
+}
+
 /** A deal's value: its estimate, else the list price of its booths, else the area it wants at the space rate. */
 function useDealValue() {
   const x = useExhibition();
@@ -157,7 +166,7 @@ export function Pipeline() {
 
       {view === "board" && phone ? (
         <div data-tour="pipeline-board">
-          <div role="tablist" aria-label={fa ? "مرحله ها" : "Stages"} className="thin-scroll scroll-fade -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          <div ref={showActiveStage} role="tablist" aria-label={fa ? "مرحله ها" : "Stages"} className="thin-scroll scroll-fade -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
             {STAGES.map((stage) => {
               const active = stage === phoneStage;
               const count = byStage.get(stage)!.length;

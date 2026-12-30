@@ -27,7 +27,7 @@ export const languageSeo: Record<
     title: "شرکت توسعه تجارت اَرَتَ | سامانه نمایشگاه های صنعتی",
     shortTitle: "شرکت توسعه تجارت اَرَتَ",
     description:
-      "تجربه رسمی و دوزبانه اَرَتَ برای نمایشگاه های معدن، فولاد، مس، فرم های رسمی، گالری و مسیرهای تماس قابل بررسی.",
+      "برگزارکننده نمایشگاه‌های تخصصی معدن، فولاد و مس در کرمان، سیرجان و جیرفت: تقویم نمایشگاه‌ها، درخواست غرفه، فرم‌ها، پلان سالن‌ها و اخبار.",
     imageAlt: "غرفه صنعتی اَرَتَ اکسپو با هویت دو زبانه و نورپردازی حرفه ای",
     locale: "fa_IR",
     alternateLocale: "en_US",
@@ -36,7 +36,7 @@ export const languageSeo: Record<
     title: "Aratta Expo | Industrial & Mining Exhibition Systems",
     shortTitle: "Aratta Expo",
     description:
-      "A premium bilingual exhibition platform for mining, steel, copper, official forms, galleries, and verified contact paths.",
+      "Organiser of specialist mining, steel and copper exhibitions in Kerman, Sirjan and Jiroft: calendar, booth requests, forms, hall plans and news.",
     imageAlt: "Aratta Expo industrial booth with bilingual identity and premium lighting",
     locale: "en_US",
     alternateLocale: "fa_IR",

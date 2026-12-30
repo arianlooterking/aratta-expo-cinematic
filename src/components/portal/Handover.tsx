@@ -124,7 +124,7 @@ export function Handover() {
       <Card className="grid gap-3 p-4 print:hidden">
         <div data-tour="handover-modes">
           <Segmented
-            className="w-full [&>button]:flex-1"
+            className="w-full max-sm:[&_svg]:hidden [&>button]:flex-1"
             value={mode}
             onChange={setMode}
             options={[

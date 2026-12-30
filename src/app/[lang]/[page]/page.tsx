@@ -640,7 +640,7 @@ function AboutPage({ content }: { content: Content }) {
               <div className="grid gap-2 rounded-2xl border border-ink/10 bg-shade/20 p-4 md:grid-cols-[1fr_14rem_7rem] md:items-center">
                 <strong className="leading-7 text-ink">{event.title}</strong>
                 <span className="text-sm text-ink-62">{event.date}</span>
-                <span className="flex items-center gap-2 text-sm text-[var(--gold)]">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--gold)]">
                   {event.place}
                   {event.postponed ? (
                     <span className="rounded-full border border-gilt-300/40 bg-gilt-300/10 px-2 py-0.5 text-[0.68rem] font-black text-gilt-200">

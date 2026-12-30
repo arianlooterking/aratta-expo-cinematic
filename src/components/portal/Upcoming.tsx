@@ -284,7 +284,7 @@ export function Upcoming() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-4">
-          <Card className="grid gap-3 p-3 sm:p-4">
+          <Card className="grid gap-3 p-3 sm:p-4 [&>*]:min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Segmented
                 size="sm"

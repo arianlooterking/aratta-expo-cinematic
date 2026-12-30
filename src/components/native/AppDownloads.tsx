@@ -21,7 +21,7 @@ const tones = {
     title: "text-white",
     muted: "text-white/65",
     faint: "text-white/50",
-    primary: "bg-[var(--gold)] text-black hover:brightness-110",
+    primary: "bg-[var(--gold)] text-[var(--on-gold)] hover:brightness-110",
     secondary: "border border-white/20 text-white hover:border-white/40",
     step: "bg-white/10 text-[var(--gold)]",
     pending: "border border-dashed border-white/20 text-white/70",
