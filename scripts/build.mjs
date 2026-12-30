@@ -3,7 +3,7 @@
 // pages and pictures next to the small server Next writes. Everywhere else it
 // builds the Next site and the Sites worker, as before.
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 
@@ -29,8 +29,13 @@ if (onLiara) {
     cpSync("public", `${server}/public`, { recursive: true, filter: (from) => !unused.some((dir) => join(from) === join(dir)) });
     cpSync(".next/static", `${server}/.next/static`, { recursive: true });
   }
-  // On Liara's own machine (its copy of the source has no .git) nothing is kept for a next build.
-  if (!existsSync(".git")) for (const dir of [...unused, ".next/cache"]) rmSync(dir, { recursive: true, force: true });
+  // On Liara's own machine (its copy of the source has no .git) nothing is kept for a next build,
+  // and the pictures are packed once: Liara adds this "public" folder to the server's own copy.
+  if (existsSync(server) && !existsSync(".git")) {
+    for (const dir of ["public", ".next/cache"]) rmSync(dir, { recursive: true, force: true });
+    mkdirSync("public");
+    writeFileSync("public/.keep", "");
+  }
 } else {
   run("vinext", ["build"]);
 }
