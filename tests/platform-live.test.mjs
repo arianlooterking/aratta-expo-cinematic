@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { applyChange } from "../src/lib/platform/live-merge.ts";
+import { portalCover, portalLinkPreview } from "../src/lib/platform/link-preview.ts";
 import { redirectToPath, safeNextPath } from "../src/lib/platform/redirects.ts";
 
 const rows = [
@@ -56,4 +57,18 @@ test("a redirect names only the path, never the address the server listens on", 
     assert.doesNotMatch(source, /\borigin\b|NextResponse\.redirect|new URL\(/, route);
     assert.match(source, /redirectToPath\(/, route);
   }
+});
+
+test("a portal link shows the cover of the page it leads to, also from the sign-in page", async () => {
+  assert.equal(portalCover("/fa/staff/assistant"), "assistant");
+  assert.equal(portalCover("/en/staff/team?tab=requests"), "access");
+  for (const path of ["/fa/staff", "/fa/staff/map", "/fa/staff/teamwork", "/fa/staff/assistants"]) assert.equal(portalCover(path), "staff", path);
+  for (const lang of ["fa", "en"]) {
+    const seen = ["", "/assistant", "/team"].map((page) => portalLinkPreview(lang, `/${lang}/staff${page}`));
+    assert.equal(new Set(seen.map((m) => m.openGraph.title)).size, 3);
+    assert.deepEqual(seen.map((m) => m.openGraph.images[0].url), ["staff", "assistant", "access"].map((n) => `/og/${n}-${lang}.jpg`));
+  }
+  const signIn = await readFile(new URL("../src/app/[lang]/staff/sign-in/page.tsx", import.meta.url), "utf8");
+  assert.match(signIn, /portalLinkPreview\(lang, safeNextPath\(next/);
+  assert.match(signIn, /index: false/);
 });

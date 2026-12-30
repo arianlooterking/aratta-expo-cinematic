@@ -34,6 +34,7 @@ export function PlanCard({
   onToggle,
   onSave,
   onDiscard,
+  mayUndo,
   onUndo,
 }: {
   lang: Lang;
@@ -43,6 +44,8 @@ export function PlanCard({
   onToggle: (id: string) => void;
   onSave: () => void;
   onDiscard: () => void;
+  /** Only managers can delete most things, so a colleague's new record stays. */
+  mayUndo: (step: Step) => boolean;
   /** One step, or all of the saved ones. */
   onUndo: (id: string | null) => void;
 }) {
@@ -50,6 +53,7 @@ export function PlanCard({
   const waiting = steps.filter((s) => s.state === "waiting" || s.state === "saving");
   const picked = waiting.filter((s) => chosen.has(s.id));
   const done = steps.filter((s) => s.state === "done").length;
+  const undoable = steps.filter((s) => s.state === "done" && mayUndo(s)).length;
   const publishes = picked.some((s) => s.visible);
   return (
     <Card className="overflow-hidden" data-assistant-plan>
@@ -63,7 +67,7 @@ export function PlanCard({
       </div>
       <ol className="divide-y divide-p-line">
         {steps.map((s) => (
-          <StepRow key={s.id} step={s} lang={lang} chosen={chosen.has(s.id)} busy={busy} onToggle={() => onToggle(s.id)} onUndo={() => onUndo(s.id)} />
+          <StepRow key={s.id} step={s} lang={lang} chosen={chosen.has(s.id)} busy={busy} onToggle={() => onToggle(s.id)} onUndo={mayUndo(s) ? () => onUndo(s.id) : null} />
         ))}
       </ol>
       {waiting.length ? (
@@ -76,7 +80,7 @@ export function PlanCard({
           </Button>
           {publishes ? <span className="basis-full text-[13px] text-p-ink-3">{fa ? "مواردی که نشان چشم دارند همان لحظه در سایت عمومی دیده می شوند." : "Items with the eye show on the public website straight away."}</span> : null}
         </div>
-      ) : done > 1 ? (
+      ) : done > 1 && undoable === done ? (
         <div className="border-t border-p-line bg-p-surface-2 px-4 py-3">
           <Button tone="ghost" size="sm" disabled={busy} onClick={() => onUndo(null)} icon={<Undo2 className="size-4" />}>
             {fa ? "برگرداندن همه" : "Undo all"}
@@ -87,7 +91,7 @@ export function PlanCard({
   );
 }
 
-function StepRow({ step: s, lang, chosen, busy, onToggle, onUndo }: { step: Step; lang: Lang; chosen: boolean; busy: boolean; onToggle: () => void; onUndo: () => void }) {
+function StepRow({ step: s, lang, chosen, busy, onToggle, onUndo }: { step: Step; lang: Lang; chosen: boolean; busy: boolean; onToggle: () => void; onUndo: (() => void) | null }) {
   const fa = lang === "fa";
   const off = s.state === "skipped" || s.state === "undone" || (s.state === "waiting" && !chosen);
   const problem = s.error ? (why[s.error]?.[lang] ?? (fa ? "ذخیره نشد" : "It wasn't saved")) : null;
@@ -148,7 +152,7 @@ function StepRow({ step: s, lang, chosen, busy, onToggle, onUndo }: { step: Step
           ))}
         </dl>
       </div>
-      {s.state === "done" ? (
+      {s.state === "done" && onUndo ? (
         <IconButton size="sm" label={fa ? "برگرداندن" : "Undo"} disabled={busy} onClick={onUndo}>
           <Undo2 className="size-4" />
         </IconButton>

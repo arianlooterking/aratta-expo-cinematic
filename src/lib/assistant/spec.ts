@@ -1,6 +1,6 @@
-// What the managers' assistant can look at and change, described once: the tool
+// What the portal's assistant can look at and change, described once: the tool
 // list for the AI, the checks on what it sends, and the words on the plan the
-// manager confirms all come from here. Plain data, no server or browser code.
+// person confirms all come from here. Plain data, no server or browser code.
 import {
   activityKindLabel,
   companyKindLabel,
@@ -9,7 +9,7 @@ import {
   taskStatusLabel,
 } from "../portal/labels.ts";
 import { boothStatusLabel, dealStageLabel, equipmentStageLabel, exhibitionStatusLabel } from "../portal/i18n.ts";
-import type { PortalTable } from "../portal/types";
+import type { Department, PortalTable, StaffRole } from "../portal/types";
 import { problemStepLabel } from "../portal/workflow.ts";
 
 export type L = { fa: string; en: string };
@@ -47,7 +47,7 @@ export type ThingName =
 export type Thing = {
   table: PortalTable;
   label: L;
-  /** Where the manager will see the result. */
+  /** Where the person will see the result. */
   area: "portal" | "website";
   about: string;
   /** Columns that name a row, best first. */
@@ -278,7 +278,7 @@ export const THINGS: Record<ThingName, Thing> = {
       summary_en: long(L("خلاصه انگلیسی", "English summary"), 500),
       body_fa: long(L("متن", "Text"), 12000, { needed: true }),
       body_en: long(L("متن انگلیسی", "English text"), 12000),
-      picture: text(L("تصویر", "Picture"), 200, { about: "The exact name of a picture the manager attached." }),
+      picture: text(L("تصویر", "Picture"), 200, { about: "The exact name of a picture the person attached." }),
       pinned: yesno(L("بالای فهرست", "Pinned to the top")),
       published: yesno(L("منتشر شده", "Published")),
     },
@@ -353,7 +353,27 @@ const tool = (name: string, description: string, properties: Record<string, unkn
 });
 
 /** The tools the AI is given. Everything that creates or changes only adds a step to the plan. */
-export function toolDefinitions(): ToolDefinition[] {
+/** Who the assistant works for. */
+export type Asker = { role: StaffRole; departments: readonly Department[] };
+
+/**
+ * Whether this person may add or change such a thing. The database decides when
+ * the plan is saved (its access rules say the same); this keeps the AI from
+ * planning what would only be refused.
+ */
+export function mayPlan(who: Asker, thing: ThingName): boolean {
+  if (who.role === "viewer") return false;
+  if (who.role !== "member") return true;
+  if (thing === "exhibition") return false;
+  return thing !== "news" || who.departments.includes("marketing");
+}
+
+/** Whether this person may take a new one back: the database lets only managers delete most things. */
+export function mayTakeBack(who: Asker, thing: ThingName): boolean {
+  return mayPlan(who, thing) && (who.role !== "member" || thing === "news" || thing === "problem");
+}
+
+export function toolDefinitions(who: Asker = { role: "owner", departments: [] }): ToolDefinition[] {
   const out: ToolDefinition[] = [
     tool(
       "look_up",
@@ -366,15 +386,20 @@ export function toolDefinitions(): ToolDefinition[] {
       },
       ["what"],
     ),
-    tool("read_file", "Read more of a file the manager attached.", {
+    tool("read_file", "Read more of a file the person attached.", {
       name: { type: "string", description: "The file's exact name." },
       from: { type: "integer", description: "Character to start from, default 0." },
     }, ["name"]),
-    tool("import_companies", "Add every new company of an attached Excel or CSV list, with its contacts, as one step. Companies already on file are left out. Use this for lists instead of many create_company calls.", {
-      file: { type: "string", description: "The file's exact name." },
-    }, ["file"]),
+    ...(mayPlan(who, "company")
+      ? [
+          tool("import_companies", "Add every new company of an attached Excel or CSV list, with its contacts, as one step. Companies already on file are left out. Use this for lists instead of many create_company calls.", {
+            file: { type: "string", description: "The file's exact name." },
+          }, ["file"]),
+        ]
+      : []),
   ];
   for (const name of THING_NAMES) {
+    if (!mayPlan(who, name)) continue;
     const t = THINGS[name];
     const pick = (mode: "create" | "change") => Object.entries(t.fields).filter(([, f]) => !f.only || f.only === mode);
     if (t.create) {

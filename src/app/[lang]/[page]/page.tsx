@@ -57,7 +57,7 @@ import { getContent } from "@/data/aratta-content";
 import { getBrandAssets } from "@/lib/brand-assets";
 import { getBoothFrameForPage } from "@/lib/booth-scenes";
 import { isLang, languages, type Lang } from "@/lib/lang";
-import { getLanguageSeo, siteName, siteUrl, socialPreviewImage } from "@/lib/seo";
+import { getLanguageSeo, siteName, siteUrl, socialCover } from "@/lib/seo";
 
 const canonicalPageSlugs = [
   "about",
@@ -128,13 +128,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       locale: seo.locale,
       alternateLocale: [seo.alternateLocale],
       type: "website",
-      images: [{ ...socialPreviewImage, alt: seo.imageAlt }],
+      images: [{ ...socialCover("site", rawLang), alt: seo.imageAlt }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [socialPreviewImage.url],
+      images: [socialCover("site", rawLang).url],
     },
   };
 }

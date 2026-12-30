@@ -1,4 +1,4 @@
-// Reads what a manager attaches, in the browser. The AI gets the text of a
+// Reads what a person attaches, in the browser. The AI gets the text of a
 // file, never the file itself, except pictures when the AI can see.
 import { cleanCell, openCompanyFile } from "../portal/company-import.ts";
 
@@ -93,7 +93,7 @@ async function readPdf(file: File) {
       const text = pdfLines(content.items as PdfItem[]);
       if (text) pages.push(doc.numPages > 1 ? `[page ${n}]\n${text}` : text);
     }
-    // A scan is only a picture of a page; the manager can send it as one.
+    // A scan is only a picture of a page; the person can send it as one.
     if (!pages.length) throw new FileError("empty");
     return { text: pages.join("\n\n").slice(0, MAX_TEXT), count: doc.numPages };
   } finally {

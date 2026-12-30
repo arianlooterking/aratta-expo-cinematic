@@ -3,24 +3,32 @@ import { notFound, redirect } from "next/navigation";
 import { SignInPanel } from "@/components/platform/SignInPanel";
 import { DatabaseSilent } from "@/components/platform/DatabaseSilent";
 import { isLang } from "@/lib/lang";
+import { portalLinkPreview } from "@/lib/platform/link-preview";
 import { getStaffSession, safeNextPath } from "@/lib/platform/session";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getSignInProviders } from "@/lib/platform/providers";
 
 type SignInPageProps = {
   params: Promise<{ lang: string }>;
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string | string[]; error?: string }>;
 };
 
-export const metadata: Metadata = {
-  title: "Aratta Staff · Sign in",
-  robots: { index: false, follow: false, nocache: true },
-};
+/** A link sent in a messenger lands here, so the page carries the preview of where the link leads. */
+export async function generateMetadata({ params, searchParams }: SignInPageProps): Promise<Metadata> {
+  const lang = (await params).lang === "en" ? "en" : "fa";
+  const { next: asked } = await searchParams;
+  const next = typeof asked === "string" ? asked : undefined;
+  return {
+    ...portalLinkPreview(lang, safeNextPath(next, `/${lang}/staff`)),
+    robots: { index: false, follow: false, nocache: true },
+  };
+}
 
 export default async function SignInPage({ params, searchParams }: SignInPageProps) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
-  const { next, error } = await searchParams;
+  const { next: asked, error } = await searchParams;
+  const next = typeof asked === "string" ? asked : undefined;
   const destination = safeNextPath(next, `/${lang}/staff`);
 
   const session = await getStaffSession();

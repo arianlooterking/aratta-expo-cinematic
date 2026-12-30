@@ -1,6 +1,6 @@
 // Runs the assistant's tools. Looking things up reads the portal's own store;
 // creating and changing only adds a step to a plan. Nothing is saved until the
-// manager confirms the plan, and then with the manager's own rights (apply.ts).
+// person confirms the plan, and then with the person's own rights (apply.ts).
 import { isoToJalali, isoToParts, jalaliToIso } from "../jalali.ts";
 import type { Lang } from "../lang";
 import { postSlug } from "../site-news.ts";
@@ -10,7 +10,7 @@ import { quantityPatch } from "../portal/furniture.ts";
 import type { AnyRow } from "../portal/store.ts";
 import type { PortalTable } from "../portal/types";
 import type { Attachment } from "./files.ts";
-import { columnOf, THING_NAMES, THINGS, type Field, type ThingName } from "./spec.ts";
+import { columnOf, mayPlan, THING_NAMES, THINGS, type Asker, type Field, type ThingName } from "./spec.ts";
 
 export type Op =
   | { kind: "insert"; table: PortalTable; row: AnyRow }
@@ -37,7 +37,7 @@ export type Step = {
 
 export type PlannerContext = {
   lang: Lang;
-  user: { id: string; name: string };
+  user: { id: string; name: string } & Partial<Asker>;
   /** The exhibition open in the portal. */
   exhibitionId: string | null;
   rows: (table: PortalTable) => Promise<readonly AnyRow[]>;
@@ -206,7 +206,7 @@ export class Planner {
   }
 
   private async add(thing: ThingName, action: Step["action"], title: string, changes: Step["changes"], ops: Op[], visible = false, website = visible) {
-    if (this.steps.filter((s) => s.state === "waiting").length >= PLAN_LIMIT) throw new Refusal(`The plan already has ${PLAN_LIMIT} steps. Tell the manager to confirm these first.`);
+    if (this.steps.filter((s) => s.state === "waiting").length >= PLAN_LIMIT) throw new Refusal(`The plan already has ${PLAN_LIMIT} steps. Tell the person to confirm these first.`);
     // A step builds on every waiting step that made or changed a row it mentions.
     const mentioned = JSON.stringify(ops);
     const needs = this.steps
@@ -281,7 +281,7 @@ export class Planner {
       changes.push({ label: this.say(f.label), before: null, after: await this.show(f, value) });
     }
     const step = await this.add(thing, "create", await this.nameOf(thing, row), changes, [{ kind: "insert", table: THINGS[thing].table, row }, ...more], visible, thing === "news" || visible);
-    return { planned: true, step: step.number, id, note: "Not saved yet: the manager confirms the plan. You can use this id in later steps." };
+    return { planned: true, step: step.number, id, note: "Not saved yet: the person confirms the plan. You can use this id in later steps." };
   }
 
   private picture(row: Record<string, unknown>) {
@@ -317,7 +317,7 @@ export class Planner {
       if (patch.deal_id) {
         const deal = await this.find("sales_file", patch.deal_id);
         if (deal.exhibition_id !== row.exhibition_id) throw new Refusal("That sales file is for another exhibition than this booth.");
-        if (row.deal_id && row.deal_id !== patch.deal_id) throw new Refusal(`This booth belongs to another company already (sales file ${row.deal_id}). Ask the manager before moving it.`);
+        if (row.deal_id && row.deal_id !== patch.deal_id) throw new Refusal(`This booth belongs to another company already (sales file ${row.deal_id}). Ask the person before moving it.`);
       }
     }
     if (thing === "news") {
@@ -344,7 +344,7 @@ export class Planner {
     const visible = thing === "news" ? Boolean(row.published || patch.published) : thing === "exhibition" ? Boolean(row.website_listed || patch.website_listed) : false;
     const website = thing === "news" || (thing === "exhibition" && Object.keys(patch).some((k) => k.startsWith("website_") || k === "registration_open"));
     const step = await this.add(thing, "change", await this.nameOf(thing, row), changes, [{ kind: "update", table: THINGS[thing].table, id: row.id, patch, before }], visible, website);
-    return { planned: true, step: step.number, id: row.id, note: "Not saved yet: the manager confirms the plan." };
+    return { planned: true, step: step.number, id: row.id, note: "Not saved yet: the person confirms the plan." };
   }
 
   private async lookUp(args: Record<string, unknown>) {
@@ -402,7 +402,7 @@ export class Planner {
   private async importCompanies(args: Record<string, unknown>) {
     const f = this.file(args.file);
     const plans = (f.sheets ?? []).map(planSheet).filter(hasCompanyColumn);
-    if (!plans.length) throw new Refusal("No column of this file is titled as a company name. Tell the manager which column to rename, or create the companies one by one.");
+    if (!plans.length) throw new Refusal("No column of this file is titled as a company name. Tell the person which column to rename, or create the companies one by one.");
     const { fresh, known } = splitKnown(readCompanies(plans), (await this.rows("companies")) as never);
     if (!fresh.length) return { planned: false, note: `All ${known} companies are already on file.` };
     const { companies, contacts } = importRows(fresh, this.ctx.newId, this.ctx.user.id);
@@ -419,7 +419,12 @@ export class Planner {
       ],
       [...companies.map((row): Op => ({ kind: "insert", table: "companies", row: row as unknown as AnyRow })), ...contacts.map((row): Op => ({ kind: "insert", table: "contacts", row: row as unknown as AnyRow }))],
     );
-    return { planned: true, step: step.number, new_companies: companies.length, contacts: contacts.length, already_on_file: known, note: "Not saved yet: the manager confirms the plan." };
+    return { planned: true, step: step.number, new_companies: companies.length, contacts: contacts.length, already_on_file: known, note: "Not saved yet: the person confirms the plan." };
+  }
+
+  private allow(thing: ThingName) {
+    const { role, departments } = this.ctx.user;
+    if (role && !mayPlan({ role, departments: departments ?? [] }, thing)) throw new Refusal(`This person's access doesn't include adding or changing ${THINGS[thing].label.en.toLowerCase()} records. Tell them to ask a manager.`);
   }
 
   /** Runs one tool call and returns what the AI reads next. Never throws. */
@@ -429,14 +434,20 @@ export class Planner {
       const a = args as Record<string, unknown>;
       if (name === "look_up") return await this.lookUp(a);
       if (name === "read_file") return this.readFile(a);
-      if (name === "import_companies") return await this.importCompanies(a);
+      if (name === "import_companies") {
+        this.allow("company");
+        return await this.importCompanies(a);
+      }
       const m = /^(create|change)_(.+)$/.exec(name);
       const thing = m?.[2] as ThingName | undefined;
-      if (m && thing && own(THINGS, thing) && THINGS[thing][m[1] as "create" | "change"]) return m[1] === "create" ? await this.create(thing, a) : await this.change(thing, a);
+      if (m && thing && own(THINGS, thing) && THINGS[thing][m[1] as "create" | "change"]) {
+        this.allow(thing);
+        return m[1] === "create" ? await this.create(thing, a) : await this.change(thing, a);
+      }
       throw new Refusal(`There is no tool called ${name}.`);
     } catch (error) {
       if (error instanceof Refusal) return { error: error.message };
-      return { error: `This part of the portal can't be read right now (${error instanceof Error ? error.message.slice(0, 160) : "unknown"}). Tell the manager.` };
+      return { error: `This part of the portal can't be read right now (${error instanceof Error ? error.message.slice(0, 160) : "unknown"}). Tell the person.` };
     }
   }
 }

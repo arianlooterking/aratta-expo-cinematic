@@ -189,8 +189,8 @@ function lines(f: SystemFacts, fa: boolean): Array<{ title: string; lines: Line[
     title: fa ? "سرویس های جانبی" : "Extra services",
     lines: [
       f.assistant
-        ? line("assistant", "ok", "دستیار مدیران", "Managers' assistant", f.assistantBackup ? "سرویس اصلی و پشتیبان تنظیم شده اند." : "تنظیم شده است. سرویس پشتیبان ندارد.", f.assistantBackup ? "Set up, with a second service." : "Set up, without a second service.")
-        : line("assistant", "off", "دستیار مدیران", "Managers' assistant", "سرویس هوش مصنوعی انتخاب و تنظیم نشده است. راهنما: docs/assistant.md", "No AI service is set up. Guide: docs/assistant.md"),
+        ? line("assistant", "ok", "دستیار هوشمند", "AI assistant", f.assistantBackup ? "سرویس اصلی و پشتیبان تنظیم شده اند." : "تنظیم شده است. سرویس پشتیبان ندارد.", f.assistantBackup ? "Set up, with a second service." : "Set up, without a second service.")
+        : line("assistant", "off", "دستیار هوشمند", "AI assistant", "سرویس هوش مصنوعی انتخاب و تنظیم نشده است. راهنما: docs/assistant.md", "No AI service is set up. Guide: docs/assistant.md"),
       ...(database
         ? [
             phoneAlerts

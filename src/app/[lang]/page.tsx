@@ -7,7 +7,7 @@ import { SiteChrome } from "@/components/SiteChrome";
 import { getContent } from "@/data/aratta-content";
 import { getBrandAssets } from "@/lib/brand-assets";
 import { isLang, languages, type Lang } from "@/lib/lang";
-import { getLanguageSeo, siteName, siteUrl, socialPreviewImage } from "@/lib/seo";
+import { getLanguageSeo, siteName, siteUrl, socialCover } from "@/lib/seo";
 import { openingExhibition, toCards } from "@/lib/public-calendar";
 import { getSitePosts } from "@/lib/site-news-source";
 import { getUpcomingExhibitions } from "@/lib/public-calendar-source";
@@ -54,13 +54,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       locale: seo.locale,
       alternateLocale: [seo.alternateLocale],
       type: "website",
-      images: [{ ...socialPreviewImage, alt: seo.imageAlt }],
+      images: [{ ...socialCover("site", rawLang), alt: seo.imageAlt }],
     },
     twitter: {
       card: "summary_large_image",
       title: seo.title,
       description: seo.description,
-      images: [socialPreviewImage.url],
+      images: [socialCover("site", rawLang).url],
     },
     other: {
       "content-language": content.lang,

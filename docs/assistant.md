@@ -1,8 +1,20 @@
-# The managers' assistant
+# The AI assistant
 
-Portal → **دستیار / Assistant** (managers, admins and owners). A manager writes
-several jobs in one message, attaches files, and gets one plan. Nothing is saved
-until the manager presses **Save**; each step can be left out or taken back.
+Portal → **دستیار هوشمند / AI assistant**, or the short address `/ai` (English:
+`/en/ai`). Everyone on the team can open it after signing in. They write several
+jobs in one message, attach files, and get one plan. Nothing is saved until they
+press **Save**; each step can be left out.
+
+## Who can do what
+
+| Role | With the assistant |
+| --- | --- |
+| Viewer | asks questions, changes nothing |
+| Member | everything below except exhibitions; website news only in Marketing |
+| Manager, admin, owner | everything below |
+
+A saved step can be taken back. A member can take back a change, but not a new
+record: the database lets only managers delete those.
 
 ## What it can do
 
@@ -25,11 +37,11 @@ send the page as a picture.
 ## How it works
 
 - `/api/assistant` passes the talk to the AI service and returns its answer. It
-  checks that the person is signed in and a manager. It holds the key and never
+  checks that the person is signed in and on the team. It holds the key and never
   opens the database.
-- The tools run in the manager's browser with the manager's own rights, so the
-  database's rules apply as if the manager had typed the change. The history
-  shows the manager's name.
+- The tools run in the person's browser with that person's own rights, so the
+  database's rules apply as if they had typed the change. The history shows
+  their name.
 - Look-ups go to the AI service as text, including names, phone numbers and notes
   of the companies it looks up. Choose a service the company trusts with that.
 - The rest of the portal does not depend on it. When the service is down or the

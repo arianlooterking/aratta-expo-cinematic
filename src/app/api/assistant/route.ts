@@ -1,13 +1,14 @@
 import { assistantPrompt } from "@/lib/assistant/prompt";
 import { askProviders, ProviderError, providers, readMessages } from "@/lib/assistant/provider";
-import { toolDefinitions } from "@/lib/assistant/spec";
-import { getStaffSession, hasRole } from "@/lib/platform/session";
+import { toolDefinitions, type Asker } from "@/lib/assistant/spec";
+import { getStaffSession } from "@/lib/platform/session";
 
 /**
- * One turn of the managers' assistant: passes the talk to the AI service and
+ * One turn of the portal's assistant: passes the talk to the AI service and
  * returns its next message. It never touches the database. The portal page runs
- * the tools in the manager's browser, under the manager's own rights, and saves
- * only what the manager confirms.
+ * the tools in the person's browser, under that person's own rights, and saves
+ * only what they confirm. Everyone on the team may use it; what it offers to
+ * change depends on the person's role.
  *
  * Settings (docs/assistant.md): ASSISTANT_URL, ASSISTANT_MODEL, ASSISTANT_KEY,
  * and the same with ASSISTANT_BACKUP_ for a second service.
@@ -21,7 +22,7 @@ const WINDOW_MS = 60_000;
 const TURNS_PER_WINDOW = 60;
 const buckets = new Map<string, number[]>();
 
-type Access = { ok: true; who: string; name: string; role: string } | { ok: false; status: number; code: string };
+type Access = ({ ok: true; who: string; name: string } & Asker) | { ok: false; status: number; code: string };
 
 async function access(): Promise<Access> {
   const session = await getStaffSession();
@@ -29,11 +30,10 @@ async function access(): Promise<Access> {
   if (session.state === "unconfigured") {
     // The public demo has no sign-in, so strangers could spend the company's credit.
     if (process.env.ASSISTANT_ALLOW_DEMO !== "1") return { ok: false, status: 503, code: "demo" };
-    return { ok: true, who: "demo", name: "Demo manager", role: "owner" };
+    return { ok: true, who: "demo", name: "Demo manager", role: "owner", departments: [] };
   }
   if (session.state !== "active") return { ok: false, status: 401, code: "sign-in" };
-  if (!hasRole(session.staff, "manager")) return { ok: false, status: 403, code: "role" };
-  return { ok: true, who: session.staff.id, name: session.staff.display_name || "a manager", role: session.staff.role };
+  return { ok: true, who: session.staff.id, name: session.staff.display_name || "a colleague", role: session.staff.role, departments: session.staff.departments };
 }
 
 const answer = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -80,14 +80,15 @@ export async function POST(request: Request) {
     lang: body.lang === "en" ? "en" : "fa",
     name: oneLine(a.name),
     role: a.role,
+    departments: a.departments,
     exhibition: typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id) && typeof name === "string" ? { id, name: oneLine(name) } : null,
   });
 
   try {
-    return answer(await askProviders(list, system, messages, toolDefinitions(), request.signal));
+    return answer(await askProviders(list, system, messages, toolDefinitions(a), request.signal));
   } catch (error) {
     const problem = error instanceof ProviderError ? error.problem : "failed";
-    // A refused key is the office's to fix; the manager sees that the assistant isn't connected.
+    // A refused key is the office's to fix; the person sees that the assistant isn't connected.
     if (problem === "key") return answer({ code: "off" }, 503);
     return answer({ code: problem }, problem === "busy" ? 429 : problem === "timeout" ? 504 : problem === "too-long" ? 413 : 502);
   }

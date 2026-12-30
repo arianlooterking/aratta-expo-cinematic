@@ -1,5 +1,5 @@
 // Saves the confirmed steps through the portal's store, one after the other,
-// with the signed-in manager's own rights. Also takes them back.
+// with the signed-in person's own rights. Also takes them back.
 import type { AnyRow, PortalStore } from "../portal/store.ts";
 import type { PortalTable } from "../portal/types";
 import { FILE_MARK, type Op, type Step } from "./planner.ts";

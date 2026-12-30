@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
     // Two root layouts (/ and /fa, /en), so addresses outside both need their own page.
     globalNotFound: true,
   },
+  // Every messenger gets a page's title and cover in its first lines, also those Next has no
+  // list for (Eitaa, Bale, Rubika). None of our pages has metadata that takes long to make.
+  htmlLimitedBots: /.*/,
   async headers() {
     // Pictures that change only with a new file name: repeat visits on slow lines skip them.
     const keep = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
@@ -45,12 +48,22 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Sources include Persian and Latin filenames. Both the Next and Sites runtimes
     // receive URI-encoded paths; explicit aliases retain old external bookmarks.
-    return legacyRedirectRules.flatMap((rule) => {
+    // Short addresses people can type and send. Not permanent, so they can move.
+    const short = ["fa", "en"].flatMap((lang) =>
+      Object.entries({ ai: "assistant", access: "team?tab=requests" }).flatMap(([word, page]) =>
+        [`/${lang}/${word}`, ...(lang === "fa" ? [`/${word}`] : [])].map((source) => ({
+          source,
+          destination: `/${lang}/staff/${page}`,
+          permanent: false,
+        })),
+      ),
+    );
+    return [...short, ...legacyRedirectRules.flatMap((rule) => {
       const encoded = encodeURI(rule.source);
       return encoded === rule.source
         ? [rule]
         : [rule, { ...rule, source: encoded }];
-    });
+    })];
   },
   images: {
     unoptimized: true,

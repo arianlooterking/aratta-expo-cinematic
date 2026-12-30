@@ -14,7 +14,7 @@ const langPage = await readFile(new URL("../src/app/[lang]/page.tsx", import.met
 const routedPage = await readFile(new URL("../src/app/[lang]/[page]/page.tsx", import.meta.url), "utf8");
 const brandAssets = await readFile(new URL("../src/lib/brand-assets.ts", import.meta.url), "utf8");
 const seo = await readFile(new URL("../src/lib/seo.ts", import.meta.url), "utf8");
-const ogPreview = await stat(new URL("../public/og/aratta-expo-booth-preview-v2.png", import.meta.url));
+const covers = await Promise.all(["site", "staff", "assistant", "access"].flatMap((name) => ["fa", "en"].map((lang) => stat(new URL(`../public/og/${name}-${lang}.jpg`, import.meta.url)))));
 const siteChrome = await readFile(new URL("../src/components/SiteChrome.tsx", import.meta.url), "utf8");
 const mapPanel = await readFile(new URL("../src/components/GoogleMapPanel.tsx", import.meta.url), "utf8");
 const boothHero = await readFile(new URL("../src/components/BoothBuildHero.tsx", import.meta.url), "utf8");
@@ -112,17 +112,16 @@ test("hero build chapters stay in Persian and English parity, in the real build 
   assert.deepEqual(fa, ["زمین", "آویز", "کف", "سازه", "دیوار", "نور", "هویت", "میزبانی"]);
 });
 
-test("link previews use localized professional metadata and booth image", () => {
+test("link previews use localized professional metadata and a cover small enough for messengers", () => {
   assert.match(seo, /https:\/\/arattaexpo\.arianai\.chatgpt\.site/);
-  assert.match(seo, /aratta-expo-booth-preview-v2\.png/);
-  assert.match(seo, /width: 1672/);
-  assert.match(seo, /height: 941/);
+  assert.match(seo, /\/og\/\$\{cover\}-\$\{lang\}\.jpg/);
+  assert.match(seo, /width: 1200, height: 630/);
   assert.match(seo, /شرکت توسعه تجارت اَرَتَ \| برگزاری نمایشگاه و ساخت غرفه/);
   assert.match(seo, /Aratta Expo \| Exhibitions and Exhibition Stands/);
   assert.match(rootLayout, /metadataBase: new URL\(siteUrl\)/);
   assert.match(langPage, /twitter:\s*\{/);
-  assert.match(routedPage, /socialPreviewImage/);
-  assert.ok(ogPreview.size > 1_000_000);
+  assert.match(routedPage, /socialCover\("site", rawLang\)/);
+  for (const cover of covers) assert.ok(cover.size > 20_000 && cover.size < 300_000);
 });
 
 test("separate hosts can set canonical URLs without changing the Sites default", () => {

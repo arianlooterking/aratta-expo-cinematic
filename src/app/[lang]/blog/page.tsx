@@ -8,7 +8,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { getContent, getPublishedBlogPosts } from "@/data/aratta-content";
 import { getBrandAssets } from "@/lib/brand-assets";
 import { isLang, languages } from "@/lib/lang";
-import { getLanguageSeo, siteName, socialPreviewImage } from "@/lib/seo";
+import { getLanguageSeo, siteName, socialCover } from "@/lib/seo";
 
 type BlogPageProps = {
   params: Promise<{ lang: string }>;
@@ -46,13 +46,13 @@ export async function generateMetadata({ params }: BlogPageProps): Promise<Metad
       locale: seo.locale,
       alternateLocale: [seo.alternateLocale],
       type: "website",
-      images: [{ ...socialPreviewImage, alt: seo.imageAlt }],
+      images: [{ ...socialCover("site", lang), alt: seo.imageAlt }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [socialPreviewImage.url],
+      images: [socialCover("site", lang).url],
     },
   };
 }

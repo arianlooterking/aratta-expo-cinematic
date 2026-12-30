@@ -2,12 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { NativeBridge } from "@/components/native/NativeBridge";
 import { StaffWebApp } from "@/components/native/StaffWebApp";
+import { portalLinkPreview } from "@/lib/platform/link-preview";
 import { staffWebAppMetadata } from "@/lib/native/web-app";
 import { isAppUserAgent } from "@/lib/native/links";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
-  const { lang } = await params;
-  return staffWebAppMetadata(lang === "en" ? "en" : "fa");
+  const { lang: raw } = await params;
+  const lang = raw === "en" ? "en" : "fa";
+  return { ...portalLinkPreview(lang, `/${lang}/staff`), ...staffWebAppMetadata(lang) };
 }
 
 /**

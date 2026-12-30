@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { geistSans, persianLatin, persianScript } from "@/fonts";
 import { getBrandAssets } from "@/lib/brand-assets";
 import type { Lang } from "@/lib/lang";
-import { getLanguageSeo, siteName, siteUrl, socialPreviewImage } from "@/lib/seo";
+import { getLanguageSeo, siteName, siteUrl, socialCover } from "@/lib/seo";
 import { themeInitScript } from "@/lib/theme-script";
 
 export function getRootMetadata(lang: Lang): Metadata {
@@ -34,13 +34,13 @@ export function getRootMetadata(lang: Lang): Metadata {
       type: "website",
       locale: seo.locale,
       alternateLocale: [seo.alternateLocale],
-      images: [{ ...socialPreviewImage, alt: seo.imageAlt }],
+      images: [{ ...socialCover("site", lang), alt: seo.imageAlt }],
     },
     twitter: {
       card: "summary_large_image",
       title: seo.title,
       description: seo.description,
-      images: [socialPreviewImage.url],
+      images: [socialCover("site", lang).url],
     },
   };
 }

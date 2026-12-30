@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowUp, FileSpreadsheet, FileText, Image as ImageIcon, Loader2, Paperclip, PlugZap, RotateCcw, Sparkles, Square, X } from "lucide-react";
+import { ArrowUp, FileSpreadsheet, FileText, Image as ImageIcon, Loader2, Paperclip, PlugZap, RotateCcw, Square, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { applySteps, undoStep, type ApplyTools } from "@/lib/assistant/apply";
 import { AskError, converse, outcomeMessage, userMessage, type Ask, type AskProblem, type ChatMessage } from "@/lib/assistant/conversation";
 import { ACCEPT, FileError, MAX_FILES, readAttachment, uniqueName, type Attachment } from "@/lib/assistant/files";
 import { Planner, withDependents, withNeeds, type Step } from "@/lib/assistant/planner";
-import { THINGS, type ThingName } from "@/lib/assistant/spec";
+import { mayTakeBack, THINGS, type ThingName } from "@/lib/assistant/spec";
 import { tableRows } from "@/lib/assistant/store-rows";
 import { cn } from "@/lib/cn";
 import { num, pick } from "@/lib/portal/format";
@@ -34,7 +34,6 @@ const problems: Record<AskProblem | "rounds" | "stopped", { fa: string; en: stri
   timeout: { fa: "سرویس هوش مصنوعی دیر پاسخ داد.", en: "The AI service took too long." },
   off: { fa: "سرویس هوش مصنوعی وصل نیست. به مدیر سامانه خبر بدهید.", en: "The AI service isn't connected. Tell the administrator." },
   "sign-in": { fa: "دوباره وارد پورتال شوید.", en: "Sign in to the portal again." },
-  role: { fa: "دستیار برای مدیران است.", en: "The assistant is for managers." },
   database: { fa: "پایگاه داده پاسخ نمی دهد. چیزی ذخیره نشده است.", en: "The database isn't answering. Nothing was saved." },
   "too-long": { fa: "گفتگو یا فایل برای سرویس بزرگ است. گفتگوی تازه ای شروع کنید یا فایل کوچک تری بفرستید.", en: "The talk or a file is too long for the service. Start a new talk or use a smaller file." },
   failed: { fa: "پاسخی نرسید.", en: "No answer came back." },
@@ -49,22 +48,14 @@ const fileProblems: Record<string, { fa: string; en: string }> = {
   read: { fa: "باز نشد", en: "couldn't be opened" },
 };
 
-const codes: AskProblem[] = ["busy", "timeout", "off", "sign-in", "role", "database", "too-long"];
+const codes: AskProblem[] = ["busy", "timeout", "off", "sign-in", "database", "too-long"];
 const plain = (text: string) => text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s+/gm, "").trim();
 const noop = () => () => {};
 
 export function Assistant() {
-  const { lang, can, user } = usePortal();
+  const { user } = usePortal();
   // The talk is read from this browser tab, so it starts after the page is in the browser.
   const here = useSyncExternalStore(noop, () => true, () => false);
-  if (!can.manage)
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-8">
-        <Card>
-          <Empty icon={<Sparkles className="size-5" />} title={problems.role[lang]} />
-        </Card>
-      </div>
-    );
   return here ? <Talk key={user.id} /> : null;
 }
 
@@ -80,7 +71,7 @@ function restore(key: string): Saved {
 }
 
 function Talk() {
-  const { lang, store, user } = usePortal();
+  const { lang, store, user, can } = usePortal();
   const x = useExhibition();
   const refreshWebsite = useRefreshWebsite();
   const fa = lang === "fa";
@@ -170,7 +161,7 @@ function Talk() {
     setDoing("");
     const known = new Set(planned.current.map((s) => s.id));
     const planner = new Planner(
-      { lang, user: { id: user.id, name: user.name }, exhibitionId: x.exhibition?.id ?? null, rows: (t) => tableRows(store, t), files: () => attached.current, newId },
+      { lang, user: { id: user.id, name: user.name, role: user.role, departments: user.departments }, exhibitionId: x.exhibition?.id ?? null, rows: (t) => tableRows(store, t), files: () => attached.current, newId },
       planned.current,
     );
     const add: Entry[] = [];
@@ -291,16 +282,33 @@ function Talk() {
     setLeft(new Set());
   }
 
-  const examples = fa
-    ? ["کارهای عقب افتاده و پیگیری های امروز را بگو و برای هر کدام یک کار بساز", "یک خبر برای سایت درباره باز شدن ثبت نام نمایشگاه بنویس و پیش نویس نگه دار", "کدام غرفه های فروخته شده هنوز فهرست تجهیزات ندارند؟"]
-    : ["List overdue work and today's follow-ups, and make a task for each", "Write website news about registration opening and keep it as a draft", "Which sold booths have no furniture list yet?"];
+  const looksOnly = user.role === "viewer";
+  const examples = [
+    looksOnly
+      ? { fa: "کارهای عقب افتاده و پیگیری های امروز را بگو", en: "List overdue work and today's follow-ups" }
+      : { fa: "کارهای عقب افتاده و پیگیری های امروز را بگو و برای هر کدام یک کار بساز", en: "List overdue work and today's follow-ups, and make a task for each" },
+    can.manage
+      ? { fa: "یک خبر برای سایت درباره باز شدن ثبت نام نمایشگاه بنویس و پیش نویس نگه دار", en: "Write website news about registration opening and keep it as a draft" }
+      : looksOnly
+        ? { fa: "وضعیت غرفه های این نمایشگاه را در چند خط بگو", en: "Sum up the booths of this exhibition in a few lines" }
+        : { fa: "شرکت های این فایل را اضافه کن و برای هر کدام یک پیگیری بگذار", en: "Add the companies in this file and set a follow-up for each" },
+    { fa: "کدام غرفه های فروخته شده هنوز فهرست تجهیزات ندارند؟", en: "Which sold booths have no furniture list yet?" },
+  ].map((e) => e[lang]);
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-9rem)] max-w-3xl flex-col gap-4 px-4 py-5 sm:px-6 lg:min-h-[calc(100dvh-6rem)]" data-assistant={link.state}>
       <PageHeader
-        eyebrow={fa ? "برای مدیران" : "For managers"}
-        title={fa ? "دستیار" : "Assistant"}
-        hint={fa ? "چند کار را در یک پیام بنویسید یا فایل بفرستید. تا شما تایید نکنید چیزی ذخیره نمی شود." : "Write several jobs in one message, or send files. Nothing is saved until you confirm it."}
+        eyebrow={fa ? "برای همه همکاران" : "For everyone on the team"}
+        title={fa ? "دستیار هوشمند" : "AI assistant"}
+        hint={
+          looksOnly
+            ? fa
+              ? "هر چه در پورتال هست بپرسید. دسترسی شما برای دیدن است، پس چیزی تغییر نمی کند."
+              : "Ask about anything in the portal. Your access is for looking, so nothing changes."
+            : fa
+              ? "چند کار را در یک پیام بنویسید یا فایل بفرستید. تا شما تایید نکنید چیزی ذخیره نمی شود."
+              : "Write several jobs in one message, or send files. Nothing is saved until you confirm it."
+        }
         actions={
           entries.length ? (
             <Button icon={<RotateCcw className="size-4" />} onClick={restart} disabled={saving}>
@@ -349,6 +357,7 @@ function Talk() {
                 onToggle={toggle}
                 onSave={() => void save(e.steps)}
                 onDiscard={() => void save(e.steps, true)}
+                mayUndo={(s) => s.action === "change" || mayTakeBack(user, s.thing)}
                 onUndo={(id) => void undo(e.steps, id)}
               />
             );

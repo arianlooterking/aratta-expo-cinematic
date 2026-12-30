@@ -6,6 +6,7 @@ import { RegistrationForm } from "@/components/registration-form/RegistrationFor
 import { SiteChrome } from "@/components/SiteChrome";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getContent } from "@/data/aratta-content";
+import { socialCover } from "@/lib/seo";
 import { isLang, languages } from "@/lib/lang";
 import { calendarStatus, dateRange } from "@/lib/public-calendar";
 import { getUpcomingExhibitions } from "@/lib/public-calendar-source";
@@ -33,7 +34,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/${lang}/registration-form`, languages: { fa: "/fa/registration-form", en: "/en/registration-form" } },
-    openGraph: { title, description },
+    openGraph: { title, description, type: "website", images: [socialCover("site", lang)] },
+    twitter: { card: "summary_large_image", title, description, images: [socialCover("site", lang).url] },
   };
 }
 

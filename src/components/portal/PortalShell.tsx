@@ -138,7 +138,7 @@ function Shell({
         label: fa ? "عملیات" : "Operations",
         items: [
           { href: base, label: t(lang, "overview"), icon: <LayoutDashboard className={icon} />, match: (p) => p === base },
-          ...(can.manage ? [{ href: `${base}/assistant`, label: fa ? "دستیار" : "Assistant", icon: <Sparkles className={icon} />, match: (p: string) => p.startsWith(`${base}/assistant`) }] : []),
+          { href: `${base}/assistant`, label: fa ? "دستیار هوشمند" : "AI assistant", icon: <Sparkles className={icon} />, match: (p) => p.startsWith(`${base}/assistant`) },
           { href: `${base}/upcoming`, label: fa ? "کارهای پیش رو" : "Upcoming", icon: <CalendarDays className={icon} />, match: (p) => p.startsWith(`${base}/upcoming`) },
           { href: `${base}/map`, label: t(lang, "map"), icon: <MapIcon className={icon} />, match: (p) => p.startsWith(`${base}/map`) },
           { href: `${base}/handover`, label: t(lang, "handover"), icon: <PackageCheck className={icon} />, match: (p) => p.startsWith(`${base}/handover`) },

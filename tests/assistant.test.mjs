@@ -11,7 +11,7 @@ import { docxToText, pdfLines, sheetsToText, uniqueName } from "../src/lib/assis
 import { Planner, readDay, withDependents, withNeeds } from "../src/lib/assistant/planner.ts";
 import { assistantPrompt } from "../src/lib/assistant/prompt.ts";
 import { askProviders, ProviderError, providers, readMessages, readReply } from "../src/lib/assistant/provider.ts";
-import { THINGS, toolDefinitions } from "../src/lib/assistant/spec.ts";
+import { mayTakeBack, THINGS, toolDefinitions } from "../src/lib/assistant/spec.ts";
 
 const EX = "e0000000-0000-4000-8000-000000000001";
 const NOW = "2026-12-30T12:00:00.000Z";
@@ -68,6 +68,40 @@ test("the tools cover website and portal, and leave money, access and deleting a
   for (const closed of ["invoices", "payments", "invoice_lines", "access_requests", "access_settings", "halls", "chat_messages"]) assert.ok(!tables.has(closed), closed);
   const fields = Object.values(THINGS).flatMap((x) => Object.keys(x.fields));
   assert.ok(!fields.some((f) => /price|rate|value|vat|^role$|slug|import_key/.test(f)), fields.join(" "));
+});
+
+test("every colleague gets the tools their access allows, and no more", async () => {
+  const names = (role, ...departments) => toolDefinitions({ role, departments }).map((d) => d.function.name);
+  assert.deepEqual(names("viewer", "marketing"), ["look_up", "read_file"]);
+  const member = names("member", "sales");
+  for (const n of ["import_companies", "create_task", "change_booth", "create_furniture", "change_website_request"]) assert.ok(member.includes(n), n);
+  for (const n of ["create_news", "change_news", "create_exhibition", "change_exhibition"]) assert.ok(!member.includes(n), n);
+  assert.ok(names("member", "marketing").includes("create_news"));
+  for (const role of ["manager", "admin", "owner"]) assert.deepEqual(names(role), toolDefinitions().map((d) => d.function.name));
+
+  // A call the AI makes anyway is refused before it reaches the plan.
+  const plan = async (user, tool, args) => {
+    const p = new Planner({ lang: "en", user: { id: "s2", name: "سارا", ...user }, exhibitionId: EX, rows: async (t) => office().t[t], files: () => [], newId: () => "new-1", now: () => new Date(NOW) });
+    const answer = await p.run(tool, args);
+    return { answer, steps: p.steps.length };
+  };
+  const company = { name_fa: "فولاد کرمان" };
+  const refused = await plan({ role: "viewer", departments: [] }, "create_company", company);
+  assert.equal(refused.steps, 0);
+  assert.match(JSON.stringify(refused.answer), /ask a manager/);
+  assert.equal((await plan({ role: "viewer", departments: [] }, "import_companies", { file: "x.csv" })).steps, 0);
+  assert.equal((await plan({ role: "member", departments: ["sales"] }, "change_exhibition", { id: EX, registration_open: true })).steps, 0);
+  assert.equal((await plan({ role: "member", departments: ["sales"] }, "create_company", company)).steps, 1);
+
+  // The database lets a member delete only a problem they raised and marketing's news.
+  const member2 = { role: "member", departments: ["marketing"] };
+  assert.deepEqual(["company", "task", "problem", "news"].map((t) => mayTakeBack(member2, t)), [false, false, true, true]);
+  assert.ok(mayTakeBack({ role: "manager", departments: [] }, "company"));
+
+  const prompt = (role, departments = []) => assistantPrompt({ lang: "en", name: "Sara", role, departments, now: new Date(NOW), exhibition: null });
+  assert.match(prompt("viewer"), /can't add or change anything/);
+  assert.match(prompt("member"), /can't add or change exhibitions or website news/);
+  assert.doesNotMatch(prompt("manager"), /can't add or change/);
 });
 
 test("several requests in one message become one plan, and nothing is saved before the manager confirms", async () => {
@@ -319,7 +353,8 @@ test("the server takes only the portal's messages and adds the rules itself", as
   assert.match(prompt, /2026-12-30, 1405-10-09 in the Solar Hijri/);
   assert.match(prompt, /save nothing/);
   const route = await readFile(new URL("../src/app/api/assistant/route.ts", import.meta.url), "utf8");
-  assert.match(route, /hasRole\(session\.staff, "manager"\)/);
+  assert.match(route, /session\.state !== "active"/);
+  assert.match(route, /toolDefinitions\(a\)/);
   assert.match(route, /ASSISTANT_ALLOW_DEMO !== "1"/);
   assert.doesNotMatch(route, /SERVICE_ROLE|NEXT_PUBLIC_ASSISTANT/);
 });
