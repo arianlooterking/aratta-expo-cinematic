@@ -103,6 +103,20 @@ Authentication, URL configuration: set the Site URL to `https://arattaexpo.ir` a
 - `https://arattaexpo.ir/sitemap.xml` lists `arattaexpo.ir` addresses. Then submit it in
   Google Search Console.
 
+## Watching it, and backups
+
+- **Portal → System check** (administrators) shows what is connected and what is
+  still off: database, sign-in with Google and Apple, website requests, news,
+  phone alerts, the assistant.
+- `/api/health` gives the same yes and no answers without sign-in. It answers 200
+  while the site and its database work and 503 when the database is silent. Point
+  an uptime watcher there.
+- A host's own restart check must use `/api/version`. The site works without the
+  database, so restarting it when the database is silent only adds an outage.
+- **Portal → System check → Download a backup** saves the office's records as JSON
+  and CSV. Take one every week and before a big change. It is a copy to read and
+  to rebuild from, not a one-click restore. Chats, passwords and pictures are not in it.
+
 ## Where it runs
 
 `vercel.json` keeps the server functions in Frankfurt (`fra1`), next to the database.

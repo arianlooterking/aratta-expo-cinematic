@@ -52,7 +52,11 @@ export function downloadText(filename: string, text: string, type = "text/plain"
 }
 
 function browserDownload(filename: string, text: string, type: string) {
-  const blob = new Blob([text], { type: `${type};charset=utf-8` });
+  downloadBlob(filename, new Blob([text], { type: `${type};charset=utf-8` }));
+}
+
+/** A download in the browser. The phone app can't save one; it shares text files instead. */
+export function downloadBlob(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

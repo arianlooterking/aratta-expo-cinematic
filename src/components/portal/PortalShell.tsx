@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  Activity,
   Bell,
   Bot,
   Building2,
@@ -203,9 +204,10 @@ function Shell({
     team.push({ href: accessRequests ? `${base}/team?tab=requests` : `${base}/team`, label: t(lang, "team"), icon: <Users className={icon} />, match: (p) => p.startsWith(`${base}/team`), badge: accessRequests });
     team.push({ href: `${base}/agents`, label: fa ? "دستیارهای بیرونی" : "Outside AI agents", icon: <Bot className={icon} />, match: (p) => p.startsWith(`${base}/agents`) });
     if (can.manage) team.push({ href: `${base}/settings`, label: t(lang, "settings"), icon: <Settings2 className={icon} />, match: (p) => p.startsWith(`${base}/settings`) });
+    if (can.admin) team.push({ href: `${base}/system`, label: fa ? "وضعیت سامانه" : "System check", icon: <Activity className={icon} />, match: (p) => p.startsWith(`${base}/system`) });
     out.push({ label: fa ? "تیم و سازمان" : "Team and setup", items: team });
     return out;
-  }, [base, lang, fa, can.finance, can.manage, today.followUps, today.overdueInvoices, today.myTasksDue, openProblems, chat.badge, chat.mentions, accessRequests, newInquiries]);
+  }, [base, lang, fa, can.finance, can.manage, can.admin, today.followUps, today.overdueInvoices, today.myTasksDue, openProblems, chat.badge, chat.mentions, accessRequests, newInquiries]);
   const nav = groups.flatMap((g) => g.items);
   const tabs = phoneTabs(user, can).map((key) => {
     const { path, fa: labelFa, en } = PHONE_TABS[key];
