@@ -12,9 +12,11 @@ Two updates are waiting for the hosted database, in this order:
 2. `supabase/migrations/20261230150000_website_inbox_and_news.sql` (requests from
    the website, news published from the portal, pictures for news)
 
-Both only add tables, functions and a public picture folder. Until they run, the
-website's forms work by email and the portal's Website page says that it isn't
-connected yet.
+They add tables, functions and a public picture folder, and the first one also replaces the
+functions that hand out a starting password and connect a new account to its colleague. If a
+confirmed account already exists for a colleague's email, it is connected to that colleague.
+Nothing is deleted. Until they run, the website's forms work by email and the portal's
+Website page says that it isn't connected yet.
 
 ## 2. Settings in Vercel
 
@@ -70,6 +72,11 @@ Authentication, URL configuration: set the Site URL to `https://arattaexpo.ir` a
 - Signing in to `/fa/staff` works.
 - `https://arattaexpo.ir/sitemap.xml` lists `arattaexpo.ir` addresses. Then submit it in
   Google Search Console.
+
+## Where it runs
+
+`vercel.json` keeps the server functions in Frankfurt (`fra1`), next to the database.
+Moving the database to another region means changing that line too.
 
 ## What keeps itself current
 
