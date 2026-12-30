@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   ArrowUpRight,
-  BellRing,
   Building2,
   CalendarClock,
   ClipboardList,
@@ -20,7 +19,9 @@ import {
 } from "lucide-react";
 import type { getContent } from "@/data/aratta-content";
 import { KIMEX_2025_LIST_PDF, kimex2025Halls } from "@/data/plans";
-import { hallPlanRequestDraft, OFFICE_EMAIL } from "@/lib/public-requests";
+import { hallPlanRequestDraft } from "@/lib/public-requests";
+import { QuickRequest } from "@/components/requests/QuickRequest";
+import { NotifyButton } from "@/components/UpcomingExhibitions";
 import type { CalendarCard } from "@/lib/public-calendar";
 import { PlanViewer, type ViewerPage } from "@/components/plans/PlanViewer";
 import { StandTypeGuide } from "@/components/plans/StandTypeGuide";
@@ -62,8 +63,8 @@ export function PlansPage({ content, calendar }: { content: Content; calendar: C
             </h2>
             <p className="site-copy mt-4 text-ink-68">
               {fa
-                ? "پلان سالن دوره‌های آینده هنوز منتشر نشده است: دهمین KIMEX تا اطلاع بعدی به تعویق افتاده و دیگر رویدادها هنوز تاریخ اعلام‌شده ندارند. در این صفحه فهرست رسمی سالن‌ها و کدهای غرفه KIMEX 2025، راهنمای انواع غرفه و مدارک هر نمایشگاه را می‌بینید. پلان هر دوره را کارشناس فروش پس از آماده شدن با ایمیل می‌فرستد."
-                : "No hall plan has been published for the coming editions yet: the 10th KIMEX is postponed until further notice and the other events have no announced dates. This page shows the official hall and stand-code list of KIMEX 2025, a guide to stand types and each exhibition's documents. The sales team emails an edition's hall plan once it is ready."}
+                ? "پلان سالن دوره‌های آینده هنوز در این سایت منتشر نشده است. در این صفحه فهرست رسمی سالن‌ها و کدهای غرفه KIMEX 2025، راهنمای انواع غرفه و تاریخ، وضعیت و مدارک هر نمایشگاه را می‌بینید. پلان هر دوره را کارشناس فروش پس از آماده شدن برایتان می‌فرستد."
+                : "No hall plan has been published on this site for the coming editions yet. This page shows the official hall and stand-code list of KIMEX 2025, a guide to stand types, and each exhibition's dates, status and documents. The sales team sends you an edition's hall plan once it is ready."}
             </p>
           </div>
           <nav aria-label={fa ? "بخش‌های این صفحه" : "On this page"} className="grid gap-2 sm:grid-cols-2">
@@ -143,11 +144,11 @@ export function PlansPage({ content, calendar }: { content: Content; calendar: C
           title={fa ? "مدارک رسمی و درخواست پلان سالن" : "Official documents and hall plan requests"}
           body={
             fa
-              ? `دکمه‌ها یک ایمیل آماده به ${OFFICE_EMAIL} باز می‌کنند که پیش از ارسال می‌بینید؛ چیزی رزرو یا تخصیص داده نمی‌شود.`
-              : `The buttons open a ready email to ${OFFICE_EMAIL} that you review before sending; nothing is booked or allocated.`
+              ? "درخواست شما به دفتر فروش می‌رسد و پلان پس از آماده شدن برایتان فرستاده می‌شود؛ چیزی رزرو یا تخصیص داده نمی‌شود."
+              : "Your request goes to the sales office, who send the plan once it is ready; nothing is booked or allocated."
           }
         />
-        <div className="mt-7 grid gap-5 lg:grid-cols-3">
+        <div className="mt-7 grid gap-5 md:grid-cols-2 2xl:grid-cols-4">
           {calendar.map((item) => {
             const docs = item.key === "kimex" ? kimexDocs : [];
             const request = hallPlanRequestDraft(lang, item.name);
@@ -208,15 +209,21 @@ export function PlansPage({ content, calendar }: { content: Content; calendar: C
                   ) : null}
                 </div>
 
-                <div className="mt-auto grid gap-2 pt-4 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 [&>a]:whitespace-nowrap">
-                  <a href={request.mailto} className="liquid-button inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-black text-ink">
+                <div className="mt-auto grid gap-2 pt-4 [&>a]:whitespace-nowrap">
+                  <QuickRequest
+                    lang={lang}
+                    kind="plan"
+                    exhibition={item.name}
+                    title={fa ? "درخواست پلان سالن" : "Request the hall plan"}
+                    intro={fa ? "پلان سالن و فضاهای قابل ارائه پس از آماده شدن برای شما فرستاده می‌شود." : "The hall plan and the space on offer are sent to you once they are ready."}
+                    message={fa ? "لطفا پلان سالن و فضاهای قابل ارائه را پس از آماده شدن برای من بفرستید." : "Please send me the hall plan and the space on offer once they are ready."}
+                    mailto={request.mailto}
+                    className="liquid-button inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-black text-ink"
+                  >
                     <LayoutGrid size={17} />
                     {fa ? "درخواست پلان سالن" : "Request the hall plan"}
-                  </a>
-                  <a href={item.mailto} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-ink/14 bg-ink/[0.05] px-4 text-sm font-black text-ink hover:border-ink/28">
-                    <BellRing size={17} />
-                    {fa ? "خبرم کنید" : "Notify me"}
-                  </a>
+                  </QuickRequest>
+                  <NotifyButton item={item} lang={lang} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-ink/14 bg-ink/[0.05] px-4 text-sm font-black text-ink hover:border-ink/28" />
                 </div>
               </article>
             );

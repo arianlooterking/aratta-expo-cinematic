@@ -29,6 +29,8 @@ import { ExhibitorJourney, FaqList, QuickActions } from "@/components/SiteGuides
 import { SiteFooter } from "@/components/SiteFooter";
 import { UpcomingExhibitions } from "@/components/UpcomingExhibitions";
 import type { CalendarCard } from "@/lib/public-calendar";
+import { LatestPosts } from "@/components/NewsPosts";
+import type { SitePost } from "@/lib/site-news";
 
 type HomeSectionsProps = {
   content: SiteContent;
@@ -38,7 +40,7 @@ type HomeProps = HomeSectionsProps & {
   upcoming: { items: CalendarCard[]; live: boolean };
 };
 
-export function HomeSections({ content, upcoming }: HomeProps) {
+export function HomeSections({ content, upcoming, posts }: HomeProps & { posts: readonly SitePost[] }) {
   return (
     <>
       <section id="quick-actions" className="section-shell relative isolate z-10 -mt-px pt-10 sm:pt-14">
@@ -56,7 +58,7 @@ export function HomeSections({ content, upcoming }: HomeProps) {
         </div>
       </section>
       <RegistrationSection content={content} />
-      <NewsSection content={content} />
+      <NewsSection content={content} posts={posts} />
       <RelatedNewsSection content={content} />
       <BlogSection content={content} />
       <GallerySection content={content} />
@@ -113,8 +115,8 @@ function RegistrationSection({ content }: HomeSectionsProps) {
           <p className="mt-5 flex items-start gap-2 text-sm leading-7 text-ink-52">
             <ShieldCheck className="mt-1 shrink-0 text-[var(--success)]" size={17} />
             {fa
-              ? "درخواست با ایمیل به دفتر اَرَتَ می‌رسد؛ قرارداد و پرداخت فقط پس از هماهنگی با کارشناس فروش انجام می‌شود."
-              : "Requests reach the Aratta office by email; contracts and payment are arranged only with a sales specialist."}
+              ? "درخواست به دفتر اَرَتَ می‌رسد؛ قرارداد و پرداخت فقط پس از هماهنگی با کارشناس فروش انجام می‌شود."
+              : "Requests reach the Aratta office; contracts and payment are arranged only with a sales specialist."}
           </p>
         </div>
 
@@ -153,12 +155,26 @@ function RegistrationSection({ content }: HomeSectionsProps) {
   );
 }
 
-function NewsSection({ content }: HomeSectionsProps) {
+function NewsSection({ content, posts }: HomeSectionsProps & { posts: readonly SitePost[] }) {
+  const fa = content.lang === "fa";
   return (
     <section id="news" className="section-pad relative isolate">
       <BuildBackdrop motif="screen" lang={content.lang} className="inset-x-0 top-[-2rem] mx-auto w-[min(640px,125vw)] lg:top-[-3rem]" />
       <div className="section-shell">
-        {/* Six latest posts on wide screens, three on phones. */}
+        <div className="mb-14">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="section-kicker">{fa ? "تازه‌های اَرَتَ" : "Latest from Aratta"}</p>
+              <h2 className="mt-3 text-2xl font-bold">{fa ? "خبرها و اطلاعیه‌ها" : "News and notices"}</h2>
+            </div>
+            <Link href={`/${content.lang}/news`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/20 px-5 py-2 text-[var(--gold)]">
+              {fa ? "همه خبرها" : "All news"}
+              <ArrowUpRight size={17} />
+            </Link>
+          </div>
+          <LatestPosts posts={posts} lang={content.lang} headingLevel="h3" />
+        </div>
+        {/* Six archive entries on wide screens, three on phones. */}
         <div className="max-md:[&_.grid>a:nth-child(n+4)]:hidden">
           <ArchiveOverview lang={content.lang} />
         </div>

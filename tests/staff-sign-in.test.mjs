@@ -95,7 +95,9 @@ test("the sign-in screen leads with email and password, in Persian and English",
   const buttons = await read("../src/components/platform/ProviderButtons.tsx");
   assert.match(buttons, /if \(!providers\.length\) return null/, "Google and Apple only when turned on");
   const page = await read("../src/app/[lang]/staff/sign-in/page.tsx");
-  assert.match(page, /providers=\{await getSignInProviders\(\)\}/);
+  assert.match(page, /rpc\("access_requests_open"\)/, "asks the database before offering Google, Apple or a request");
+  assert.match(page, /requestsOpen === null \? \[\] : await getSignInProviders\(\)/);
+  assert.match(page, /canRequest=\{requestsOpen === true/);
   assert.match(page, /session\.state === "pending"\) redirect\(`\/\$\{lang\}\/staff\/request`\)/);
 });
 

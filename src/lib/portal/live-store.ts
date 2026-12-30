@@ -2,7 +2,7 @@
 
 import type { RealtimePostgresChangesPayload, SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/platform/database.types";
-import { PortalStore, type AccessChoice, type AnyRow, type Collection, type HistoryQuery, type MyProfilePatch } from "./store.ts";
+import { PortalStore, type AccessChoice, type AnyRow, type Collection, type FileBucket, type HistoryQuery, type MyProfilePatch } from "./store.ts";
 import type { AuditEntry, Insert, MutationResult, Patch, PortalTable, Row } from "./types";
 
 const PAGE = 1000;
@@ -271,13 +271,14 @@ export class LiveStore extends PortalStore {
     return { ok: true as const, entries };
   }
 
-  async uploadFile(bucket: "hall-plans" | "documents", path: string, file: File) {
+  async uploadFile(bucket: FileBucket, path: string, file: File) {
     const { error } = await this.sb.storage.from(bucket).upload(path, file, { upsert: true, contentType: file.type });
     if (error) return { ok: false as const, error: friendly(error.message) };
     return { ok: true as const, path };
   }
 
-  async fileUrl(bucket: "hall-plans" | "documents", path: string) {
+  async fileUrl(bucket: FileBucket, path: string) {
+    if (bucket === "website") return this.sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
     const { data } = await this.sb.storage.from(bucket).createSignedUrl(path, 60 * 60);
     return data?.signedUrl ?? null;
   }

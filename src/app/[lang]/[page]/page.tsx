@@ -33,11 +33,14 @@ import {
 import { GalleryLightbox } from "@/components/GalleryLightbox";
 import { GoogleMapPanel } from "@/components/GoogleMapPanel";
 import { InquiryForm } from "@/components/InquiryForm";
-import { BoothRequestBuilder, EquipmentRequestBuilder } from "@/components/RequestBuilders";
+import { BoothRequestBuilder, EquipmentRequestBuilder, type RequestEvent } from "@/components/RequestBuilders";
 import { ExhibitorJourney, FaqList } from "@/components/SiteGuides";
 import { UpcomingExhibitions } from "@/components/UpcomingExhibitions";
 import { toCards, type CalendarCard } from "@/lib/public-calendar";
 import { getUpcomingExhibitions } from "@/lib/public-calendar-source";
+import type { SitePost } from "@/lib/site-news";
+import { getSitePosts } from "@/lib/site-news-source";
+import { LatestPosts, PostRow } from "@/components/NewsPosts";
 import { SiteChrome } from "@/components/SiteChrome";
 import { PlansPage } from "@/components/plans/PlansPage";
 import { BuildBackdrop } from "@/components/backdrops/BuildBackdrop";
@@ -73,11 +76,14 @@ const pageSlugs = [...canonicalPageSlugs, "equipment-rental"] as const;
 type PageSlug = (typeof canonicalPageSlugs)[number];
 type RoutePageSlug = (typeof pageSlugs)[number];
 type Content = ReturnType<typeof getContent>;
-type Calendar = { items: CalendarCard[]; live: boolean };
+type Calendar = { items: CalendarCard[]; held: CalendarCard[]; live: boolean };
 
 type PageProps = {
   params: Promise<{ lang: string; page: string }>;
 };
+
+// Dates pass and news arrive without a new build: every page refreshes itself.
+export const revalidate = 600;
 
 export function generateStaticParams() {
   return languages.flatMap((lang) => pageSlugs.map((page) => ({ lang, page })));
@@ -138,7 +144,9 @@ export default async function RoutedPage({ params }: PageProps) {
   const page = canonicalPage(rawPage);
   const content = getContent(lang);
   const source = await getUpcomingExhibitions(lang);
-  const calendar: Calendar = { items: toCards(source.items, lang, `${siteUrl}/${lang}/exhibitions`), live: source.live };
+  const pageUrl = `${siteUrl}/${lang}/exhibitions`;
+  const calendar: Calendar = { items: toCards(source.items, lang, pageUrl), held: toCards(source.held, lang, pageUrl, new Date(), true), live: source.live };
+  const posts = page === "news" ? await getSitePosts(lang) : [];
 
   return (
     <>
@@ -153,7 +161,7 @@ export default async function RoutedPage({ params }: PageProps) {
             page={page}
           />
           {['registration','news'].includes(page)&&<div className="mt-8"><ExhibitionNotice lang={lang}/></div>}
-          <div className="mt-10">{renderPage(content, page, calendar)}</div>
+          <div className="mt-10">{renderPage(content, page, calendar, posts)}</div>
           {page==='gallery'&&<div className="mt-12"><ArchiveGalleryLinks lang={lang}/></div>}
           {['forms','participants'].includes(page)&&<ArchiveDownloads lang={lang}/>}
           {['exhibitions','gallery','news'].includes(page)&&<div className="mt-12"><ArchiveOverview lang={lang} kind={page==='exhibitions'?'exhibition':undefined}/></div>}
@@ -290,8 +298,8 @@ function PageHeader({
   );
 }
 
-function renderPage(content: ReturnType<typeof getContent>, page: PageSlug, calendar: Calendar) {
-  const eventNames = calendar.items.map((item) => item.name);
+function renderPage(content: ReturnType<typeof getContent>, page: PageSlug, calendar: Calendar, posts: SitePost[]) {
+  const events = calendar.items.map((item) => ({ key: item.key, name: item.name }));
   switch (page) {
     case "about":
       return <AboutPage content={content} />;
@@ -300,15 +308,15 @@ function renderPage(content: ReturnType<typeof getContent>, page: PageSlug, cale
     case "plans":
       return <PlansPage content={content} calendar={calendar.items} />;
     case "registration":
-      return <RegistrationPage content={content} eventNames={eventNames} />;
+      return <RegistrationPage content={content} events={events} />;
     case "forms":
       return <DownloadsPage content={content} mode="forms" />;
     case "equipment":
-      return <DownloadsPage content={content} mode="equipment" eventNames={eventNames} />;
+      return <DownloadsPage content={content} mode="equipment" events={events} />;
     case "participants":
       return <DownloadsPage content={content} mode="participants" />;
     case "news":
-      return <NewsPage content={content} />;
+      return <NewsPage content={content} posts={posts} />;
     case "industry-news":
       return <RelatedNewsPage content={content} />;
     case "gallery":
@@ -423,13 +431,13 @@ function getPageData(content: Content) {
     ? [
         "انتخاب رویداد و بررسی وضعیت آرشیو یا اطلاعیه رسمی",
         "دریافت فرم PDF رسمی و آماده‌سازی اطلاعات شرکت",
-        "ثبت درخواست از طریق پیش‌نویس ایمیل یا تماس مستقیم",
+        "فرستادن درخواست از همین سایت، با ایمیل یا با تماس مستقیم",
         "پیگیری نهایی فقط از مسیر دفتر اَرَتَ و شماره‌های رسمی",
       ]
     : [
         "Choose the event and verify its archive or official-notice status",
         "Download the official PDF form and prepare company information",
-        "Create the inquiry email draft or contact the office directly",
+        "Send the request from this site, by email or by phone",
         "Complete follow-up only through Aratta office channels",
       ];
 
@@ -655,7 +663,7 @@ function ExhibitionsPage({ content, calendar }: { content: Content; calendar: Ca
 
   return (
     <div className="space-y-8">
-      <UpcomingExhibitions lang={content.lang} items={calendar.items} live={calendar.live} />
+      <UpcomingExhibitions lang={content.lang} items={calendar.items} held={calendar.held} live={calendar.live} />
       <div className="section-kicker pt-4">{fa ? "دوره‌های برگزارشده" : "Editions held"}</div>
       <section className="glass overflow-hidden rounded-[2rem]">
         <div className="grid lg:grid-cols-[1.05fr_0.95fr]">
@@ -776,7 +784,7 @@ function ExhibitionsPage({ content, calendar }: { content: Content; calendar: Ca
   );
 }
 
-function RegistrationPage({ content, eventNames }: { content: Content; eventNames: string[] }) {
+function RegistrationPage({ content, events }: { content: Content; events: RequestEvent[] }) {
   const data = getPageData(content);
   const fa = content.lang === "fa";
 
@@ -791,11 +799,11 @@ function RegistrationPage({ content, eventNames }: { content: Content; eventName
           <p className="flex items-start gap-2 leading-8 text-ink-60">
             <ShieldCheck className="mt-1 shrink-0 text-[var(--success)]" size={18} />
             {fa
-              ? "در سه قدم نیاز غرفه را مشخص کنید. نتیجه یک پیش‌نویس ایمیل است که پیش از ارسال کامل می‌بینید؛ رزرو قطعی پس از قرارداد انجام می‌شود."
-              : "Describe your booth in three steps. The result is an email draft you see in full before sending; a booking is only confirmed by contract."}
+              ? "در سه قدم نیاز غرفه را مشخص کنید. متن کامل را پیش از ارسال می‌بینید؛ رزرو قطعی فقط پس از قرارداد انجام می‌شود."
+              : "Describe your booth in three steps. You see the full request before sending it; a booking is only confirmed by contract."}
           </p>
         </div>
-        <BoothRequestBuilder lang={content.lang} exhibitions={eventNames} />
+        <BoothRequestBuilder lang={content.lang} events={events} />
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[0.78fr_1.22fr]">
@@ -851,12 +859,12 @@ function DownloadsPage({
   content,
   mode,
   compact = false,
-  eventNames = [],
+  events = [],
 }: {
   content: Content;
   mode: "forms" | "equipment" | "participants";
   compact?: boolean;
-  eventNames?: string[];
+  events?: RequestEvent[];
 }) {
   const data = getPageData(content);
   const fa = content.lang === "fa";
@@ -882,8 +890,8 @@ function DownloadsPage({
       icon: Wrench,
       title: fa ? "اجاره تجهیزات غرفه" : "Booth equipment rental",
       body: fa
-        ? "هر قلم فهرست رسمی با تصویر آمده است. تعداد را در فهرست درخواست پایین صفحه مشخص کنید و پیش‌نویس ایمیل را برای دفتر بفرستید."
-        : "Every item on the official list has a picture. Set quantities in the request list below and send the email draft to the office.",
+        ? "هر قلم فهرست رسمی با تصویر آمده است. تعداد را در فهرست درخواست پایین صفحه مشخص کنید و فهرست را برای دفتر بفرستید."
+        : "Every item on the official list has a picture. Set quantities in the request list below and send it to the office.",
       helpTitle: fa ? "سؤالی درباره تجهیزات دارید؟" : "Questions about equipment?",
       help: fa
         ? "برای اقلامی که در فهرست نیست یا نیاز ویژه غرفه، مستقیم با دفتر کرمان تماس بگیرید."
@@ -979,7 +987,7 @@ function DownloadsPage({
                 : "Set a quantity for each item. The Aratta office confirms availability, cost and delivery time in reply."}
             </p>
           </div>
-          <EquipmentRequestBuilder lang={content.lang} exhibitions={eventNames} />
+          <EquipmentRequestBuilder lang={content.lang} events={events} />
         </section>
       ) : null}
 
@@ -1107,39 +1115,26 @@ function DownloadActions({ item, fa }: { item: Content["registration"]["download
   );
 }
 
-function NewsPage({ content }: { content: Content }) {
+function NewsPage({ content, posts }: { content: Content; posts: SitePost[] }) {
   const data = getPageData(content);
   const fa = content.lang === "fa";
+  const more = posts.slice(4);
 
   return (
     <div className="space-y-7">
-      <section className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-        <article className="on-photo relative min-h-[420px] overflow-hidden rounded-[2rem] border border-ink/14">
-          <Image src={data.newsArchive[0].image} alt={data.newsArchive[0].title} fill unoptimized sizes="60vw" className="object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-          <div className="absolute inset-x-7 bottom-7">
-            <span className="rounded-full border border-aqua-200/24 bg-shade/38 px-3 py-1 text-xs font-black text-[var(--cyan)]">
-              {data.newsArchive[0].category}
-            </span>
-            <h2 className="card-display-title mt-4 max-w-3xl font-black text-ink">
-              {data.newsArchive[0].title}
-            </h2>
-            <p className="site-copy mt-4 max-w-2xl text-ink-70">{data.newsArchive[0].body}</p>
-          </div>
-        </article>
-        <div className="industrial-card rounded-[2rem] p-5 sm:p-7">
-          <Newspaper className="text-[var(--gold)]" size={30} />
-          <h2 className="card-display-title mt-5 font-black text-ink">
-            {fa ? "خبرها به عنوان آرشیو رسمی" : "News as an official archive"}
-          </h2>
-          <p className="site-copy mt-4 text-ink-62">
-            {fa
-              ? "خبرها و گزارش‌های رویداد با تصویر، تاریخ، حوزه و لینک منبع ارائه می‌شوند؛ مطالب قدیمی به روشنی با وضعیت آرشیوی مشخص شده‌اند."
-              : "Event news and reports include an image, date, sector, and source link; older coverage is clearly presented as archive content."}
-          </p>
-        </div>
-      </section>
+      <LatestPosts posts={posts} lang={content.lang} />
+      {more.length ? (
+        <section className="grid gap-4 md:grid-cols-2" aria-label={fa ? "خبرهای دیگر" : "More news"}>
+          {more.map((post) => (
+            <PostRow key={post.slug} post={post} lang={content.lang} />
+          ))}
+        </section>
+      ) : null}
 
+      <h2 className="flex items-center gap-3 pt-6 text-2xl font-black text-ink">
+        <Newspaper className="text-[var(--gold)]" size={26} />
+        {fa ? "گزارش دوره‌های گذشته" : "Reports from past editions"}
+      </h2>
       <section className="grid gap-5 md:grid-cols-2">
         {data.newsArchive.map((item) => (
           <article key={item.title} className="industrial-card overflow-hidden rounded-[1.8rem]">
@@ -1365,8 +1360,8 @@ function ContactPage({ content }: { content: Content }) {
           </h2>
           <p className="site-copy mt-4 text-ink-62">
             {fa
-              ? "فرم، پیش‌نویس ایمیل را برای بررسی شما آماده می‌کند؛ ارسال نهایی فقط پس از تایید خودتان انجام می‌شود."
-              : "The form prepares an email draft for your review; nothing is sent until you approve and send it yourself."}
+              ? "پیام شما به همکاران فروش می‌رسد و با همان شماره یا ایمیلی که می‌نویسید پاسخ می‌دهند."
+              : "Your message reaches the sales team, who answer on the phone number or email you enter."}
           </p>
         </div>
         <div className="glass rounded-[2rem] p-5 sm:p-7">

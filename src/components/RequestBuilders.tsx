@@ -1,7 +1,9 @@
 "use client";
 
-import { Check, ClipboardCopy, Mail, Minus, Plus, RotateCcw, Send } from "lucide-react";
+import { Check, ClipboardCopy, LoaderCircle, Mail, Minus, Plus, RotateCcw, Send } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { rememberedContact, useInbox, useSendInquiry, type OutgoingInquiry } from "@/components/requests/inbox";
+import { SendProblem, SentNote } from "@/components/requests/SentNote";
 import { publicEquipment } from "@/data/public-equipment";
 import {
   AREA_PRESETS,
@@ -20,6 +22,19 @@ import {
 } from "@/lib/public-requests";
 
 type Lang = "fa" | "en";
+export type RequestEvent = { key: string; name: string };
+
+const otherEvent = (fa: boolean) => (fa ? "سایر / هنوز مشخص نیست" : "Other / not decided");
+
+/** The exhibition named in the link (?for=key), or the first one when a saved draft names a show that is gone. */
+function useRequestedEvent(events: RequestEvent[], fa: boolean, apply: (pick: (current: string) => string) => void) {
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("for");
+    const linked = events.find((e) => e.key === wanted)?.name;
+    apply((current) => linked ?? (current === otherEvent(fa) || events.some((e) => e.name === current) ? current : (events[0]?.name ?? "")));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, after the saved draft is restored
+  }, []);
+}
 
 const inputClass =
   "h-12 w-full rounded-2xl border border-ink/12 bg-shade/28 px-4 text-ink outline-none transition placeholder:text-ink-30 focus:border-aqua-200/60 focus:ring-4 focus:ring-aqua-200/10";
@@ -30,8 +45,9 @@ function useDraft<T>(key: string, initial: T) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(key);
+      const known = rememberedContact();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- restore once after mount, so server and first client render match
-      if (raw) setValue({ ...initial, ...JSON.parse(raw) });
+      if (raw || known) setValue({ ...initial, ...known, ...(raw ? JSON.parse(raw) : null) });
     } catch {
       /* storage blocked: start empty */
     }
@@ -57,11 +73,11 @@ function useDraft<T>(key: string, initial: T) {
 
 const emptyContact: Contact = { name: "", company: "", email: "", phone: "" };
 
-export function BoothRequestBuilder({ lang, exhibitions }: { lang: Lang; exhibitions: string[] }) {
+export function BoothRequestBuilder({ lang, events }: { lang: Lang; events: RequestEvent[] }) {
   const fa = lang === "fa";
   const initial: BoothRequest = {
     ...emptyContact,
-    exhibition: exhibitions[0] ?? "",
+    exhibition: events[0]?.name ?? "",
     sector: "",
     boothType: "unsure",
     area: 18,
@@ -70,6 +86,7 @@ export function BoothRequestBuilder({ lang, exhibitions }: { lang: Lang; exhibit
     notes: "",
   };
   const [req, setReq, reset] = useDraft<BoothRequest>("aratta.booth-request", initial);
+  useRequestedEvent(events, fa, (pick) => setReq((r) => ({ ...r, exhibition: pick(r.exhibition) })));
   const [step, setStep] = useState(0);
   const [tried, setTried] = useState(false);
   const draft = useMemo(() => boothRequestDraft(lang, req), [lang, req]);
@@ -107,13 +124,13 @@ export function BoothRequestBuilder({ lang, exhibitions }: { lang: Lang; exhibit
           <div className="mt-6 grid gap-5">
             <Label text={fa ? "کدام نمایشگاه؟" : "Which exhibition?"}>
               <select value={req.exhibition} onChange={(e) => set("exhibition", e.target.value)} className={inputClass}>
-                {exhibitions.map((x) => (
-                  <option key={x} value={x} className="bg-[var(--field-option)]">
-                    {x}
+                {events.map((x) => (
+                  <option key={x.key} value={x.name} className="bg-[var(--field-option)]">
+                    {x.name}
                   </option>
                 ))}
-                <option value={fa ? "سایر / هنوز مشخص نیست" : "Other / not decided"} className="bg-[var(--field-option)]">
-                  {fa ? "سایر / هنوز مشخص نیست" : "Other / not decided"}
+                <option value={otherEvent(fa)} className="bg-[var(--field-option)]">
+                  {otherEvent(fa)}
                 </option>
               </select>
             </Label>
@@ -236,16 +253,19 @@ export function BoothRequestBuilder({ lang, exhibitions }: { lang: Lang; exhibit
         mailto={draft.mailto}
         ready={bad.length === 0}
         onBlocked={() => { setTried(true); setStep(2); }}
+        outgoing={{ kind: "booth", lang, contact: contactOf(req), exhibition: req.exhibition, area: req.area, message: draft.body }}
+        onDone={() => { setReq((r) => ({ ...initial, ...contactOf(r) })); setStep(0); setTried(false); }}
       />
     </div>
   );
 }
 
-export function EquipmentRequestBuilder({ lang, exhibitions }: { lang: Lang; exhibitions: string[] }) {
+export function EquipmentRequestBuilder({ lang, events }: { lang: Lang; events: RequestEvent[] }) {
   const fa = lang === "fa";
   type Draft = Contact & { exhibition: string; booth: string; deliveryDay: string; notes: string; qty: Record<string, number> };
-  const initial: Draft = { ...emptyContact, exhibition: exhibitions[0] ?? "", booth: "", deliveryDay: "", notes: "", qty: {} };
+  const initial: Draft = { ...emptyContact, exhibition: events[0]?.name ?? "", booth: "", deliveryDay: "", notes: "", qty: {} };
   const [d, setD, reset] = useDraft<Draft>("aratta.equipment-request", initial);
+  useRequestedEvent(events, fa, (pick) => setD((x) => ({ ...x, exhibition: pick(x.exhibition) })));
   const [tried, setTried] = useState(false);
   const labels = useMemo(() => new Map(publicEquipment.flatMap((g) => g.items.map((i) => [i.id, i[lang]] as const))), [lang]);
   const req: EquipmentRequest = {
@@ -262,11 +282,14 @@ export function EquipmentRequestBuilder({ lang, exhibitions }: { lang: Lang; exh
         <div className="grid gap-4 sm:grid-cols-2">
           <Label text={fa ? "نمایشگاه" : "Exhibition"}>
             <select value={d.exhibition} onChange={(e) => setD((x) => ({ ...x, exhibition: e.target.value }))} className={inputClass}>
-              {exhibitions.map((x) => (
-                <option key={x} value={x} className="bg-[var(--field-option)]">
-                  {x}
+              {events.map((x) => (
+                <option key={x.key} value={x.name} className="bg-[var(--field-option)]">
+                  {x.name}
                 </option>
               ))}
+              <option value={otherEvent(fa)} className="bg-[var(--field-option)]">
+                {otherEvent(fa)}
+              </option>
             </select>
           </Label>
           <Label text={fa ? "کد غرفه (اگر دارید)" : "Booth code (if known)"}>
@@ -295,7 +318,7 @@ export function EquipmentRequestBuilder({ lang, exhibitions }: { lang: Lang; exh
                           aria-label={item[lang]}
                           value={q}
                           onChange={(e) => setQty(item.id, Number(e.target.value) || 0)}
-                          className="font-latin h-9 w-12 rounded-lg border border-ink/12 bg-shade/30 text-center text-ink outline-none focus:border-aqua-200/60"
+                          className="font-latin h-11 w-12 rounded-xl border border-ink/12 bg-shade/30 text-center text-ink outline-none focus:border-aqua-200/60"
                         />
                         <StepButton label={fa ? "اضافه کردن" : "Add one"} onClick={() => setQty(item.id, q + 1)}>
                           <Plus size={15} />
@@ -338,21 +361,28 @@ export function EquipmentRequestBuilder({ lang, exhibitions }: { lang: Lang; exh
         ready={bad.length === 0 && draft.pieces > 0}
         onBlocked={() => setTried(true)}
         blockedHint={draft.pieces ? undefined : fa ? "حداقل یک قلم اضافه کنید." : "Add at least one item."}
+        outgoing={{ kind: "equipment", lang, contact: contactOf(d), exhibition: d.exhibition, message: draft.body }}
+        onDone={() => { setD((x) => ({ ...initial, ...contactOf(x) })); setTried(false); }}
       />
     </div>
   );
 }
+
+const contactOf = (c: Contact): Contact => ({ name: c.name, company: c.company, email: c.email, phone: c.phone });
 
 function ContactFields({ lang, value, onChange, bad }: { lang: Lang; value: Contact; onChange: (c: Partial<Contact>) => void; bad: Array<keyof Contact> }) {
   const fa = lang === "fa";
   const fields: Array<[keyof Contact, string, string, string]> = [
     ["name", fa ? "نام و نام خانوادگی" : "Full name", "name", "text"],
     ["company", fa ? "نام شرکت" : "Company", "organization", "text"],
-    ["email", fa ? "ایمیل کاری" : "Work email", "email", "email"],
     ["phone", fa ? "شماره تماس" : "Phone", "tel", "tel"],
+    ["email", fa ? "ایمیل" : "Email", "email", "email"],
   ];
   return (
     <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <p className="text-sm leading-7 text-ink-60 sm:col-span-2">
+        {fa ? "شماره تماس یا ایمیل؛ یکی کافی است." : "A phone number or an email; one is enough."}
+      </p>
       {fields.map(([k, label, ac, type]) => (
         <Label key={k} text={label} error={bad.includes(k) ? (fa ? "این مورد را کامل کنید" : "Please complete this") : undefined}>
           <input type={type} autoComplete={ac} value={value[k]} onChange={(e) => onChange({ [k]: e.target.value })} className={`${inputClass} ${bad.includes(k) ? "border-[var(--danger)]" : ""}`} dir={type === "email" || type === "tel" ? "ltr" : undefined} />
@@ -371,6 +401,8 @@ function DraftPanel({
   ready,
   onBlocked,
   blockedHint,
+  outgoing,
+  onDone,
 }: {
   lang: Lang;
   title: string;
@@ -380,8 +412,14 @@ function DraftPanel({
   ready: boolean;
   onBlocked: () => void;
   blockedHint?: string;
+  outgoing: OutgoingInquiry;
+  /** Clears the form after the visitor asks for another request. */
+  onDone: () => void;
 }) {
   const fa = lang === "fa";
+  const inbox = useInbox();
+  const { state, send, reset } = useSendInquiry();
+  const [website, setWebsite] = useState("");
   const [copied, setCopied] = useState<"" | "ok" | "fail">("");
   const [hint, setHint] = useState(false);
   return (
@@ -395,10 +433,37 @@ function DraftPanel({
           </div>
         ))}
       </dl>
-      <div className="mt-5 grid gap-2">
+      {state.status === "sent" ? (
+        <div className="mt-5">
+          <SentNote lang={lang} reference={state.reference} onAgain={() => { reset(); onDone(); }} />
+        </div>
+      ) : null}
+      <div className={`mt-5 grid gap-2 ${state.status === "sent" ? "hidden" : ""}`}>
+        <div className="sr-only" aria-hidden="true">
+          <input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} />
+        </div>
+        {inbox ? (
+          <button
+            type="button"
+            disabled={state.status === "sending"}
+            onClick={() => {
+              if (!ready) {
+                setHint(true);
+                onBlocked();
+                return;
+              }
+              void send({ ...outgoing, website });
+            }}
+            className="liquid-button inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 py-3 font-black text-ink disabled:opacity-60"
+          >
+            {state.status === "sending" ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={18} />}
+            {fa ? "ارسال به دفتر اَرَتَ" : "Send to the Aratta office"}
+          </button>
+        ) : null}
         <a
           href={ready ? mailto : undefined}
           role="button"
+          tabIndex={0}
           aria-disabled={!ready}
           onClick={(e) => {
             if (!ready) {
@@ -407,10 +472,14 @@ function DraftPanel({
               onBlocked();
             }
           }}
-          className="liquid-button inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 py-3 font-black text-ink"
+          className={
+            inbox
+              ? "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-ink/14 bg-ink/[0.05] px-5 py-3 text-sm font-bold text-ink-80"
+              : "liquid-button inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 py-3 font-black text-ink"
+          }
         >
-          <Send size={18} />
-          {fa ? "ساخت پیش‌نویس ایمیل" : "Create email draft"}
+          {inbox ? <Mail size={16} /> : <Send size={18} />}
+          {inbox ? (fa ? "ارسال با ایمیل خودم" : "Use my own email") : fa ? "ساخت پیش‌نویس ایمیل" : "Create email draft"}
         </a>
         <button
           type="button"
@@ -429,13 +498,18 @@ function DraftPanel({
         </button>
       </div>
       <div aria-live="polite" className="mt-3 min-h-5 text-sm">
-        {hint && !ready ? <p className="text-[var(--danger)]">{blockedHint ?? (fa ? "نام، ایمیل معتبر و شماره تماس را وارد کنید." : "Enter your name, a valid email and a phone number.")}</p> : null}
+        {hint && !ready ? <p className="text-[var(--danger)]">{blockedHint ?? (fa ? "نام و شماره تماس یا ایمیل درست را وارد کنید." : "Enter your name and a valid phone number or email.")}</p> : null}
+        {state.status === "failed" ? <SendProblem lang={lang} problem={state.problem} /> : null}
         {copied === "ok" ? <p className="text-[var(--success)]">{fa ? "متن کپی شد." : "Copied."}</p> : null}
         {copied === "fail" ? <p className="text-ink-60">{fa ? "کپی خودکار مجاز نیست؛ متن را دستی کپی کنید." : "Clipboard is blocked; copy the text by hand."}</p> : null}
       </div>
       <p className="mt-3 flex items-start gap-2 text-xs leading-6 text-ink-48">
         <Mail size={14} className="mt-1 shrink-0" />
-        {fa
+        {inbox
+          ? fa
+            ? "تا دکمه ارسال را نزنید چیزی فرستاده نمی‌شود. پیش‌نویس فقط در همین مرورگر نگه داشته می‌شود."
+            : "Nothing is sent until you press send. The draft is kept only in this browser."
+          : fa
           ? "ایمیل در برنامه ایمیل خودتان باز می‌شود و تا شما ارسال نکنید چیزی فرستاده نمی‌شود. پیش‌نویس فقط در همین مرورگر نگه داشته می‌شود."
           : "The email opens in your own mail app and nothing is sent until you send it. The draft is kept only in this browser."}
       </p>
@@ -482,7 +556,7 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
 
 function StepButton({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} disabled={disabled} className="grid h-9 w-9 place-items-center rounded-lg border border-ink/14 bg-ink/[0.05] text-ink disabled:opacity-35">
+    <button type="button" aria-label={label} onClick={onClick} disabled={disabled} className="grid h-11 w-11 place-items-center rounded-xl border border-ink/14 bg-ink/[0.05] text-ink disabled:opacity-35">
       {children}
     </button>
   );

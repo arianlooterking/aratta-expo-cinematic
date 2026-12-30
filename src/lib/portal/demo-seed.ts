@@ -279,6 +279,8 @@ export function demoSeed(): DemoSnapshot {
     chat_messages: [],
     access_requests: [],
     access_settings: [],
+    website_inquiries: [],
+    website_posts: [],
   };
   const push = (table: keyof DemoSnapshot, r: Record<string, unknown>) => {
     out[table].push(r as AnyRow);
@@ -1024,6 +1026,27 @@ export function demoSeed(): DemoSnapshot {
     decided_at: null,
     created_at: hoursAgo(26),
     updated_at: hoursAgo(26),
+  });
+
+  // What visitors sent from the website, and one news post.
+  const firstShow = out.exhibitions![0];
+  push("website_inquiries", {
+    id: id(), kind: "booth", locale: "fa", full_name: "حسین نمونه", company: "ماشین‌سازی البرز نمونه", phone: "09121110022", email: "sales@alborz.example",
+    exhibition_name: "نمایشگاه معدن و صنایع معدنی کرمان", exhibition_id: firstShow.id, area_m2: 36,
+    message: "نمایشگاه: نمایشگاه معدن و صنایع معدنی کرمان\nنوع غرفه: غرفه‌سازی اختصاصی\nمتراژ تقریبی: ۳۶ متر مربع\nموقعیت دلخواه: نبش (دو بر باز)\nخدمات مورد نیاز: نورپردازی، تلویزیون و صوت\n\nتوضیحات: دو دستگاه سنگ‌شکن کوچک را می‌آوریم.",
+    state: "new", assignee_id: null, company_id: null, deal_id: null, staff_note: null, handled_by: null, handled_at: null, created_at: hoursAgo(1), updated_at: hoursAgo(1),
+  });
+  push("website_inquiries", {
+    id: id(), kind: "equipment", locale: "fa", full_name: "مینا نمونه", company: "ابزار دقیق سنجش گستر", phone: "09132220033", email: null,
+    exhibition_name: "نمایشگاه معدن و صنایع معدنی کرمان", exhibition_id: firstShow.id, area_m2: null,
+    message: "کد یا شماره غرفه: B07\nاقلام:\n- صندلی: ۴\n- میز جلسه: ۱\n- تلویزیون: ۱",
+    state: "contacted", assignee_id: DEMO_STAFF_ID, company_id: null, deal_id: null, staff_note: "قرار شد فردا موجودی را اعلام کنیم.", handled_by: DEMO_STAFF_ID, handled_at: hoursAgo(20), created_at: hoursAgo(27), updated_at: hoursAgo(20),
+  });
+  push("website_posts", {
+    id: id(), slug: "sample-news", kind: "news", title_fa: "نمونه خبر: آغاز پذیرش درخواست غرفه", title_en: "Sample news: booth requests are open",
+    summary_fa: "این یک خبر نمونه است تا ببینید خبرهای شما در سایت چطور دیده می‌شود.", summary_en: "A sample post, to show how your news looks on the website.",
+    body_fa: "متن خبر را این‌جا بنویسید. هر خط خالی، یک بند تازه می‌سازد.\n\nپس از انتشار، خبر در صفحهٔ اخبار سایت می‌آید.", body_en: null, image_path: null,
+    pinned: false, published: true, published_at: hoursAgo(50), created_by: DEMO_STAFF_ID, created_at: hoursAgo(52), updated_at: hoursAgo(50),
   });
 
   return out;

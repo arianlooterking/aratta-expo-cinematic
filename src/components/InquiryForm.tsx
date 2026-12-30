@@ -1,193 +1,161 @@
 "use client";
 
-import { Copy, Mail, Send } from "lucide-react";
-import { FormEvent, useMemo, useState } from "react";
+import { Copy, LoaderCircle, Mail, Send } from "lucide-react";
+import { FormEvent, useId, useMemo, useState } from "react";
+import { useInbox, useSendInquiry } from "@/components/requests/inbox";
+import { SendProblem, SentNote } from "@/components/requests/SentNote";
 import type { SiteContent } from "@/data/aratta-content";
+import { mailto as mailLink, validateContact } from "@/lib/public-requests";
 
 type InquiryFormProps = {
   content: SiteContent;
   compact?: boolean;
 };
 
-type FormState = {
-  name: string;
-  company: string;
-  email: string;
-  phone: string;
-  interest: string;
-  message: string;
-  website: string;
-};
+const initialState = { name: "", company: "", email: "", phone: "", interest: "", message: "", website: "" };
+type FormState = typeof initialState;
 
-const initialState: FormState = {
-  name: "",
-  company: "",
-  email: "",
-  phone: "",
-  interest: "",
-  message: "",
-  website: "",
-};
+const secondary =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-ink/20 px-5 py-3 text-sm text-ink-85 transition hover:border-ink/35";
 
 export function InquiryForm({ content, compact = false }: InquiryFormProps) {
-  const [form, setForm] = useState<FormState>(initialState);
-  const [status, setStatus] = useState<"idle" | "error" | "success">("idle");
-  const [copyStatus, setCopyStatus] = useState("");
+  const fa = content.lang === "fa";
   const fields = content.registration.fields;
+  const inbox = useInbox();
+  const { state, send, reset } = useSendInquiry();
+  const [form, setForm] = useState<FormState>(initialState);
+  const [tried, setTried] = useState(false);
+  const [note, setNote] = useState<"" | "mail" | "copied" | "blocked">("");
+  const bad = validateContact(form);
+  const incomplete = bad.length > 0 || !form.message.trim();
 
-  const mailto = useMemo(() => {
-    const subject = encodeURIComponent(
-      content.lang === "fa"
-        ? `درخواست غرفه - ${form.company || form.name}`
-        : `Booth inquiry - ${form.company || form.name}`,
-    );
-    const body = encodeURIComponent(
-      [
-        `${fields.name}: ${form.name}`,
-        `${fields.company}: ${form.company}`,
-        `${fields.email}: ${form.email}`,
-        `${fields.phone}: ${form.phone}`,
-        `${fields.interest}: ${form.interest}`,
-        "",
-        `${fields.message}:`,
-        form.message,
-      ].join("\n"),
-    );
-    return `mailto:info@arattaexpo.ir?subject=${subject}&body=${body}`;
-  }, [content.lang, fields, form]);
+  const { text, mailto } = useMemo(() => {
+    const body = [
+      `${fields.name}: ${form.name}`,
+      `${fields.company}: ${form.company || "-"}`,
+      `${fields.email}: ${form.email || "-"}`,
+      `${fields.phone}: ${form.phone || "-"}`,
+      `${fields.interest}: ${form.interest || "-"}`,
+      "",
+      `${fields.message}:`,
+      form.message,
+    ].join("\n");
+    const subject = `${form.interest || (fa ? "پیام از وب‌سایت" : "Website message")} - ${form.company || form.name}`;
+    return { text: body, mailto: mailLink(subject, body) };
+  }, [fa, fields, form]);
 
-  function update(key: keyof FormState, value: string) {
-    setForm((current) => ({ ...current, [key]: value }));
+  const update = (key: keyof FormState) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
+
+  function openMail() {
+    if (incomplete) return setTried(true);
+    setNote("mail");
+    window.location.href = mailto;
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const hasValidEmail = /\S+@\S+\.\S+/.test(form.email);
-    if (
-      form.website ||
-      !form.name.trim() ||
-      !hasValidEmail ||
-      form.message.trim().length < 12
-    ) {
-      setStatus("error");
-      return;
-    }
-
-    setStatus("success");
-    window.location.href = mailto;
+    setTried(true);
+    if (incomplete) return;
+    if (!inbox) return openMail();
+    void send({
+      kind: "contact",
+      lang: content.lang,
+      contact: { name: form.name, company: form.company, email: form.email, phone: form.phone },
+      message: form.interest.trim() ? `${form.interest.trim()}\n\n${form.message}` : form.message,
+      website: form.website,
+    });
   }
 
+  if (state.status === "sent") {
+    return (
+      <SentNote
+        lang={content.lang}
+        reference={state.reference}
+        onAgain={() => {
+          setForm((f) => ({ ...f, interest: "", message: "" }));
+          setTried(false);
+          reset();
+        }}
+      />
+    );
+  }
+
+  const flagged = (key: "name" | "email" | "phone") => tried && bad.includes(key);
   return (
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
-      <div className="sr-only">
-        <label htmlFor="website">{fields.honeypot}</label>
-        <input
-          id="website"
-          name="website"
-          tabIndex={-1}
-          autoComplete="off"
-          value={form.website}
-          onChange={(event) => update("website", event.target.value)}
-        />
+      <div className="sr-only" aria-hidden="true">
+        <label>
+          {fields.honeypot}
+          <input name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => update("website")(e.target.value)} />
+        </label>
       </div>
 
       <div className={compact ? "grid gap-4" : "grid gap-4 md:grid-cols-2"}>
-        <Field
-          label={fields.name}
-          value={form.name}
-          onChange={(value) => update("name", value)}
-          autoComplete="name"
-          required
-        />
-        <Field
-          label={fields.company}
-          value={form.company}
-          onChange={(value) => update("company", value)}
-          autoComplete="organization"
-        />
-        <Field
-          label={fields.email}
-          value={form.email}
-          onChange={(value) => update("email", value)}
-          type="email"
-          autoComplete="email"
-          required
-        />
-        <Field
-          label={fields.phone}
-          value={form.phone}
-          onChange={(value) => update("phone", value)}
-          type="tel"
-          autoComplete="tel"
-        />
+        <Field label={fields.name} value={form.name} onChange={update("name")} autoComplete="name" invalid={flagged("name")} required />
+        <Field label={fields.company} value={form.company} onChange={update("company")} autoComplete="organization" />
+        <Field label={fields.phone} value={form.phone} onChange={update("phone")} type="tel" autoComplete="tel" invalid={flagged("phone")} />
+        <Field label={fields.email} value={form.email} onChange={update("email")} type="email" autoComplete="email" invalid={flagged("email")} />
       </div>
 
-      <Field
-        label={fields.interest}
-        value={form.interest}
-        onChange={(value) => update("interest", value)}
-      />
+      <Field label={fields.interest} value={form.interest} onChange={update("interest")} />
       <label className="grid gap-2">
-        <span className="text-sm font-semibold text-ink-82">
-          {fields.message}
-        </span>
+        <span className="text-sm font-semibold text-ink-82">{fields.message}</span>
         <textarea
           required
-          minLength={12}
           rows={compact ? 4 : 5}
           value={form.message}
-          onChange={(event) => update("message", event.target.value)}
-          className="min-h-32 rounded-3xl border border-ink/12 bg-shade/28 px-4 py-3 text-ink outline-none transition placeholder:text-ink-30 focus:border-aqua-200/60 focus:ring-4 focus:ring-aqua-200/10"
+          aria-invalid={(tried && !form.message.trim()) || undefined}
+          onChange={(event) => update("message")(event.target.value)}
+          className={`min-h-32 rounded-3xl border bg-shade/28 px-4 py-3 text-ink outline-none transition placeholder:text-ink-30 focus:border-aqua-200/60 focus:ring-4 focus:ring-aqua-200/10 ${tried && !form.message.trim() ? "border-[var(--danger)]" : "border-ink/12"}`}
         />
       </label>
 
+      <div aria-live="polite" className="empty:hidden">
+        {tried && incomplete ? <p className="text-sm text-[var(--danger)]">{fields.error}</p> : null}
+        {state.status === "failed" ? <SendProblem lang={content.lang} problem={state.problem} /> : null}
+      </div>
+
       <button
         type="submit"
-        className="liquid-button inline-flex items-center justify-center gap-3 rounded-full px-6 py-3 font-bold text-ink"
+        disabled={state.status === "sending"}
+        className="liquid-button inline-flex min-h-12 items-center justify-center gap-3 rounded-full px-6 py-3 font-bold text-ink disabled:opacity-60"
       >
-        <Send size={18} />
-        {fields.submit}
+        {state.status === "sending" ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={18} />}
+        {inbox ? (fa ? "ارسال پیام" : "Send message") : fields.submit}
       </button>
 
-      <div aria-live="polite" className="min-h-6">
+      <div className="grid gap-2 sm:grid-cols-2">
+        {inbox ? (
+          <button type="button" onClick={openMail} className={secondary}>
+            <Mail size={17} />
+            {fa ? "ارسال با ایمیل خودم" : "Use my own email"}
+          </button>
+        ) : null}
         <button
           type="button"
-          className="mb-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-ink/20 px-5 py-3 text-sm text-ink-85"
+          className={`${secondary} ${inbox ? "" : "sm:col-span-2"}`}
           onClick={async () => {
             try {
-              await navigator.clipboard.writeText(
-                decodeURIComponent(mailto.split("&body=")[1] || ""),
-              );
-              setCopyStatus(
-                content.lang === "fa"
-                  ? "متن درخواست کپی شد."
-                  : "Inquiry copied.",
-              );
+              await navigator.clipboard.writeText(text);
+              setNote("copied");
             } catch {
-              setCopyStatus(
-                content.lang === "fa"
-                  ? "کپی خودکار در این مرورگر مجاز نیست؛ متن فرم را انتخاب و کپی کنید."
-                  : "Clipboard access is unavailable. Select and copy your form text.",
-              );
+              setNote("blocked");
             }
           }}
         >
           <Copy size={17} />
-          {content.lang === "fa" ? "کپی متن درخواست" : "Copy inquiry text"}
+          {fa ? "کپی متن درخواست" : "Copy inquiry text"}
         </button>
-        {copyStatus && (
-          <p className="mb-3 text-sm text-ink-75">{copyStatus}</p>
-        )}
-        {status === "error" ? (
-          <p className="text-sm text-[var(--danger)]">{fields.error}</p>
-        ) : null}
-        {status === "success" ? (
-          <p className="inline-flex items-center gap-2 text-sm text-[var(--success)]">
-            <Mail size={16} />
-            {fields.success}
-          </p>
-        ) : null}
       </div>
+      <p aria-live="polite" className="text-sm leading-7 text-ink-75 empty:hidden">
+        {note === "mail" ? fields.success : null}
+        {note === "copied" ? (fa ? "متن درخواست کپی شد." : "Inquiry copied.") : null}
+        {note === "blocked"
+          ? fa
+            ? "کپی خودکار در این مرورگر مجاز نیست؛ متن فرم را انتخاب و کپی کنید."
+            : "Clipboard access is unavailable. Select and copy your form text."
+          : null}
+      </p>
     </form>
   );
 }
@@ -199,6 +167,7 @@ function Field({
   type = "text",
   autoComplete,
   required,
+  invalid,
 }: {
   label: string;
   value: string;
@@ -206,9 +175,9 @@ function Field({
   type?: string;
   autoComplete?: string;
   required?: boolean;
+  invalid?: boolean;
 }) {
-  const id = label.replace(/\s+/g, "-").toLowerCase();
-
+  const id = useId();
   return (
     <label htmlFor={id} className="grid gap-2">
       <span className="text-sm font-semibold text-ink-82">{label}</span>
@@ -218,8 +187,10 @@ function Field({
         required={required}
         autoComplete={autoComplete}
         value={value}
+        aria-invalid={invalid || undefined}
+        dir={type === "text" ? undefined : "ltr"}
         onChange={(event) => onChange(event.target.value)}
-        className="h-12 rounded-full border border-ink/12 bg-shade/28 px-4 text-ink outline-none transition placeholder:text-ink-30 focus:border-aqua-200/60 focus:ring-4 focus:ring-aqua-200/10"
+        className={`h-12 w-full rounded-full border bg-shade/28 px-4 text-ink outline-none transition placeholder:text-ink-30 focus:border-aqua-200/60 focus:ring-4 focus:ring-aqua-200/10 ${invalid ? "border-[var(--danger)]" : "border-ink/12"}`}
       />
     </label>
   );

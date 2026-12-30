@@ -146,11 +146,14 @@ export abstract class PortalStore {
   /** Recent changes from the history, newest first. Managers and above. */
   abstract history(query: HistoryQuery): Promise<{ ok: true; entries: AuditEntry[] } | { ok: false; error: string }>;
   /** Upload a file and return a path the store can turn into a URL. */
-  abstract uploadFile(bucket: "hall-plans" | "documents", path: string, file: File): Promise<{ ok: true; path: string } | { ok: false; error: string }>;
-  abstract fileUrl(bucket: "hall-plans" | "documents", path: string): Promise<string | null>;
+  abstract uploadFile(bucket: FileBucket, path: string, file: File): Promise<{ ok: true; path: string } | { ok: false; error: string }>;
+  abstract fileUrl(bucket: FileBucket, path: string): Promise<string | null>;
 }
 
 export type { Collection, Filter };
+
+/** "website" is public: the website shows its pictures. The others are private to staff. */
+export type FileBucket = "hall-plans" | "documents" | "website";
 
 export type MyProfilePatch = Partial<Pick<Row<"staff_members">, "display_name" | "job_title" | "phone" | "locale" | "bio" | "skills">>;
 export type AccessChoice = { role: Row<"staff_members">["role"]; departments: Row<"staff_members">["departments"]; teamIds: string[] };

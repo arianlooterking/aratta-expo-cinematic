@@ -9,6 +9,7 @@ import { getBrandAssets } from "@/lib/brand-assets";
 import { isLang, languages, type Lang } from "@/lib/lang";
 import { getLanguageSeo, siteName, siteUrl, socialPreviewImage } from "@/lib/seo";
 import { toCards } from "@/lib/public-calendar";
+import { getSitePosts } from "@/lib/site-news-source";
 import { getUpcomingExhibitions } from "@/lib/public-calendar-source";
 
 type PageProps = {
@@ -18,6 +19,8 @@ type PageProps = {
 export function generateStaticParams() {
   return languages.map((lang) => ({ lang }));
 }
+
+export const revalidate = 600;
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { lang: rawLang } = await params;
@@ -75,12 +78,13 @@ export default async function LangPage({ params }: PageProps) {
   const content = getContent(lang);
   const calendar = await getUpcomingExhibitions(lang);
   const upcoming = { items: toCards(calendar.items, lang, `${siteUrl}/${lang}/exhibitions`), live: calendar.live };
+  const posts = await getSitePosts(lang);
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: lang === "fa" ? "شرکت توسعه تجارت اَرَتَ" : "Aratta Trade Development Company",
     alternateName: "Aratta Expo",
-    url: "https://arattaexpo.ir",
+    url: siteUrl,
     email: "info@arattaexpo.ir",
     telephone: content.contact.phones,
     hasMap: content.contact.mapsUrl,
@@ -101,7 +105,7 @@ export default async function LangPage({ params }: PageProps) {
       <SiteChrome content={content} />
       <main id="main-content" dir={content.dir} lang={content.lang}>
         <BoothBuildHero content={content} />
-        <HomeSections content={content} upcoming={upcoming} />
+        <HomeSections content={content} upcoming={upcoming} posts={posts} />
       </main>
     </>
   );

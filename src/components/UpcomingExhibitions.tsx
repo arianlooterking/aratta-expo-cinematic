@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowUpRight, BellRing, CalendarClock, Megaphone, CalendarPlus, Clock3, Download, MapPin, Send } from "lucide-react";
+import { ArrowUpRight, BellRing, CalendarCheck2, CalendarClock, CalendarPlus, Clock3, Download, MapPin, Megaphone, Newspaper, Send, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { QuickRequest } from "@/components/requests/QuickRequest";
 import type { CalendarCard as UpcomingCard, CalendarStatus } from "@/lib/public-calendar";
 
 const statusCopy: Record<CalendarStatus, { fa: string; en: string; tone: string }> = {
@@ -18,11 +19,14 @@ const statusCopy: Record<CalendarStatus, { fa: string; en: string; tone: string 
 export function UpcomingExhibitions({
   lang,
   items,
+  held = [],
   live,
   backdrop,
 }: {
   lang: "fa" | "en";
   items: UpcomingCard[];
+  /** Editions that ended recently; shown as a short list under the cards. */
+  held?: UpcomingCard[];
   live: boolean;
   /** Optional decorative drawing behind the panel header. */
   backdrop?: React.ReactNode;
@@ -33,6 +37,9 @@ export function UpcomingExhibitions({
   const [datedOnly, setDatedOnly] = useState(false);
   const visible = items.filter((i) => (!city || i.city === city) && (!datedOnly || i.startsOn));
   const datedCount = items.filter((i) => i.startsOn).length;
+  // The next show with open requests, or the one running now, gets the wide card.
+  const featured = visible.find((i) => i.status === "live" || i.status === "registration-open");
+  const rest = visible.filter((i) => i !== featured);
 
   return (
     <section className="industrial-card relative isolate overflow-hidden rounded-[2rem] p-5 sm:p-7" aria-labelledby="upcoming-title">
@@ -54,8 +61,8 @@ export function UpcomingExhibitions({
           <p className="site-copy mt-3 max-w-2xl text-ink-62">
             {datedCount
               ? fa
-                ? "تاریخ‌های اعلام شده مستقیم از دفتر اَرَتَ به روز می‌شوند. برای دوره‌هایی که تاریخ ندارند، درخواست اطلاع رسانی بفرستید."
-                : "Announced dates are published straight from the Aratta office. For editions without dates yet, ask to be notified."
+                ? "دوره‌هایی که تاریخ رسمی دارند اول آمده‌اند. برای بقیه «خبرم کنید» را بزنید تا به محض اعلام تاریخ، همکاران اَرَتَ خبرتان کنند."
+                : "Editions with official dates come first. For the others, choose “Notify me” and the Aratta team will tell you as soon as dates are announced."
               : fa
                 ? "تاریخ دوره‌های بعدی هنوز رسما اعلام نشده است. هر رویداد را دنبال کنید تا به محض اعلام، تیم اَرَتَ با شما تماس بگیرد."
                 : "Dates for the next editions are not officially announced yet. Follow any event and the Aratta team will contact you as soon as they are."}
@@ -78,13 +85,15 @@ export function UpcomingExhibitions({
         </div>
       </div>
 
+      {featured ? <FeaturedCard item={featured} lang={lang} /> : null}
+
       {/* Phones and tablets swipe through the cards; desktops see them side by side. */}
-      <div className="card-rail -mx-5 mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 sm:-mx-7 sm:px-7 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0">
-        {visible.map((item) => (
-          <UpcomingCardView key={item.key} item={item} fa={fa} />
+      <div className="card-rail -mx-5 mt-5 flex snap-x empty:hidden snap-mandatory gap-4 overflow-x-auto px-5 pb-3 sm:-mx-7 sm:px-7 lg:mx-0 lg:grid lg:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0">
+        {rest.map((item) => (
+          <UpcomingCardView key={item.key} item={item} lang={lang} />
         ))}
       </div>
-      {visible.length > 1 ? (
+      {rest.length > 1 ? (
         <p className="mt-2 text-center text-xs text-ink-40 lg:hidden">{fa ? "برای دیدن رویدادهای دیگر بکشید" : "Swipe for more events"}</p>
       ) : null}
       {!visible.length ? (
@@ -93,24 +102,111 @@ export function UpcomingExhibitions({
         </p>
       ) : null}
 
-      <p className="mt-6 flex items-start gap-2 text-sm leading-7 text-ink-50">
-        <BellRing className="mt-1 shrink-0 text-[var(--gold)]" size={16} />
+      {held.length ? (
+        <div className="mt-7 border-t border-ink/10 pt-6">
+          <h3 className="flex items-center gap-2 text-lg font-black text-ink">
+            <CalendarCheck2 size={19} className="text-[var(--gold)]" />
+            {fa ? "تازه برگزار شده" : "Recently held"}
+          </h3>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {held.map((item) => (
+              <li key={item.key} className="rounded-2xl border border-ink/10 bg-ink/[0.03] px-4 py-3">
+                <p className="font-bold leading-7 text-ink-85">{item.name}</p>
+                <p className="mt-1 text-sm leading-7 text-ink-58">{[item.dateText, item.city].filter(Boolean).join(" · ")}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <p className="mt-6 flex items-start gap-2 text-sm leading-7 text-ink-55">
+        <ShieldCheck className="mt-1 shrink-0 text-[var(--success)]" size={16} />
         {fa
-          ? "دکمه‌ها فقط پیش‌نویس ایمیل یا فایل تقویم می‌سازند؛ هیچ ثبت نام، پرداخت یا تخصیص غرفه‌ای به صورت خودکار انجام نمی‌شود."
-          : "These buttons only prepare an email draft or a calendar file; nothing registers, pays for, or allocates a booth automatically."}
+          ? "درخواست شما به دفتر فروش می‌رسد. رزرو غرفه و پرداخت فقط با قرارداد و پس از هماهنگی با کارشناس فروش انجام می‌شود."
+          : "Your request goes to the sales office. Booths are booked and paid for only by contract, arranged with a sales specialist."}
       </p>
     </section>
   );
 }
 
-function UpcomingCardView({ item, fa }: { item: UpcomingCard; fa: boolean }) {
+function CalendarLinks({ item, fa, className = "" }: { item: UpcomingCard; fa: boolean; className?: string }) {
+  if (!item.icsHref) return null;
+  const style = "inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-ink/14 bg-ink/[0.05] px-3 py-2.5 text-xs font-black text-ink transition hover:border-ink/28";
+  return (
+    <div className={`grid grid-cols-2 gap-2 ${className}`}>
+      <a href={item.icsHref} download={`${item.key}.ics`} className={style}>
+        <Download size={15} />
+        {fa ? "فایل تقویم" : "Calendar file"}
+      </a>
+      {item.googleHref ? (
+        <a href={item.googleHref} target="_blank" rel="noreferrer" className={style}>
+          <CalendarPlus size={15} />
+          Google Calendar
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+const countdownText = (item: UpcomingCard, fa: boolean) =>
+  item.daysToOpen != null && item.daysToOpen > 0
+    ? fa
+      ? `${item.daysToOpen.toLocaleString("fa-IR")} روز تا افتتاح`
+      : `${item.daysToOpen} day${item.daysToOpen === 1 ? "" : "s"} to opening`
+    : null;
+
+/** The next exhibition people can act on: dates, place and the booth request, larger than the rest. */
+function FeaturedCard({ item, lang }: { item: UpcomingCard; lang: "fa" | "en" }) {
+  const fa = lang === "fa";
   const status = statusCopy[item.status];
-  const countdown =
-    item.daysToOpen != null && item.daysToOpen > 0
-      ? fa
-        ? `${item.daysToOpen.toLocaleString("fa-IR")} روز تا افتتاح`
-        : `${item.daysToOpen} day${item.daysToOpen === 1 ? "" : "s"} to opening`
-      : null;
+  const countdown = countdownText(item, fa);
+  return (
+    <article className="mt-7 grid overflow-hidden rounded-[1.8rem] border border-gilt-200/30 bg-shade/24 lg:grid-cols-[0.85fr_1.15fr]">
+      <div className="on-photo relative min-h-52 sm:min-h-64">
+        <Image src={item.image} alt="" fill unoptimized sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+        <span className={`absolute start-4 top-4 rounded-full border bg-shade/60 px-3 py-1 text-xs font-black backdrop-blur-xl ${status.tone}`}>{status[lang]}</span>
+        {countdown ? (
+          <span className="absolute bottom-4 start-4 inline-flex items-center gap-1.5 rounded-full border border-ink/16 bg-shade/60 px-3 py-1.5 text-sm font-black text-ink backdrop-blur-xl">
+            <Clock3 size={15} />
+            {countdown}
+          </span>
+        ) : null}
+      </div>
+      <div className="p-5 sm:p-7">
+        <p className="flex items-center gap-2 font-bold text-[var(--cyan)]">
+          <CalendarClock size={18} className="shrink-0" />
+          {item.dateText}
+        </p>
+        <h3 className="mt-3 text-xl font-black leading-9 text-ink sm:text-2xl sm:leading-10">{item.name}</h3>
+        {item.summary ? <p className="mt-3 leading-8 text-ink-66">{item.summary}</p> : null}
+        <p className="mt-3 flex items-center gap-2 text-ink-66">
+          <MapPin size={17} className="shrink-0 text-[var(--gold)]" />
+          {[item.venue, item.city].filter(Boolean).join(fa ? "، " : ", ")}
+        </p>
+        <div className="mt-6 grid gap-2 sm:grid-cols-2">
+          <Link href={`/${lang}/registration?for=${encodeURIComponent(item.key)}#booth-request`} className="liquid-button inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 font-black text-ink">
+            <Send size={18} />
+            {fa ? "درخواست غرفه" : "Request a booth"}
+          </Link>
+          <CalendarLinks item={item} fa={fa} className="[&>a]:min-h-13" />
+        </div>
+        {item.sourceHref ? (
+          <Link href={item.sourceHref} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--gold)] hover:text-ink">
+            <Newspaper size={16} />
+            {fa ? "خبر کامل نمایشگاه" : "Read the announcement"}
+          </Link>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+function UpcomingCardView({ item, lang }: { item: UpcomingCard; lang: "fa" | "en" }) {
+  const fa = lang === "fa";
+  const place = [item.venue, item.city].filter(Boolean).join(fa ? "، " : ", ");
+  const status = statusCopy[item.status];
+  const countdown = countdownText(item, fa);
   return (
     <article className="group flex w-[84%] max-w-[24rem] shrink-0 snap-start flex-col overflow-hidden rounded-[1.8rem] border border-ink/12 bg-shade/24 sm:w-[46%] lg:w-auto lg:max-w-none">
       <div className="on-photo relative aspect-[16/10]">
@@ -136,7 +232,7 @@ function UpcomingCardView({ item, fa }: { item: UpcomingCard; fa: boolean }) {
         {item.summary ? <p className="mt-2 text-sm leading-7 text-ink-62">{item.summary}</p> : null}
         <p className="mt-3 flex items-center gap-2 text-sm text-ink-60">
           <MapPin size={15} className="shrink-0 text-[var(--gold)]" />
-          {[item.venue, item.city].filter(Boolean).join(fa ? "، " : ", ")}
+          {place}
         </p>
         {item.sectors.length ? (
           <div className="mt-4 flex flex-wrap gap-2">
@@ -160,35 +256,44 @@ function UpcomingCardView({ item, fa }: { item: UpcomingCard; fa: boolean }) {
           </p>
         ) : null}
         <div className="mt-auto grid gap-2 pt-5">
-          <a href={item.mailto} className="liquid-button inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black text-ink">
-            {item.status === "registration-open" ? <Send size={17} /> : <BellRing size={17} />}
-            {item.status === "registration-open"
-              ? fa ? "درخواست غرفه" : "Request a booth"
-              : fa ? "خبرم کنید" : "Notify me"}
-          </a>
-          {item.icsHref ? (
-            <div className="grid grid-cols-2 gap-2">
-              <a href={item.icsHref} download={`${item.key}.ics`} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-ink/14 bg-ink/[0.05] px-3 py-2.5 text-xs font-black text-ink">
-                <Download size={15} />
-                {fa ? "فایل تقویم" : "Calendar file"}
-              </a>
-              {item.googleHref ? (
-                <a href={item.googleHref} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-2xl border border-ink/14 bg-ink/[0.05] px-3 py-2.5 text-xs font-black text-ink">
-                  <CalendarPlus size={15} />
-                  Google Calendar
-                </a>
-              ) : null}
-            </div>
-          ) : null}
+          {item.status === "registration-open" ? (
+            <Link href={`/${lang}/registration?for=${encodeURIComponent(item.key)}#booth-request`} className="liquid-button inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black text-ink">
+              <Send size={17} />
+              {fa ? "درخواست غرفه" : "Request a booth"}
+            </Link>
+          ) : (
+            <NotifyButton item={item} lang={lang} className="liquid-button inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black text-ink" />
+          )}
+          <CalendarLinks item={item} fa={fa} />
           {item.sourceHref ? (
             <Link href={item.sourceHref} className="inline-flex items-center justify-center gap-2 py-1 text-sm font-bold text-[var(--gold)] hover:text-ink">
-              <ArrowUpRight size={16} />
-              {item.postponed ? (fa ? "متن اطلاعیه رسمی" : "Read the official notice") : fa ? "دوره‌های قبلی" : "Past editions"}
+              {item.startsOn ? <Newspaper size={16} /> : <ArrowUpRight size={16} />}
+              {item.startsOn ? (fa ? "خبر کامل نمایشگاه" : "Read the announcement") : item.postponed ? (fa ? "متن اطلاعیه رسمی" : "Read the official notice") : fa ? "دوره‌های قبلی" : "Past editions"}
             </Link>
           ) : null}
         </div>
       </div>
     </article>
+  );
+}
+
+/** "Tell me when the dates are out", for one exhibition. */
+export function NotifyButton({ item, lang, className }: { item: Pick<UpcomingCard, "name" | "mailto">; lang: "fa" | "en"; className: string }) {
+  const fa = lang === "fa";
+  return (
+    <QuickRequest
+      lang={lang}
+      kind="notify"
+      exhibition={item.name}
+      title={fa ? "از این نمایشگاه باخبر شوید" : "Hear about this exhibition"}
+      intro={fa ? "تاریخ، ثبت نام و خبرهای این نمایشگاه را همکاران اَرَتَ به شما اطلاع می‌دهند." : "The Aratta team will tell you about its dates, registration and news."}
+      message={fa ? "لطفا تاریخ و خبرهای این نمایشگاه را به من اطلاع دهید." : "Please tell me about the dates and news of this exhibition."}
+      mailto={item.mailto}
+      className={className}
+    >
+      <BellRing size={17} />
+      {fa ? "خبرم کنید" : "Notify me"}
+    </QuickRequest>
   );
 }
 
@@ -198,7 +303,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`min-h-10 rounded-full border px-4 text-sm font-bold transition ${
+      className={`min-h-11 rounded-full border px-4 text-sm font-bold transition ${
         active ? "border-gilt-200/45 bg-gilt-200/14 text-[var(--gold)]" : "border-ink/14 bg-ink/[0.04] text-ink-70 hover:text-ink"
       }`}
     >

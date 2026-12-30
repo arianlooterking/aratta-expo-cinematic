@@ -1,12 +1,13 @@
 import type { CalendarLang, PublicExhibition } from "../lib/public-calendar.ts";
 
 // Aratta's recurring exhibition series, taken from the published archive.
-// Next editions have no announced dates, so startsOn stays null: the website
-// shows "dates to be announced" and offers a notify-me email, never a guess.
-// When a manager lists the next edition from the staff portal, that live entry
-// (with real dates) is shown above these.
+// A date appears only when Aratta has announced it; otherwise startsOn stays
+// null and the website shows "dates to be announced", never a guess. A dated
+// edition moves to "recently held" by itself once its last day has passed.
+// When a manager lists the same edition from the staff portal, the portal's
+// entry replaces the one here.
 
-type SeriesText = { name: string; summary: string; city: string; venue: string; sectors: string[]; lastEdition: string; notice?: string };
+type SeriesText = { name: string; summary: string; city: string; venue: string; sectors: string[]; lastEdition?: string; notice?: string };
 
 type SeriesSpec = {
   key: string;
@@ -15,11 +16,39 @@ type SeriesSpec = {
   /** Site path (without the language prefix) or full URL for the latest official page. */
   sourceHref: string;
   postponed?: boolean;
+  /** Announced dates of the next edition (ISO days). */
+  startsOn?: string;
+  endsOn?: string;
+  registrationOpen?: boolean;
   fa: SeriesText;
   en: SeriesText;
 };
 
 const SERIES: SeriesSpec[] = [
+  {
+    // Announced on arattaexpo.ir on 22 December 2026 (see official-posts.ts).
+    key: "jimex-1405",
+    color: "#3b9fb5",
+    image: "/archive-covers/mining-machinery-archive.webp",
+    sourceHref: "/news/jimex-1405",
+    startsOn: "2027-01-25",
+    endsOn: "2027-01-27",
+    registrationOpen: true,
+    fa: {
+      name: "دومین نمایشگاه تخصصی معدن و صنایع معدنی جنوب استان کرمان (جیمکس ۱۴۰۵)",
+      summary: "معدن، صنایع معدنی، ماشین‌آلات و تجهیزات وابسته و ماشین‌آلات مهندسی و راه‌سازی. ثبت‌نام و جانمایی غرفه‌ها آغاز شده است.",
+      city: "جیرفت",
+      venue: "محل نمایشگاه‌های سبزواران جنوب",
+      sectors: ["معدن", "ماشین‌آلات", "راه‌سازی"],
+    },
+    en: {
+      name: "2nd Specialised Mining and Mineral Industries Exhibition of Southern Kerman (JIMEX 1405)",
+      summary: "Mining, mineral industries, machinery and related equipment, and engineering and road-building machinery. Registration and stand placement are under way.",
+      city: "Jiroft",
+      venue: "Sabzevaran exhibition grounds",
+      sectors: ["Mining", "Machinery", "Road building"],
+    },
+  },
   {
     key: "kimex",
     color: "#c8a25a",
@@ -101,9 +130,9 @@ export function getExhibitionSeries(lang: CalendarLang): PublicExhibition[] {
       summary: t.summary,
       city: t.city,
       venue: t.venue,
-      startsOn: null,
-      endsOn: null,
-      registrationOpen: false,
+      startsOn: s.startsOn ?? null,
+      endsOn: s.endsOn ?? s.startsOn ?? null,
+      registrationOpen: Boolean(s.registrationOpen),
       sectors: t.sectors,
       color: s.color,
       image: s.image,

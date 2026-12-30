@@ -7,12 +7,12 @@ import {
   Settings2,
   Bell,
   Building2,
+  Globe2,
   CalendarDays,
   Check,
   ChevronDown,
   CircleHelp,
   GraduationCap,
-  History,
   Landmark,
   LayoutDashboard,
   ListTodo,
@@ -50,6 +50,7 @@ import { TOUR_KEYS, TOUR_ROUTES, TourProvider, useTour } from "./Tour";
 import { AvatarChooser, StaffAvatar } from "./people";
 import { useChatBadge } from "./chat/useChat";
 import { useAccessRequestCount } from "./team/AccessRequests";
+import { useNewInquiryCount } from "./website/useWebsite";
 import { IconButton, MenuItem, Popover } from "./ui";
 import { useToday } from "./useToday";
 
@@ -108,6 +109,7 @@ function Shell({
   const isFull = isMap || isChat;
   const chat = useChatBadge();
   const accessRequests = useAccessRequestCount();
+  const newInquiries = useNewInquiryCount();
   const search = useSearchParams();
   const inConversation = isChat && Boolean(search?.get("c"));
 
@@ -144,6 +146,14 @@ function Shell({
             badge: today.followUps,
             tone: "brand",
           },
+          {
+            href: `${base}/website`,
+            label: fa ? "وب سایت" : "Website",
+            icon: <Globe2 className={icon} />,
+            match: (p) => p.startsWith(`${base}/website`),
+            badge: newInquiries,
+            tone: "danger",
+          },
         ],
       },
     ];
@@ -178,7 +188,7 @@ function Shell({
     if (can.manage) team.push({ href: `${base}/settings`, label: t(lang, "settings"), icon: <Settings2 className={icon} />, match: (p) => p.startsWith(`${base}/settings`) });
     out.push({ label: fa ? "تیم و سازمان" : "Team and setup", items: team });
     return out;
-  }, [base, lang, fa, can.finance, can.manage, today.followUps, today.overdueInvoices, today.myTasksDue, openProblems, chat.badge, chat.mentions, accessRequests]);
+  }, [base, lang, fa, can.finance, can.manage, today.followUps, today.overdueInvoices, today.myTasksDue, openProblems, chat.badge, chat.mentions, accessRequests, newInquiries]);
   const nav = groups.flatMap((g) => g.items);
   const tabs: NavItem[] = [
     nav[0],
@@ -271,13 +281,6 @@ function Shell({
         >
           <Smartphone className="size-4" />
           {fa ? "اپ موبایل" : "Phone app"}
-        </Link>
-        <Link
-          href={`${base}/classic`}
-          className="flex h-9 items-center gap-3 rounded-xl px-3 text-[13px] text-p-side-muted hover:bg-p-side-hover hover:text-p-side-ink"
-        >
-          <History className="size-4" />
-          {t(lang, "classic")}
         </Link>
         <div className="mt-2 flex items-center gap-3 rounded-xl px-2 py-2">
           {me ? (
@@ -584,6 +587,8 @@ function notificationKind(lang: "fa" | "en", kind: string) {
   if (kind === "task.status") return fa ? "تغییر وضعیت کار" : "Task status changed";
   if (kind === "task.comment") return fa ? "نظر تازه" : "New comment";
   if (kind.includes("payment")) return fa ? "پرداخت" : "Payment";
+  if (kind === "website.inquiry") return fa ? "درخواست از سایت" : "Request from the website";
+  if (kind.startsWith("access.")) return fa ? "درخواست دسترسی" : "Access request";
   if (kind === "chat.direct") return fa ? "پیام تازه" : "New message";
   if (kind === "chat.mention") return fa ? "از شما نام بردند" : "You were mentioned";
   return fa ? "اعلان" : "Notice";

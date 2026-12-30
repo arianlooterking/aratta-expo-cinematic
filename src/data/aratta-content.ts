@@ -358,8 +358,8 @@ const fa: SiteContent = {
     kicker: "ثبت‌نام",
     title: "حضور در نمایشگاه را آغاز کنید",
     body:
-      "فرم رسمی را دانلود کنید یا درخواست غرفه را در سه قدم بسازید. درخواست با ایمیل به دفتر اَرَتَ می‌رسد و کارشناس فروش برای متراژ، جانمایی و قرارداد تماس می‌گیرد.",
-    formTitle: "پیش‌نویس درخواست غرفه",
+      "فرم رسمی را دانلود کنید یا درخواست غرفه را در سه قدم بسازید. درخواست به دفتر اَرَتَ می‌رسد و کارشناس فروش برای متراژ، جانمایی و قرارداد تماس می‌گیرد.",
+    formTitle: "درخواست غرفه در سه قدم",
     fields: {
       name: "نام و نام خانوادگی",
       company: "نام شرکت",
@@ -369,7 +369,7 @@ const fa: SiteContent = {
       message: "شرح درخواست",
       submit: "ساخت پیش‌نویس ایمیل",
       success: "درخواست باز کردن برنامه ایمیل انجام شد. اگر باز نشد، متن درخواست را کپی کنید و به info@arattaexpo.ir بفرستید. پیامی خودکار ارسال نشده است.",
-      error: "نام، ایمیل معتبر و شرح درخواست با حداقل ۱۲ نویسه را وارد کنید.",
+      error: "نام، شماره تماس یا ایمیل درست و شرح درخواست را وارد کنید.",
       honeypot: "این فیلد را خالی بگذارید",
     },
     downloads: [
@@ -721,8 +721,8 @@ const en: SiteContent = {
     kicker: "Registration",
     title: "Start your exhibition inquiry",
     body:
-      "Download the official form or build a booth request in three steps. It reaches the Aratta office by email, and a sales specialist calls you about area, placement and contract.",
-    formTitle: "Booth inquiry draft",
+      "Download the official form or build a booth request in three steps. It reaches the Aratta office, and a sales specialist contacts you about area, placement and contract.",
+    formTitle: "Booth request in three steps",
     fields: {
       name: "Full name",
       company: "Company",
@@ -732,7 +732,7 @@ const en: SiteContent = {
       message: "Request details",
       submit: "Create email draft",
       success: "Your email app was requested. If it did not open, copy the inquiry and email info@arattaexpo.ir. No message has been sent automatically.",
-      error: "Enter your name, a valid email and at least 12 characters of request details.",
+      error: "Enter your name, a valid phone number or email, and what you need.",
       honeypot: "Leave this field empty",
     },
     downloads: [

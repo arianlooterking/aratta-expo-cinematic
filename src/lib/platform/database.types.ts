@@ -36,6 +36,94 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      website_inquiries: {
+        Row: {
+          id: string;
+          kind: "booth" | "equipment" | "plan" | "notify" | "contact";
+          locale: "fa" | "en";
+          full_name: string;
+          company: string | null;
+          phone: string | null;
+          email: string | null;
+          exhibition_name: string | null;
+          exhibition_id: string | null;
+          area_m2: number | null;
+          message: string;
+          state: "new" | "contacted" | "converted" | "closed" | "spam";
+          assignee_id: string | null;
+          company_id: string | null;
+          deal_id: string | null;
+          staff_note: string | null;
+          handled_by: string | null;
+          handled_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        // Filed only through submit_website_inquiry; staff change how it is handled.
+        Insert: never;
+        Update: {
+          state?: "new" | "contacted" | "converted" | "closed" | "spam";
+          assignee_id?: string | null;
+          company_id?: string | null;
+          deal_id?: string | null;
+          staff_note?: string | null;
+          handled_by?: string | null;
+          handled_at?: string | null;
+          exhibition_id?: string | null;
+        };
+        Relationships: [];
+      };
+      website_posts: {
+        Row: {
+          id: string;
+          slug: string;
+          kind: "news" | "notice";
+          title_fa: string;
+          title_en: string | null;
+          summary_fa: string | null;
+          summary_en: string | null;
+          body_fa: string;
+          body_en: string | null;
+          image_path: string | null;
+          pinned: boolean;
+          published: boolean;
+          published_at: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          kind?: "news" | "notice";
+          title_fa: string;
+          title_en?: string | null;
+          summary_fa?: string | null;
+          summary_en?: string | null;
+          body_fa?: string;
+          body_en?: string | null;
+          image_path?: string | null;
+          pinned?: boolean;
+          published?: boolean;
+          published_at?: string | null;
+          created_by?: string | null;
+        };
+        Update: {
+          slug?: string;
+          kind?: "news" | "notice";
+          title_fa?: string;
+          title_en?: string | null;
+          summary_fa?: string | null;
+          summary_en?: string | null;
+          body_fa?: string;
+          body_en?: string | null;
+          image_path?: string | null;
+          pinned?: boolean;
+          published?: boolean;
+          published_at?: string | null;
+        };
+        Relationships: [];
+      };
       ai_agents: {
         Row: {
           id: string;
@@ -1721,6 +1809,23 @@ export type Database = {
         };
         Relationships: [];
       };
+      website_news: {
+        Row: {
+          slug: string | null;
+          kind: "news" | "notice" | null;
+          title_fa: string | null;
+          title_en: string | null;
+          summary_fa: string | null;
+          summary_en: string | null;
+          body_fa: string | null;
+          body_en: string | null;
+          image_path: string | null;
+          pinned: boolean | null;
+          published_at: string | null;
+          updated_at: string | null;
+        };
+        Relationships: [];
+      };
       deal_balances: {
         Row: {
           deal_id: string | null;
@@ -1777,6 +1882,20 @@ export type Database = {
       set_my_avatar: { Args: { p_avatar: string | null }; Returns: Database["public"]["Tables"]["staff_members"]["Row"] };
       staff_set_password: { Args: { p_staff: string; p_password: string }; Returns: undefined };
       password_change_pending: { Args: Record<PropertyKey, never>; Returns: boolean };
+      submit_website_inquiry: {
+        Args: {
+          p_kind: string;
+          p_full_name: string;
+          p_message: string;
+          p_phone?: string | null;
+          p_email?: string | null;
+          p_company?: string | null;
+          p_exhibition?: string | null;
+          p_area_m2?: number | null;
+          p_locale?: string;
+        };
+        Returns: string;
+      };
       access_requests_open: { Args: Record<PropertyKey, never>; Returns: boolean };
       set_access_requests_open: { Args: { p_open: boolean }; Returns: boolean };
       access_request_sign_up: {

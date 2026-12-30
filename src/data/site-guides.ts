@@ -65,8 +65,8 @@ export const faq: FaqItem[] = [
   {
     q: { fa: "چطور غرفه رزرو کنم؟", en: "How do I book a booth?" },
     a: {
-      fa: "درخواست غرفه را در صفحه ثبت نام کامل کنید یا فرم رسمی را دانلود کنید. سایت فقط پیش‌نویس ایمیل می‌سازد؛ رزرو قطعی پس از قرارداد با دفتر اَرَتَ انجام می‌شود.",
-      en: "Complete the booth request on the registration page or download the official form. The website only prepares an email draft; a booking is confirmed once you sign a contract with the Aratta office.",
+      fa: "درخواست غرفه را در صفحه ثبت نام کامل کنید یا فرم رسمی را دانلود کنید. درخواست به دفتر می‌رسد و به تنهایی رزرو نیست؛ رزرو قطعی پس از قرارداد با دفتر اَرَتَ انجام می‌شود.",
+      en: "Complete the booth request on the registration page or download the official form. The request reaches the office but is not a booking by itself; a booking is confirmed once you sign a contract with the Aratta office.",
     },
   },
   {

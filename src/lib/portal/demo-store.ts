@@ -3,14 +3,14 @@
 import { afterChatMessage, dmKey } from "./chat.ts";
 import { carryFurniture, cleanStaffIds, deriveBooth, deriveHandoverPeople, deriveOrder, deriveProblem, deriveTeam, staffChangeError } from "./rules.ts";
 import { DEMO_STAFF_ID } from "./demo-seed.ts";
-import { PortalStore, newId, type AccessChoice, type AnyRow, type Collection, type HistoryQuery, type MyProfilePatch } from "./store.ts";
+import { PortalStore, newId, type AccessChoice, type AnyRow, type Collection, type FileBucket, type HistoryQuery, type MyProfilePatch } from "./store.ts";
 import { passwordProblem } from "./team.ts";
 import type { AuditEntry, Insert, MutationResult, Patch, PortalTable, Row } from "./types";
 
 const STORAGE_KEY = "aratta.portal.demo.v1";
 const HISTORY_KEY = "aratta.portal.demo.history.v1";
 /** Tables whose changes are kept in the history, as the audit triggers do. */
-const AUDITED = new Set<PortalTable>(["staff_members", "teams", "exhibitions", "halls", "booths", "deals", "invoices", "payments", "tasks", "equipment_orders", "access_requests", "access_settings"]);
+const AUDITED = new Set<PortalTable>(["staff_members", "teams", "exhibitions", "halls", "booths", "deals", "invoices", "payments", "tasks", "equipment_orders", "access_requests", "access_settings", "website_inquiries", "website_posts"]);
 const HISTORY_MAX = 400;
 
 type Tables = Record<PortalTable, Map<string, AnyRow>>;
@@ -40,6 +40,8 @@ const TABLES: PortalTable[] = [
   "chat_messages",
   "access_requests",
   "access_settings",
+  "website_inquiries",
+  "website_posts",
 ];
 
 // Column defaults, as in the migrations, so demo rows look like database rows.
@@ -90,6 +92,10 @@ function defaults(table: PortalTable, now: string): Record<string, unknown> {
       return { ...stamps, method: "email", email_verified: false, company: null, job_title: null, note: null, state: "pending", decline_reason: null, staff_id: null, decided_by: null, decided_at: null };
     case "access_settings":
       return { updated_at: now, singleton: true, requests_open: true };
+    case "website_inquiries":
+      return { ...stamps, kind: "contact", locale: "fa", company: null, phone: null, email: null, exhibition_name: null, exhibition_id: null, area_m2: null, state: "new", assignee_id: null, company_id: null, deal_id: null, staff_note: null, handled_by: null, handled_at: null };
+    case "website_posts":
+      return { ...stamps, kind: "news", title_en: null, summary_fa: null, summary_en: null, body_fa: "", body_en: null, image_path: null, pinned: false, published: false, published_at: null, created_by: null };
     case "chat_messages":
       return { created_at: now, author_id: null, bot_name: null, kind: "text", body: "", mentions: [], attachments: [], reply_to: null, link: null, entity_type: null, entity_id: null, edited_at: null, deleted_at: null };
   }
@@ -144,6 +150,11 @@ export class DemoStore extends PortalStore {
       if (!saved.access_settings) {
         const seed = this.seed();
         for (const t of ["access_requests", "access_settings"] as const) saved[t] = seed[t] ?? [];
+      }
+      // The same for website requests and news.
+      if (!saved.website_inquiries) {
+        const seed = this.seed();
+        for (const t of ["website_inquiries", "website_posts"] as const) saved[t] = seed[t] ?? [];
       }
       return this.fromSnapshot(saved);
     } catch {
@@ -589,13 +600,13 @@ export class DemoStore extends PortalStore {
     return this.update("staff_members", staffId, { avatar_url: avatar });
   }
 
-  async uploadFile(_bucket: "hall-plans" | "documents", path: string, file: File) {
+  async uploadFile(_bucket: FileBucket, path: string, file: File) {
     const url = URL.createObjectURL(file);
     this.blobs.set(path, url);
     return { ok: true as const, path };
   }
 
-  async fileUrl(_bucket: "hall-plans" | "documents", path: string) {
+  async fileUrl(_bucket: FileBucket, path: string) {
     return this.blobs.get(path) ?? null;
   }
 }
