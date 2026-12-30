@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build --webpack && vinext build",
+    "build": "node scripts/build.mjs",
     "build:next": "next build --webpack",
     "build:sites": "vinext build",
     "start": "next start",

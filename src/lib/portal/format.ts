@@ -134,6 +134,12 @@ export function pick(lang: Lang, fa: string | null | undefined, en: string | nul
   return (lang === "en" ? en || fa : fa || en) ?? "";
 }
 
+/** For one narrow line: a long exhibition name that ends with its short one in brackets gives the short one. */
+export function shortExhibitionName(name: string, room = 30) {
+  const short = name.length > room ? /[(（]([^()（）]{2,})[)）]\s*$/.exec(name)?.[1].trim() : null;
+  return short ?? name;
+}
+
 /**
  * The separator between short facts on one line. Persian uses its comma: a middle dot before a
  * Persian digit is drawn on the wrong side of it and reads as a zero ("۱۰" instead of "· ۱").

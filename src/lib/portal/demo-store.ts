@@ -556,8 +556,16 @@ export class DemoStore extends PortalStore {
       const team = this.tables.teams.get(teamId);
       if (team && !(team.member_ids as string[]).includes(staffId)) await this.update("teams", teamId, { member_ids: [...(team.member_ids as string[]), staffId] });
     }
+    if (request.avatar) await this.update("staff_members", staffId, { avatar_url: request.avatar as string });
     await this.update("access_requests", requestId, { state: "approved", staff_id: staffId, decided_by: DEMO_STAFF_ID, decided_at: new Date().toISOString(), decline_reason: null } as never);
+    await this.settleRequest(requestId);
     return { ok: true as const, staffId };
+  }
+
+  /** A decided request leaves the bell. */
+  private async settleRequest(requestId: string) {
+    const ids = [...this.tables.notifications.values()].filter((n) => n.kind === "access.requested" && n.entity_id === requestId).map((n) => n.id);
+    if (ids.length) await this.markNotificationsRead(ids);
   }
 
   async declineAccessRequest(requestId: string, reason: string | null) {
@@ -565,6 +573,7 @@ export class DemoStore extends PortalStore {
     if (!request) return { ok: false as const, error: "missing" };
     if (request.state !== "pending") return { ok: false as const, error: "access_request:decided" };
     await this.update("access_requests", requestId, { state: "declined", decline_reason: reason?.trim() || null, decided_by: DEMO_STAFF_ID, decided_at: new Date().toISOString() } as never);
+    await this.settleRequest(requestId);
     return { ok: true as const };
   }
 
@@ -607,6 +616,17 @@ export class DemoStore extends PortalStore {
   async setMyAvatar(staffId: string, avatar: string | null): Promise<MutationResult<Row<"staff_members">>> {
     if (avatar !== null && !/^preset:\d{1,2}$/.test(avatar)) return { ok: false, error: "Choose one of the avatars" };
     return this.update("staff_members", staffId, { avatar_url: avatar });
+  }
+
+  /** No storage here: the small photo is kept inside the record. */
+  async uploadMyPhoto(staffId: string, photo: File): Promise<MutationResult<Row<"staff_members">>> {
+    let bytes = "";
+    for (const byte of new Uint8Array(await photo.arrayBuffer())) bytes += String.fromCharCode(byte);
+    return this.update("staff_members", staffId, { avatar_url: `data:${photo.type};base64,${btoa(bytes)}` });
+  }
+
+  async myGooglePhoto() {
+    return null;
   }
 
   async uploadFile(_bucket: FileBucket, path: string, file: File) {

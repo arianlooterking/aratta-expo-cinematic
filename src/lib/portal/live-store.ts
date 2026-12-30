@@ -2,6 +2,8 @@
 
 import type { RealtimePostgresChangesPayload, SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/platform/database.types";
+import { removeAvatar, uploadAvatar } from "../platform/pictures.ts";
+import { googlePhotoUrl } from "./avatar.ts";
 import { isLastingError, mergeReload, PortalStore, type AccessChoice, type AnyRow, type Collection, type FileBucket, type HistoryQuery, type MyProfilePatch } from "./store.ts";
 import type { AuditEntry, Insert, MutationResult, Patch, PortalTable, Row } from "./types";
 
@@ -262,6 +264,20 @@ export class LiveStore extends PortalStore {
     const row = data as unknown as Row<"staff_members">;
     this.applyLocal("staff_members", { type: "upsert", row: row as unknown as AnyRow, full: true });
     return { ok: true, row };
+  }
+
+  async uploadMyPhoto(staffId: string, photo: File): Promise<MutationResult<Row<"staff_members">>> {
+    const before = (this.findRow("staff_members", staffId) as { avatar_url?: string | null } | undefined)?.avatar_url;
+    const avatar = await uploadAvatar(this.sb, photo);
+    if (!avatar) return { ok: false, error: "The photo didn't upload" };
+    const saved = await this.setMyAvatar(staffId, avatar);
+    void removeAvatar(this.sb, saved.ok ? before : avatar);
+    return saved;
+  }
+
+  async myGooglePhoto() {
+    const { data } = await this.sb.auth.getSession();
+    return googlePhotoUrl(data.session?.user.user_metadata);
   }
 
   async updateMyProfile(staffId: string, patch: MyProfilePatch): Promise<MutationResult<Row<"staff_members">>> {

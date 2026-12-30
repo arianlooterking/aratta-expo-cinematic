@@ -170,6 +170,7 @@ function lines(f: SystemFacts, fa: boolean): Array<{ title: string; lines: Line[
             ]
           : [line("sign-in", "down", "سرویس ورود", "Sign-in service", ...unknown)]),
         part("access", parts.accessRequests, "درخواست دسترسی همکاران", "Access requests from colleagues", "وصل است. مدیر در صفحه همکاران تایید می کند.", "Connected. An administrator approves them on the Team page."),
+        part("pictures", parts.pictures, "تصویر کارکنان و اعلان درخواست تازه", "Profile pictures and new request alerts", "بارگذاری عکس کار می کند و مدیران از هر درخواست باخبر می شوند.", "Photos can be uploaded, and administrators hear about every request."),
       ],
     });
   out.push({

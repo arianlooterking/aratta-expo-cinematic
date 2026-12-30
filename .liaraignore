@@ -1,0 +1,11 @@
+# What Liara does not need to build or run the site.
+assets/
+ios/
+android/
+mobile/
+tests/
+supabase/
+docs/
+.next/
+dist/
+node_modules/

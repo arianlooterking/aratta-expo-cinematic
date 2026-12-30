@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { isUnreachable, withinPatience } from "@/lib/supabase/patience";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { googlePhotoUrl } from "@/lib/portal/avatar";
 import type { Tables } from "./database.types";
 
 export type StaffMember = Tables<"staff_members">;
@@ -22,6 +23,8 @@ export type StaffSession =
       request: AccessRequest | null;
       /** The name Google or Apple gave, to start the profile step with. */
       suggestedName: string | null;
+      /** The picture of their Google account, offered as a profile picture. */
+      googlePhoto: string | null;
     }
   | {
       state: "active";
@@ -61,6 +64,7 @@ export const getStaffSession = cache(async (): Promise<StaffSession> => {
       status: staff?.status ?? null,
       request: request ?? null,
       suggestedName: name?.trim() ?? null,
+      googlePhoto: googlePhotoUrl(meta),
     };
   }
   return {

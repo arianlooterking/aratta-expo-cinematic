@@ -112,8 +112,10 @@ select ar_test.expect(
   'internal functions are closed to every API role');
 
 -- Self-registration: input checks -------------------------------------------
+select ar_test.expect((select requests_open from public.access_settings), 'the latest update opens requests');
+update public.access_settings set requests_open = false;
 select ar_test.as_anon();
-select ar_test.expect(not public.access_requests_open(), 'requests start closed');
+select ar_test.expect(not public.access_requests_open(), 'requests are closed');
 select ar_test.expect_error($$select public.access_request_sign_up('early@example.test', 'a-long-password', 'X', '09123456789')$$, 'nobody can ask before an owner opens requests', 'access_request:closed');
 reset role;
 update public.access_settings set requests_open = true;

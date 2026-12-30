@@ -266,7 +266,7 @@ export function Upcoming() {
                 <div key={bar.exhibitionId} className="grid items-center gap-x-3 gap-y-1 max-sm:py-1 sm:grid-cols-[minmax(0,14rem)_1fr]">
                   <span className="flex min-w-0 items-center gap-2 text-[13px] font-medium">
                     <span className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
-                    <span className="truncate">{pick(lang, e.name_fa, e.name_en)}</span>
+                    <span className="text-pretty leading-relaxed">{pick(lang, e.name_fa, e.name_en)}</span>
                   </span>
                   <span className="relative h-6 rounded-lg bg-p-sunken">
                     <Segment span={bar.build} className="bg-p-ink-3/35" />

@@ -18,7 +18,13 @@ export const metadata: Metadata = {
  * step after a first Google or Apple sign-in, then the state of the request.
  * Once an admin approves it, this page sends them into the portal.
  */
-export default async function RequestPage({ params }: { params: Promise<{ lang: string }> }) {
+export default async function RequestPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ lang: string }>;
+  searchParams: Promise<{ picture?: string | string[] }>;
+}) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
 
@@ -41,6 +47,8 @@ export default async function RequestPage({ params }: { params: Promise<{ lang: 
       email={session.email}
       request={session.request}
       suggestedName={session.suggestedName}
+      googlePhoto={session.googlePhoto}
+      pictureMissing={(await searchParams).picture === "missing" && !session.request?.avatar}
       suspended={session.status === "suspended"}
       open={open}
     />

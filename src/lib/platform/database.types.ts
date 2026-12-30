@@ -17,6 +17,7 @@ export type Database = {
           company: string | null;
           job_title: string | null;
           note: string | null;
+          avatar: string | null;
           state: "pending" | "approved" | "declined";
           decline_reason: string | null;
           staff_id: string | null;
@@ -1906,6 +1907,7 @@ export type Database = {
         Args: { p_full_name: string; p_phone: string; p_company?: string | null; p_job_title?: string | null; p_note?: string | null };
         Returns: Database["public"]["Tables"]["access_requests"]["Row"];
       };
+      access_request_set_avatar: { Args: { p_avatar: string | null }; Returns: undefined };
       access_request_approve: {
         Args: { p_request: string; p_role: Database["public"]["Enums"]["staff_role"]; p_departments?: Database["public"]["Enums"]["department"][]; p_teams?: string[] };
         Returns: string;

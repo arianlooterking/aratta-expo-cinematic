@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { AVATAR_COUNT, avatarPhoto, avatarPreset } from "../src/lib/portal/avatar.ts";
+import { AVATAR_COUNT, avatarPhoto, avatarPreset, googlePhotoUrl } from "../src/lib/portal/avatar.ts";
 import { DemoStore } from "../src/lib/portal/demo-store.ts";
 import { DEMO_STAFF_ID, demoSeed } from "../src/lib/portal/demo-seed.ts";
 import { fromLocal, localDayKey, localTimeKey } from "../src/lib/portal/format.ts";
@@ -23,11 +23,25 @@ test("a chosen picture wins, otherwise the same one is picked from the id every 
   assert.equal(avatarPreset({ id: "11111111-2222-4333-8444-555555555555", avatar_url: "avatars/x/y.jpg" }), fallback);
 });
 
-test("only https photos are shown as images", () => {
+test("only our own uploads, https photos and the demo's inline ones are shown as images", () => {
+  const account = "11111111-2222-4333-8444-555555555555";
+  assert.equal(avatarPhoto(`avatars/${account}/photo-a1.webp`), `/media/avatars/${account}/photo-a1.webp`);
+  assert.equal(avatarPhoto(`avatars/${account}/../../website/x.webp`), null);
+  assert.equal(avatarPhoto("data:image/webp;base64,AAAA"), "data:image/webp;base64,AAAA");
+  assert.equal(avatarPhoto("data:image/svg+xml;base64,AAAA"), null);
   assert.equal(avatarPhoto("https://lh3.googleusercontent.com/a/x"), "https://lh3.googleusercontent.com/a/x");
   assert.equal(avatarPhoto("preset:3"), null);
   assert.equal(avatarPhoto("javascript:alert(1)"), null);
   assert.equal(avatarPhoto(null), null);
+});
+
+test("a Google account's picture is offered larger, and nothing else is", () => {
+  assert.equal(googlePhotoUrl({ avatar_url: "https://lh3.googleusercontent.com/a/abc=s96-c" }), "https://lh3.googleusercontent.com/a/abc=s256-c");
+  assert.equal(googlePhotoUrl({ picture: "https://lh3.googleusercontent.com/a/abc" }), "https://lh3.googleusercontent.com/a/abc");
+  assert.equal(googlePhotoUrl({ picture: "https://example.test/me.png" }), null);
+  assert.equal(googlePhotoUrl({ picture: "https://googleusercontent.com.example.test/me.png" }), null);
+  assert.equal(googlePhotoUrl({ picture: "http://lh3.googleusercontent.com/a" }), null);
+  assert.equal(googlePhotoUrl(null), null);
 });
 
 test("staff lists keep the order people were added in, without blanks, repeats or strangers", () => {

@@ -4,9 +4,11 @@ import { legacyRedirectRules } from "./src/lib/legacy-redirects";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
+  // Liara runs the small server Next writes for hosts of its own (scripts/build.mjs).
+  output: process.env.ARATTA_HOST === "liara" ? "standalone" : undefined,
   env: {
     // Which build a page came from; open portal pages compare it with the live one.
-    NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? "local",
+    NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? (process.env.NEXT_PUBLIC_APP_VERSION || "local"),
   },
   experimental: {
     // Two root layouts (/ and /fa, /en), so addresses outside both need their own page.
@@ -29,9 +31,12 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    // Pictures the office uploads for news, served from the site's own address.
+    // News pictures and profile pictures, served from the site's own address.
     return supabaseUrl
-      ? [{ source: "/media/website/:path*", destination: `${supabaseUrl}/storage/v1/object/public/website/:path*` }]
+      ? ["website", "avatars"].map((bucket) => ({
+          source: `/media/${bucket}/:path*`,
+          destination: `${supabaseUrl}/storage/v1/object/public/${bucket}/:path*`,
+        }))
       : [];
   },
   async redirects() {

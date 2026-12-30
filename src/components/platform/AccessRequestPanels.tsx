@@ -14,9 +14,13 @@ import {
   type AccessRequestProblem,
 } from "@/lib/platform/access-requests";
 import type { Tables } from "@/lib/platform/database.types";
+import { saveRequestPicture, type PictureChoice } from "@/lib/platform/pictures";
 import type { SignInProvider } from "@/lib/platform/sign-in";
+import { avatarPhoto, avatarPreset } from "@/lib/portal/avatar";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { AuthField, AuthFrame, AuthTextArea, authPrimaryButton, authSecondaryButton } from "./AuthFrame";
+import { AvatarArt } from "../avatar-art";
+import { PictureField } from "./PictureField";
 import { ProviderButtons } from "./ProviderButtons";
 
 type AccessRequest = Tables<"access_requests">;
@@ -187,6 +191,16 @@ function readProfile(form: FormData) {
   return { fullName: text("full_name"), phone: text("phone"), company: text("company"), jobTitle: text("job_title"), note: text("note") };
 }
 
+function RequestPicture({ avatar }: { avatar: string }) {
+  const photo = avatarPhoto(avatar);
+  return (
+    <span className="mx-auto block size-20 overflow-hidden rounded-full ring-1 ring-[#10211d]/10">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {photo ? <img src={photo} alt="" className="size-full object-cover" /> : <AvatarArt preset={avatarPreset({ id: "", avatar_url: avatar })} className="size-full" />}
+    </span>
+  );
+}
+
 function SignOutButton({ lang }: { lang: Lang }) {
   return (
     <form action="/auth/sign-out" method="post">
@@ -236,6 +250,7 @@ export function JoinPanel({
   const [error, setError] = useState<string | null>(unconfigured ? t.unconfigured : null);
   const [showPassword, setShowPassword] = useState(false);
   const [sent, setSent] = useState(false);
+  const [picture, setPicture] = useState<PictureChoice | null>(null);
   const requestPath = `/${lang}/staff/request`;
   const signInPath = `/${lang}/staff/sign-in`;
 
@@ -279,8 +294,10 @@ export function JoinPanel({
       setSent(true);
       return;
     }
+    // The request is in; the picture follows, now that the account can upload.
+    const pictureSaved = picture ? await saveRequestPicture(supabase, picture) : true;
     // A full page load, so the server reads the new session.
-    window.location.assign(new URL(requestPath, window.location.href).toString());
+    window.location.assign(new URL(pictureSaved ? requestPath : `${requestPath}?picture=missing`, window.location.href).toString());
   }
 
   return (
@@ -356,6 +373,7 @@ export function JoinPanel({
                   </button>
                 }
               />
+              <PictureField lang={lang} value={picture} onChange={setPicture} disabled={busy !== null} />
               <ProfileFields lang={lang} disabled={busy !== null} />
               <ErrorLine message={error} />
               <button type="submit" disabled={busy !== null || unconfigured} className={authPrimaryButton}>
@@ -390,6 +408,8 @@ export function RequestPanel({
   email,
   request,
   suggestedName,
+  googlePhoto,
+  pictureMissing = false,
   suspended,
   open,
 }: {
@@ -397,6 +417,9 @@ export function RequestPanel({
   email: string | null;
   request: AccessRequest | null;
   suggestedName: string | null;
+  googlePhoto?: string | null;
+  /** The request arrived but its picture didn't. */
+  pictureMissing?: boolean;
   suspended: boolean;
   open: boolean;
 }) {
@@ -406,6 +429,8 @@ export function RequestPanel({
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picture, setPicture] = useState<PictureChoice | null>(null);
+  const [pictureLost, setPictureLost] = useState(pictureMissing);
   const step = requestStep({ request, staffStatus: suspended ? "suspended" : null, editing });
 
   // An admin's decision shows up without a reload.
@@ -441,13 +466,16 @@ export function RequestPanel({
       p_job_title: profile.jobTitle || null,
       p_note: profile.note || null,
     });
-    setBusy(false);
     if (rpcError) {
+      setBusy(false);
       const reason = accessRequestProblem(rpcError);
       setError(problemText(lang, reason));
       if (reason === "staff" || reason === "decided") router.refresh();
       return;
     }
+    setPictureLost(picture ? !(await saveRequestPicture(supabase, picture, request?.avatar)) : false);
+    setPicture(null);
+    setBusy(false);
     setEditing(false);
     router.refresh();
   }
@@ -477,6 +505,7 @@ export function RequestPanel({
           <p className="text-sm text-[#65726d]">{t.profileLead}</p>
           {who}
         </div>
+        <PictureField lang={lang} value={picture} onChange={setPicture} googlePhoto={googlePhoto} saved={request?.avatar} disabled={busy} />
         <ProfileFields lang={lang} initial={request ?? { suggestedName }} disabled={busy} />
         <ErrorLine message={error} />
         <button type="submit" disabled={busy} className={authPrimaryButton}>
@@ -496,6 +525,8 @@ export function RequestPanel({
         <Notice tone="wait" icon={<Clock3 aria-hidden className="h-5 w-5" />} title={t.waitingTitle}>
           <p>{t.waitingBody}</p>
         </Notice>
+        {pictureLost ? <ErrorLine message={problemText(lang, "picture")} /> : null}
+        {request.avatar ? <RequestPicture avatar={request.avatar} /> : null}
         <dl className="grid gap-x-4 gap-y-2 rounded-2xl border border-[#10211d]/10 p-4 text-sm sm:grid-cols-[auto_1fr]">
           <dt className="text-[#65726d]">{t.fullName}</dt>
           <dd dir="auto" className="font-semibold">{request.full_name}</dd>

@@ -28,7 +28,7 @@ export function ListingCard({
       <div className="flex items-start gap-2">
         <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{pick(lang, e.name_fa, e.name_en)}</p>
+          <p className="text-pretty text-sm font-semibold leading-relaxed">{pick(lang, e.name_fa, e.name_en)}</p>
           <p className="text-xs text-p-ink-3">
             {e.starts_on ? date(lang, e.starts_on) : fa ? "بدون تاریخ" : "No dates"}
             {countdown ? ` · ${countdown}` : ""}

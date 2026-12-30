@@ -113,7 +113,7 @@ test("the demo approves and declines requests like the database", async () => {
   const snapshot = (table) => store.getSnapshot(table).rows;
   const rows = () => {
     const unsubscribe = [];
-    for (const table of ["staff_members", "teams", "access_requests"]) unsubscribe.push(store.subscribe(table, null, () => {}));
+    for (const table of ["staff_members", "teams", "access_requests", "notifications"]) unsubscribe.push(store.subscribe(table, null, () => {}));
     return unsubscribe;
   };
   const stop = rows();
@@ -121,9 +121,11 @@ test("the demo approves and declines requests like the database", async () => {
   const staff = snapshot("staff_members").find((s) => s.email === "partner@buildco.example");
   assert.equal(staff?.status, "active");
   assert.equal(staff?.role, "member");
+  assert.equal(staff?.avatar_url, partner.avatar, "the picture they chose comes along");
   assert.deepEqual(staff?.departments, ["operations"]);
   assert.ok(snapshot("teams").find((t) => t.id === team.id)?.member_ids.includes(staff.id), "joins the chosen team");
   assert.equal(snapshot("access_requests").find((r) => r.id === partner.id)?.state, "approved");
+  assert.ok(snapshot("notifications").find((n) => n.entity_id === partner.id)?.read_at, "and it leaves the bell");
   assert.equal((await store.approveAccessRequest(partner.id, { role: "member", departments: [], teamIds: [] })).ok, false, "only once");
 
   // An unverified request with an invited colleague's email is never put on
@@ -145,6 +147,17 @@ test("the demo approves and declines requests like the database", async () => {
   assert.equal(untouched?.status, "invited");
   assert.equal(snapshot("staff_members").filter((s) => s.email === matching.email).length, 1, "no second record");
   for (const unsubscribe of stop) unsubscribe();
+});
+
+test("the picture update closes its functions, keeps outside addresses out and tells the admins", async () => {
+  const sql = await read("../supabase/migrations/20261230210000_pictures_and_request_alerts.sql");
+  const created = [...sql.matchAll(/create or replace function public\.([a-z_]+)\(/g)].map((m) => m[1]);
+  assert.equal(created.length, 6);
+  const closed = [...sql.matchAll(/revoke execute on function([^;]+)from public, anon, authenticated, service_role;/g)].map((m) => m[1]).join(" ");
+  for (const name of created) assert.ok(closed.includes(`public.${name}(`), name);
+  assert.doesNotMatch(sql, /to anon/);
+  assert.match(sql, /after insert on public\.access_requests/);
+  assert.match(sql, /role_rank\('admin'\)/);
 });
 
 test("the migration closes every new table and function before granting", async () => {

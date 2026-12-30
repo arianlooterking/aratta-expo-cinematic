@@ -26,6 +26,7 @@ export type AccessRequestProblem =
   | "later"
   | "staff"
   | "decided"
+  | "picture"
   | "email_taken"
   | "unverified_invite"
   | "two_sign_ins"
@@ -46,6 +47,7 @@ const CODES = new Set<AccessRequestProblem>([
   "later",
   "staff",
   "decided",
+  "picture",
   "email_taken",
   "unverified_invite",
   "two_sign_ins",
@@ -117,6 +119,7 @@ export const accessRequestMessages: Record<AccessRequestProblem, { fa: string; e
   later: { fa: "درخواست‌های زیادی رسیده است. کمی بعد دوباره تلاش کنید.", en: "Too many requests right now. Please try again later." },
   staff: { fa: "این حساب از قبل دسترسی دارد.", en: "This account already has access." },
   decided: { fa: "این درخواست بررسی شده و دیگر تغییر نمی‌کند.", en: "This request has been decided and can’t be changed." },
+  picture: { fa: "تصویر ذخیره نشد. دوباره انتخابش کنید.", en: "The picture wasn’t saved. Please choose it again." },
   email_taken: { fa: "این ایمیل به حساب دیگری وصل است.", en: "This email belongs to another account." },
   unverified_invite: {
     fa: "ایمیل این درخواست تأیید نشده و با ایمیل یک همکار دعوت‌شده یکی است. برای آن همکار در فهرست کارکنان «گذرواژه شروع» بگذارید.",

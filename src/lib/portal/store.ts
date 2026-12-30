@@ -167,6 +167,10 @@ export abstract class PortalStore {
   abstract openDirect(staffId: string): Promise<{ ok: true; id: string } | { ok: false; error: string }>;
   /** The signed-in person's own picture: "preset:<n>" for a built-in one, or an uploaded file path. */
   abstract setMyAvatar(staffId: string, avatar: string | null): Promise<MutationResult<Row<"staff_members">>>;
+  /** Uploads a small square photo and makes it the signed-in person's picture. */
+  abstract uploadMyPhoto(staffId: string, photo: File): Promise<MutationResult<Row<"staff_members">>>;
+  /** The picture of the Google account they signed in with, if any. */
+  abstract myGooglePhoto(): Promise<string | null>;
   /** The signed-in person's own profile details (anyone can edit their own). */
   abstract updateMyProfile(staffId: string, patch: MyProfilePatch): Promise<MutationResult<Row<"staff_members">>>;
   /** Give a colleague a starting password (or reset it). Admins and owners; never for yourself. */

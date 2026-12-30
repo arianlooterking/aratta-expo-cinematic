@@ -11,7 +11,7 @@ import { grantableRoles } from "@/lib/portal/team";
 import type { AccessRequest, Department, StaffMember, StaffRole, Team } from "@/lib/portal/types";
 import { useExhibition } from "../ExhibitionProvider";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
-import { personName } from "../people";
+import { personName, StaffAvatar } from "../people";
 import { Button, Card, Empty, Field, Pill, Segmented, Select, Sheet, Skeleton, Textarea } from "../ui";
 import { NotReady } from "../website/NotReady";
 import { ChipToggles } from "./InviteSheet";
@@ -28,6 +28,11 @@ const methodLabel = {
   apple: { fa: "Apple", en: "Apple" },
   email: { fa: "ایمیل و گذرواژه", en: "Email and password" },
 } as const;
+
+/** The picture the person chose, or the built-in one they would get. */
+function RequestAvatar({ request: r, size }: { request: AccessRequest; size: number }) {
+  return <StaffAvatar staff={{ id: r.staff_id ?? r.id, display_name: r.full_name, email: r.email, avatar_url: r.avatar ?? null }} size={size} />;
+}
 
 /** The invited colleague a request's email matches, if any. */
 function matchFor(request: AccessRequest, staff: readonly StaffMember[]) {
@@ -186,12 +191,15 @@ function RequestCard({
   return (
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p dir="auto" className="truncate text-sm font-semibold">{r.full_name}</p>
-          <p className="flex items-center gap-1.5 truncate text-xs text-p-ink-3">
-            <Mail className="size-3.5 shrink-0" aria-hidden />
-            <bdi dir="ltr" className="truncate">{r.email}</bdi>
-          </p>
+        <div className="flex min-w-0 items-center gap-3">
+          <RequestAvatar request={r} size={44} />
+          <div className="min-w-0">
+            <p dir="auto" className="truncate text-start text-sm font-semibold">{r.full_name}</p>
+            <p className="flex items-center gap-1.5 truncate text-xs text-p-ink-3">
+              <Mail className="size-3.5 shrink-0" aria-hidden />
+              <bdi dir="ltr" className="truncate">{r.email}</bdi>
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Pill tone={r.method === "email" ? "neutral" : "info"}>{methodLabel[r.method][lang]}</Pill>
@@ -334,17 +342,20 @@ function ApproveBody({ request, onClose }: { request: AccessRequest; onClose: ()
         onClose();
       }}
     >
-      <div className="rounded-2xl bg-p-surface-2 p-3 text-sm">
-        <p className="font-semibold">{request.full_name}</p>
-        <p className="text-xs text-p-ink-3">
-          <bdi dir="ltr">{request.email}</bdi> · {methodLabel[request.method][lang]}
-          {request.email_verified ? "" : ` · ${fa ? "ایمیل تأییدنشده" : "email not verified"}`}
-        </p>
-        {match ? (
-          <p className="mt-1 text-xs text-p-info">
-            {fa ? `به پروندهٔ «${personName(match, lang)}» وصل می‌شود.` : `Links to ${personName(match, lang)}'s record.`}
+      <div className="flex items-center gap-3 rounded-2xl bg-p-surface-2 p-3 text-sm">
+        <RequestAvatar request={request} size={52} />
+        <div className="min-w-0">
+          <p className="font-semibold">{request.full_name}</p>
+          <p className="text-xs text-p-ink-3">
+            <bdi dir="ltr">{request.email}</bdi> · {methodLabel[request.method][lang]}
+            {request.email_verified ? "" : ` · ${fa ? "ایمیل تأییدنشده" : "email not verified"}`}
           </p>
-        ) : null}
+          {match ? (
+            <p className="mt-1 text-xs text-p-info">
+              {fa ? `به پروندهٔ «${personName(match, lang)}» وصل می‌شود.` : `Links to ${personName(match, lang)}'s record.`}
+            </p>
+          ) : null}
+        </div>
       </div>
       <Field label={fa ? "نقش" : "Role"} hint={roleDescriptions[role][lang]}>
         <Select value={role} onChange={(e) => setRole(e.target.value as StaffRole)}>

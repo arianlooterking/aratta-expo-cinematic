@@ -1000,6 +1000,7 @@ export function demoSeed(): DemoSnapshot {
     company: "غرفه‌سازی بنا",
     job_title: "مدیر پروژه",
     note: "پیمانکار غرفه‌سازی سالن ۳ هستیم و باید برنامهٔ تحویل را ببینیم.",
+    avatar: "preset:9",
     state: "pending",
     decline_reason: null,
     staff_id: null,
@@ -1019,6 +1020,7 @@ export function demoSeed(): DemoSnapshot {
     company: null,
     job_title: null,
     note: null,
+    avatar: null,
     state: "pending",
     decline_reason: null,
     staff_id: null,
@@ -1026,6 +1028,13 @@ export function demoSeed(): DemoSnapshot {
     decided_at: null,
     created_at: hoursAgo(26),
     updated_at: hoursAgo(26),
+  });
+  // Admins hear about each new request in the bell.
+  const waiting = out.access_requests![0];
+  push("notifications", {
+    id: id(), recipient_id: DEMO_STAFF_ID, actor_id: null, kind: "access.requested", title: `درخواست دسترسی: ${waiting.full_name}`,
+    body: `${waiting.email} · ${waiting.company} · ${waiting.job_title}`, link: "/staff/team?tab=requests", entity_type: "access_request", entity_id: waiting.id,
+    read_at: null, created_at: hoursAgo(3),
   });
 
   // What visitors sent from the website, and one news post.

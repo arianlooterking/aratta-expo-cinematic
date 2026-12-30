@@ -45,6 +45,8 @@ const kindTitles: Record<string, { fa: string; en: string }> = {
   "furniture.requested": { fa: "تجهیزات غرفه", en: "Booth furniture" },
   "furniture.confirmed": { fa: "فهرست تجهیزات نهایی شد", en: "Furniture list confirmed" },
   "service.requested": { fa: "درخواست خدمات", en: "Service request" },
+  "access.requested": { fa: "درخواست دسترسی تازه", en: "New access request" },
+  "website.inquiry": { fa: "درخواست از سایت", en: "Request from the website" },
 };
 
 const statusLabels: Record<string, { fa: string; en: string }> = {

@@ -36,7 +36,7 @@ test("the whole check, against a database without the update and one that is sil
   const h = await checkHealth({ url: `http://127.0.0.1:${server.address().port}/`, publishableKey: "public" });
   assert.equal(h.database.answers, true);
   assert.equal(h.signIn.google, true);
-  assert.deepEqual(h.parts, { accessRequests: false, websiteRequests: false, websiteNews: false });
+  assert.deepEqual(h.parts, { accessRequests: false, websiteRequests: false, websiteNews: false, pictures: false });
   assert.equal(h.phoneAlerts, false);
   assert.ok(asked.every(([method]) => method === "GET"));
 
@@ -47,7 +47,7 @@ test("the whole check, against a database without the update and one that is sil
     silent.close();
   });
   const s = await checkHealth({ url: `http://127.0.0.1:${silent.address().port}`, publishableKey: "public" }, 150);
-  assert.deepEqual(s, { database: { answers: false, ms: null }, signIn: null, parts: { accessRequests: null, websiteRequests: null, websiteNews: null }, phoneAlerts: null });
+  assert.deepEqual(s, { database: { answers: false, ms: null }, signIn: null, parts: { accessRequests: null, websiteRequests: null, websiteNews: null, pictures: null }, phoneAlerts: null });
   assert.equal((await checkHealth(null)).database, null);
 });
 
