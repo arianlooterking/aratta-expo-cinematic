@@ -24,19 +24,19 @@ export const languageSeo: Record<
   }
 > = {
   fa: {
-    title: "شرکت توسعه تجارت اَرَتَ | سامانه نمایشگاه های صنعتی",
+    title: "شرکت توسعه تجارت اَرَتَ | برگزاری نمایشگاه و ساخت غرفه",
     shortTitle: "شرکت توسعه تجارت اَرَتَ",
     description:
-      "برگزارکننده نمایشگاه‌های تخصصی معدن، فولاد و مس در کرمان، سیرجان و جیرفت: تقویم نمایشگاه‌ها، درخواست غرفه، فرم‌ها، پلان سالن‌ها و اخبار.",
+      "برگزارکنندهٔ نمایشگاه‌های تخصصی معدن، فولاد و مس در استان کرمان، و طراح و سازندهٔ غرفه: تقویم نمایشگاه‌ها، درخواست غرفه، فرم ثبت‌نام، پلان سالن‌ها و اخبار.",
     imageAlt: "غرفه صنعتی اَرَتَ اکسپو با هویت دو زبانه و نورپردازی حرفه ای",
     locale: "fa_IR",
     alternateLocale: "en_US",
   },
   en: {
-    title: "Aratta Expo | Industrial & Mining Exhibition Systems",
+    title: "Aratta Expo | Exhibitions and Exhibition Stands",
     shortTitle: "Aratta Expo",
     description:
-      "Organiser of specialist mining, steel and copper exhibitions in Kerman, Sirjan and Jiroft: calendar, booth requests, forms, hall plans and news.",
+      "Organiser of specialist mining, steel and copper exhibitions in Kerman Province, and builder of exhibition stands: calendar, booth requests, registration form, hall plans and news.",
     imageAlt: "Aratta Expo industrial booth with bilingual identity and premium lighting",
     locale: "en_US",
     alternateLocale: "fa_IR",

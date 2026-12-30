@@ -105,8 +105,8 @@ export default async function ArchiveArticle({ params }: Props) {
                   : "A book listing from the official Aratta archive. Online purchases and payments are not enabled here. Contact the Aratta office for access and current availability. Original Persian descriptions are preserved below."
                 : entry.id === 5807
                 ? fa
-                  ? "اطلاعیه رسمی؛ تاریخ جدید هنوز در منبع اعلام نشده است."
-                  : "Official notice; the source has not announced a new date."
+                  ? "این اطلاعیه مربوط به ۲۶ مرداد ۱۴۰۵ است. نمایشگاه پس از آن، از ۲۲ تا ۲۵ مهر ۱۴۰۵ در رفسنجان برگزار شد."
+                  : "This notice is from 17 August 2026. The exhibition was held afterwards, on 14–17 October 2026 in Rafsanjan."
                 : fa
                   ? "این مطلب از آرشیو رسمی اَرَتَ است. تاریخ‌ها، شرایط و اطلاعات آن مربوط به زمان انتشار است و به معنی باز بودن ثبت‌نام یا تأیید برنامه جدید نیست."
                   : "Original Aratta archive. Dates, conditions and details reflect the time of publication and do not indicate open registration or a confirmed new event. The complete original Persian text is preserved below."}

@@ -92,12 +92,13 @@ export type SiteContent = {
       label: string;
       href: string;
       /** Where the original is published; empty when this site is the source. */
-      sourceHref: string;
       type: string;
       fileName: string;
       size: string;
       category: "form" | "participants" | "equipment";
       description: string;
+      /** The page of this site where the form can be filled in. */
+      fillHref?: string;
     }>;
   };
   gallery: {
@@ -151,14 +152,6 @@ export type SiteContent = {
   };
 };
 
-const officialLinks = {
-  kimex: "https://arattaexpo.ir/wp-content/uploads/2025/07/kimex-2025-v7.pdf",
-  participants:
-    "https://arattaexpo.ir/wp-content/uploads/2025/07/%D9%84%DB%8C%D8%B3%D8%AA-%D9%85%D8%B4%D8%A7%D8%B1%DA%A9%D8%AA-%DA%A9%D9%86%D9%86%D8%AF%DA%AF%D8%A7%D9%86-kimex2025-V7.pdf",
-  equipment:
-    "https://arattaexpo.ir/wp-content/uploads/2023/12/%D8%AA%D8%AC%D9%87%DB%8C%D8%B2%D8%A7%D8%AA-scaled.jpg",
-};
-
 const localFiles = {
   jimex: "/downloads/jimex-1405-registration-form.pdf",
   kimex: "/downloads/kimex-2025-participation-form.pdf",
@@ -176,22 +169,26 @@ const officeMap = {
     "https://maps.google.com/maps?hl=fa&q=8322%2BPQ5%2C%20Kerman%2C%20Kerman%20Province%2C%20Iran&z=16&output=embed",
 };
 
+/** The page of the 9th KIMEX on the old website. */
+const kimex9Page = 
+  "https://arattaexpo.ir/%d9%86%d9%87%d9%85%db%8c%d9%86-%d9%86%d9%85%d8%a7%db%8c%d8%b4%da%af%d8%a7%d9%87-%d8%a8%db%8c%d9%86-%d8%a7%d9%84%d9%85%d9%84%d9%84%db%8c-%d9%85%d8%b9%d8%af%d9%86%d8%8c-%d8%b5%d9%86%d8%a7%db%8c%d8%b9/";
+
 const faExhibitions: Exhibition[] = [
   {
     title:
-      "نهمین نمایشگاه بین‌المللی معدن، صنایع معدنی، ماشین‌آلات راه‌سازی و تجهیزات وابسته",
-    date: "۱۲ تا ۱۵ مرداد ۱۴۰۴",
-    location: "کرمان",
+      "دهمین نمایشگاه بین‌المللی معدن، صنایع معدنی، ماشین‌آلات راه‌سازی و تجهیزات وابسته",
+    date: "۲۲ تا ۲۵ مهر ۱۴۰۵",
+    location: "رفسنجان",
     status: "archived",
     image: "/archive-covers/mining-machinery-archive.webp",
-    href: "https://arattaexpo.ir/%d9%86%d9%87%d9%85%db%8c%d9%86-%d9%86%d9%85%d8%a7%db%8c%d8%b4%da%af%d8%a7%d9%87-%d8%a8%db%8c%d9%86-%d8%a7%d9%84%d9%85%d9%84%d9%84%db%8c-%d9%85%d8%b9%d8%af%d9%86%d8%8c-%d8%b5%d9%86%d8%a7%db%8c%d8%b9/",
+    href: "/fa/news/kimex-10",
     summary:
-      "رویداد رسمی حوزه معدن و ماشین‌آلات که بر اساس تاریخ منتشرشده اکنون به عنوان آرشیو نمایش داده می‌شود.",
+      "دهمین دورهٔ نمایشگاه معدن کرمان، با ۶۶ شرکت در رفسنجان برگزار شد.",
   },
   {
     title:
       "پنجمین نمایشگاه زنجیره تامین فولاد، مس، انرژی، فلزات آهنی و غیرآهنی و تجهیزات وابسته",
-    date: "۸ تا ۱۱ بهمن ۱۴۰۳",
+    date: "بهمن ۱۴۰۳",
     location: "کرمان",
     status: "archived",
     image: "/archive-covers/steel-copper-energy-archive.webp",
@@ -214,19 +211,19 @@ const faExhibitions: Exhibition[] = [
 const enExhibitions: Exhibition[] = [
   {
     title:
-      "9th International Exhibition of Mining, Mineral Industries, Road Machinery and Related Equipment",
-    date: "August 3-6, 2025",
-    location: "Kerman",
+      "10th International Exhibition of Mining, Mineral Industries, Road Machinery and Related Equipment",
+    date: "October 14-17, 2026",
+    location: "Rafsanjan",
     status: "archived",
     image: "/archive-covers/mining-machinery-archive.webp",
-    href: faExhibitions[0].href,
+    href: "/en/news/kimex-10",
     summary:
-      "Official mining and machinery event shown as archive because the published date has already passed.",
+      "The 10th Kerman mining exhibition, held in Rafsanjan with 66 companies.",
   },
   {
     title:
       "5th Steel, Copper, Energy, Ferrous and Non-Ferrous Metals Supply Chain Exhibition",
-    date: "January 27-30, 2025",
+    date: "January 2025",
     location: "Kerman",
     status: "archived",
     image: "/archive-covers/steel-copper-energy-archive.webp",
@@ -267,59 +264,60 @@ const fa: SiteContent = {
     { id: "contact", label: "تماس" },
   ],
   hero: {
-    title: "نمایشگاه‌های صنعت و معدن",
+    title: "برگزارکنندهٔ نمایشگاه، سازندهٔ غرفه",
     subtitle:
-      "رویدادهای تخصصی برای معرفی توانمندی‌ها، گسترش ارتباطات و همکاری تجاری.",
+      "نمایشگاه‌های معدن، فولاد و مس استان کرمان را برگزار می‌کنیم و غرفهٔ شرکت‌ها را طراحی می‌کنیم و می‌سازیم.",
     primary: "ثبت درخواست",
     secondary: "مشاهده نمایشگاه‌ها",
+    // What each step of the build is for, not what the camera shows.
     stages: [
       {
         label: "زمین",
-        title: "همه‌چیز از نقشه شروع می‌شود",
-        body: "زمین ۱۲ در ۹ متری علامت‌گذاری می‌شود و جای هر بخش، پیش از رسیدن اولین قطعه، قطعی است.",
+        title: "هر غرفه با یک پرسش آغاز می‌شود",
+        body: "چه کسی باید این‌جا بایستد و با چه فکری برود؟ نقشه، پیش از هر متر سازه، پاسخ همین پرسش است.",
       },
       {
         label: "آویز",
-        title: "اول، سازهٔ سقفی",
-        body: "تراس آلومینیومی روی زمین بسته می‌شود و با بالابر زنجیری به ارتفاع نهایی می‌رسد.",
+        title: "اول، آن‌چه دیده نمی‌شود",
+        body: "نور، تابلو و پرده همه به سازه‌ای تکیه دارند که پیش از آن‌ها بالا می‌رود. اعتماد هم همین‌طور ساخته می‌شود.",
       },
       {
         label: "کف",
-        title: "کف تراز، زیرساخت پنهان",
-        body: "پایه‌های قابل‌تنظیم کف را تراز می‌کنند و کابل برق و داده از زیر پنل‌ها می‌گذرد.",
+        title: "زیر پای مهمان، همه‌چیز آماده است",
+        body: "برق و شبکه از زیر کف می‌گذرد تا روز نمایشگاه، چیزی میان شما و گفت‌وگو نباشد.",
       },
       {
         label: "سازه",
-        title: "اسکلت دوطبقه",
-        body: "ستون و تیر فولادی نصب می‌شود و عرشهٔ طبقهٔ بالا، یک‌تکه، سر جای خود می‌نشیند.",
+        title: "پایین برای دیدن، بالا برای تصمیم",
+        body: "طبقهٔ دوم، راهرو را از میز مذاکره جدا می‌کند. هر گفت‌وگو جای خودش را پیدا می‌کند.",
       },
       {
         label: "دیوار",
-        title: "دیوار، چوب و شیشه",
-        body: "قاب‌های مدولار پوشش می‌گیرند: پنل مات، تیغهٔ چوبی و شیشهٔ اتاق جلسه.",
+        title: "مرز میان شلوغی و تمرکز",
+        body: "چوب، شیشه و پنل مات مسیر نگاه را می‌سازند؛ باز به روی رهگذر، آرام برای جلسه.",
       },
       {
         label: "نور",
-        title: "برق و نور",
-        body: "برق وصل می‌شود و نور لایه‌لایه می‌آید: نور خطی، لایت‌باکس و پروژکتورهای سقفی.",
+        title: "نور می‌گوید چه چیزی مهم است",
+        body: "چشم، پیش از خواندن هر نوشته، به سوی نور می‌رود. ما نور را جایی می‌گذاریم که محصول شماست.",
       },
       {
         label: "هویت",
-        title: "برند، از دور خوانا",
-        body: "ویدئووال روشن می‌شود، نشان روی برج می‌نشیند و تابلوی معلق نام شما را به همهٔ راهروها می‌رساند.",
+        title: "نام شما، پیش از سلام",
+        body: "کسی که از آن سوی سالن نگاه می‌کند، باید در یک لحظه بداند که هستید و چرا باید نزدیک شود.",
       },
       {
         label: "میزبانی",
-        title: "آمادهٔ میزبانی",
-        body: "پذیرش، نمونهٔ محصول و مبلمان سر جای خود است؛ طبقهٔ بالا برای مذاکره.",
+        title: "غرفه آماده است؛ حالا نوبت آدم‌هاست",
+        body: "همهٔ این ساختن برای چند دقیقه گفت‌وگوست؛ گفت‌وگویی که می‌تواند آغاز یک همکاری چندساله باشد.",
       },
     ],
     finale: {
-      kicker: "غرفهٔ شما",
-      title: "در نمایشگاه بعدی، جای شما این‌جاست",
-      body: "از ثبت درخواست تا تحویل غرفه در روز افتتاح، اَرَتَ کنار شماست.",
+      kicker: "یک تیم، از سالن تا غرفه",
+      title: "نمایشگاه با ما، غرفه هم با ما",
+      body: "سالن را آماده می‌کنیم، غرفهٔ شما را می‌سازیم و تا پایان نمایشگاه کنارتان هستیم.",
     },
-    scrollHint: "برای ساخت غرفه اسکرول کنید",
+    scrollHint: "آرام پایین بروید؛ غرفه ساخته می‌شود",
     metrics: [
       { value: "۱۰۰+", label: "غرفه در SIMEX 2020" },
       { value: "۸۰", label: "شرکت در SICE 2023" },
@@ -336,11 +334,15 @@ const fa: SiteContent = {
   },
   services: {
     kicker: "خدمات نمایشگاهی",
-    title: "از برنامه‌ریزی تا روز افتتاح",
+    title: "برگزاری نمایشگاه و ساخت غرفه، با یک تیم",
     items: [
       {
-        title: "طراحی و سازماندهی رویداد",
+        title: "برگزاری نمایشگاه",
         body: "طراحی سالن و نقشه غرفه‌ها، زمان‌بندی دوره، هماهنگی با حامیان و برنامه بازدید؛ از اولین جلسه تا روز افتتاح.",
+      },
+      {
+        title: "طراحی و ساخت غرفه",
+        body: "از طرح اولیه تا سازه، کف، نور و هویت بصری؛ غرفه‌ای که اندازه، بودجه و هدف حضور شما را می‌شناسد و پیش از افتتاح تحویل می‌شود.",
       },
       {
         title: "ثبت نام و فرم‌های رسمی",
@@ -378,18 +380,17 @@ const fa: SiteContent = {
       {
         label: "فرم ثبت‌نام جیمکس ۱۴۰۵ (جیرفت)",
         href: localFiles.jimex,
-        sourceHref: "",
         type: "PDF",
         fileName: "jimex-1405-registration-form.pdf",
         size: "1.3 MB",
         category: "form",
         description:
-          "فرم رسمی ثبت‌نام دومین نمایشگاه معدن جنوب استان کرمان، ۱۷ تا ۱۹ بهمن ۱۴۰۵، همراه با نرخ‌ها و شرایط.",
+          "فرم رسمی ثبت‌نام دومین نمایشگاه معدن جنوب استان کرمان، ۱۷ تا ۱۹ بهمن ۱۴۰۵، همراه با نرخ‌ها و شرایط. می‌توانید آن را در سایت پر کنید.",
+        fillHref: "/fa/registration-form",
       },
       {
         label: "فرم شرکت در نمایشگاه KIMEX 2025",
         href: localFiles.kimex,
-        sourceHref: officialLinks.kimex,
         type: "PDF",
         fileName: "kimex-2025-participation-form.pdf",
         size: "1.0 MB",
@@ -400,7 +401,6 @@ const fa: SiteContent = {
       {
         label: "فهرست مشارکت‌کنندگان KIMEX 2025",
         href: localFiles.participants,
-        sourceHref: officialLinks.participants,
         type: "PDF",
         fileName: "kimex-2025-participants-list.pdf",
         size: "1.8 MB",
@@ -411,7 +411,6 @@ const fa: SiteContent = {
       {
         label: "لیست تجهیزات نمایشگاه",
         href: localFiles.equipment,
-        sourceHref: officialLinks.equipment,
         type: "JPG",
         fileName: "aratta-expo-equipment-list.jpg",
         size: "407 KB",
@@ -445,7 +444,7 @@ const fa: SiteContent = {
         date: "۲۲ اردیبهشت ۱۴۰۴",
         title: "نهمین نمایشگاه بین‌المللی معدن، صنایع معدنی و ماشین‌آلات وابسته",
         body: "اطلاعیه و مدارک منتشرشده برای رویداد کرمان، همراه با یادداشت تعلیق موقت نمایشگاه‌های تجاری در زمان انتشار.",
-        href: faExhibitions[0].href,
+        href: kimex9Page,
       },
       {
         date: "۲۵ آذر ۱۴۰۳",
@@ -595,9 +594,9 @@ const fa: SiteContent = {
   },
   about: {
     kicker: "درباره اَرَتَ",
-    title: "برگزارکنندهٔ رویدادهای تخصصی صنعت و معدن",
+    title: "نمایشگاه برگزار می‌کنیم و غرفه می‌سازیم",
     body:
-      "شرکت توسعه تجارت اَرَتَ رویدادهای تخصصی معدن، صنایع معدنی، فولاد، مس و زنجیرهٔ تأمین را برگزار می‌کند؛ جایی برای معرفی توانمندی‌ها و پیوند تأمین‌کنندگان با صنایع.",
+      "شرکت توسعه تجارت اَرَتَ دو کار را با یک تیم انجام می‌دهد: برگزاری نمایشگاه‌های تخصصی معدن، فولاد، مس و زنجیرهٔ تأمین، و طراحی و ساخت غرفهٔ شرکت‌هایی که در آن‌ها حاضر می‌شوند.",
     proof: ["معدن و صنایع معدنی", "فولاد و مس", "ماشین‌آلات و تجهیزات", "رسانه و مشارکت"],
   },
   contact: {
@@ -641,59 +640,60 @@ const en: SiteContent = {
     { id: "contact", label: "Contact" },
   ],
   hero: {
-    title: "Industry & mining exhibitions",
+    title: "We run exhibitions. We build stands.",
     subtitle:
-      "Specialized events that connect capability, decision-makers and trade.",
+      "We hold the mining, steel and copper exhibitions of Kerman Province, and we design and build the stands companies meet their market on.",
     primary: "Register Interest",
     secondary: "View Exhibitions",
+    // What each step of the build is for, not what the camera shows.
     stages: [
       {
         label: "Plot",
-        title: "It starts with a plan",
-        body: "The 12 by 9 meter plot is marked out and every zone is fixed before the first crate arrives.",
+        title: "Every stand starts with a question",
+        body: "Who should stop here, and what should they leave thinking? The plan answers that before a single metre is built.",
       },
       {
         label: "Rigging",
-        title: "Overhead goes first",
-        body: "The aluminium truss is built on the ground and hoisted to height while the floor is clear.",
+        title: "First, the part nobody sees",
+        body: "Light, signs and screens all hang from a frame that goes up before them. Trust is built the same way.",
       },
       {
         label: "Floor",
-        title: "A level floor, services hidden",
-        body: "Adjustable feet level the platform, and power and data run beneath the panels.",
+        title: "Everything is ready underfoot",
+        body: "Power and data run beneath the floor, so on show day nothing comes between you and the conversation.",
       },
       {
         label: "Structure",
-        title: "A two-storey frame",
-        body: "Steel columns and beams go up, and the upper deck is lifted into place in one piece.",
+        title: "Look below, decide above",
+        body: "The upper floor separates the aisle from the negotiating table. Every conversation finds its own place.",
       },
       {
         label: "Walls",
-        title: "Walls, timber and glass",
-        body: "Modular frames take their finish: matt panels, timber slats and a glass meeting room.",
+        title: "Between the crowd and the quiet",
+        body: "Timber, glass and matt panels guide the eye: open to the passer-by, calm for the meeting.",
       },
       {
         label: "Light",
-        title: "Power and light",
-        body: "Power goes live and light arrives in layers: linear light, lightboxes and overhead spots.",
+        title: "Light says what matters",
+        body: "The eye goes to light before it reads a word. We put it where your product is.",
       },
       {
         label: "Brand",
-        title: "A brand seen across the hall",
-        body: "The video wall goes live, the mark is set on the tower, and the hanging sign carries your name down every aisle.",
+        title: "Your name, before hello",
+        body: "Someone looking from across the hall should know in a moment who you are and why to come closer.",
       },
       {
         label: "Hosting",
-        title: "Ready to host",
-        body: "Reception, product displays and seating are in place, with the upper floor for negotiation.",
+        title: "The stand is ready. Now it is about people",
+        body: "All of this is built for a few minutes of conversation, the kind that can start years of working together.",
       },
     ],
     finale: {
-      kicker: "Your booth",
-      title: "At the next exhibition, this space is yours",
-      body: "From your booth request to handover on opening day, Aratta is with you.",
+      kicker: "One team, from hall to stand",
+      title: "Your exhibition and your stand, with us",
+      body: "We prepare the hall, build your stand and stay beside you until the exhibition closes.",
     },
-    scrollHint: "Scroll to build the booth",
+    scrollHint: "Scroll slowly and watch it take shape",
     metrics: [
       { value: "100+", label: "booths at SIMEX 2020" },
       { value: "80", label: "companies at SICE 2023" },
@@ -710,11 +710,15 @@ const en: SiteContent = {
   },
   services: {
     kicker: "Exhibition Services",
-    title: "From planning to opening day",
+    title: "Exhibitions and stands, from one team",
     items: [
       {
-        title: "Event organization",
+        title: "Running exhibitions",
         body: "Hall design and booth plans, the edition timetable, sponsor coordination and the visitor programme, from the first meeting to opening day.",
+      },
+      {
+        title: "Stand design and building",
+        body: "From the first sketch to structure, floor, light and branding: a stand that fits your size, your budget and your reason for coming, handed over before the doors open.",
       },
       {
         title: "Registration and official forms",
@@ -752,18 +756,17 @@ const en: SiteContent = {
       {
         label: "JIMEX 1405 registration form (Jiroft)",
         href: localFiles.jimex,
-        sourceHref: "",
         type: "PDF",
         fileName: "jimex-1405-registration-form.pdf",
         size: "1.3 MB",
         category: "form",
         description:
-          "Official registration form of the 2nd southern Kerman mining exhibition, 6–8 February 2027, with rates and terms (in Persian).",
+          "Official registration form of the 2nd southern Kerman mining exhibition, 6–8 February 2027, with rates and terms (in Persian). You can fill it in on this site.",
+        fillHref: "/en/registration-form",
       },
       {
         label: "KIMEX 2025 participation form",
         href: localFiles.kimex,
-        sourceHref: officialLinks.kimex,
         type: "PDF",
         fileName: "kimex-2025-participation-form.pdf",
         size: "1.0 MB",
@@ -774,7 +777,6 @@ const en: SiteContent = {
       {
         label: "KIMEX 2025 participant list",
         href: localFiles.participants,
-        sourceHref: officialLinks.participants,
         type: "PDF",
         fileName: "kimex-2025-participants-list.pdf",
         size: "1.8 MB",
@@ -785,7 +787,6 @@ const en: SiteContent = {
       {
         label: "Exhibition equipment list",
         href: localFiles.equipment,
-        sourceHref: officialLinks.equipment,
         type: "JPG",
         fileName: "aratta-expo-equipment-list.jpg",
         size: "407 KB",
@@ -969,9 +970,9 @@ const en: SiteContent = {
   },
   about: {
     kicker: "About Aratta",
-    title: "Organizer of specialized industry and mining events",
+    title: "We run exhibitions and we build stands",
     body:
-      "Aratta Trade Development Company organizes specialized events for mining, mineral industries, steel, copper and supply chains, connecting suppliers with industry and capability with opportunity.",
+      "Aratta Trade Development Company does two jobs with one team: it runs specialist exhibitions for mining, steel, copper and their supply chains, and it designs and builds the stands of the companies that take part.",
     proof: ["Mining industries", "Steel and copper", "Machinery and equipment", "Media and participation"],
   },
   contact: {
@@ -1000,7 +1001,6 @@ function connectArchive(content: SiteContent): SiteContent {
   return {...content,
     exhibitions: {...content.exhibitions, items: content.exhibitions.items.map(item=>({...item,href:local(item.href)}))},
     news: {...content.news, items: content.news.items.map(item=>({...item,href:item.href?local(item.href):undefined})),relatedItems:content.news.relatedItems.map(item=>({...item,href:item.href?local(item.href):undefined}))},
-    registration: {...content.registration, downloads:content.registration.downloads.map(item=>({...item,sourceHref:local(item.sourceHref)}))},
   };
 }
 

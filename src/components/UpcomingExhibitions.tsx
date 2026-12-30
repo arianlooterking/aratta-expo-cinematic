@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowUpRight, BellRing, CalendarCheck2, CalendarClock, CalendarPlus, Clock3, Download, MapPin, Megaphone, Newspaper, Send, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, BellRing, CalendarCheck2, CalendarClock, CalendarPlus, Clock3, Download, MapPin, Megaphone, Newspaper, PenLine, Send, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { QuickRequest } from "@/components/requests/QuickRequest";
@@ -198,6 +198,14 @@ function FeaturedCard({ item, lang }: { item: UpcomingCard; lang: "fa" | "en" })
               {fa ? "خبر کامل نمایشگاه" : "Read the announcement"}
             </Link>
           ) : null}
+          {item.documents?.map((doc) =>
+            doc.fillHref ? (
+              <Link key={doc.fillHref} href={doc.fillHref} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--gold)] hover:text-ink">
+                <PenLine size={16} />
+                {fa ? "پر کردن فرم ثبت‌نام در سایت" : "Fill in the registration form online"}
+              </Link>
+            ) : null,
+          )}
           {item.documents?.map((doc) => (
             <a key={doc.href} href={doc.href} download={doc.fileName} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--gold)] hover:text-ink">
               <Download size={16} />
@@ -259,7 +267,7 @@ function UpcomingCardView({ item, lang }: { item: UpcomingCard; lang: "fa" | "en
         ) : null}
         {item.lastEdition ? (
           <p className="mt-4 rounded-xl border border-ink/10 bg-ink/[0.03] px-3 py-2 text-xs leading-6 text-ink-55">
-            {fa ? "آخرین دوره منتشرشده: " : "Last published edition: "}
+            {fa ? "آخرین دوره: " : "Last edition: "}
             <span className="text-ink-75">{item.lastEdition}</span>
           </p>
         ) : null}

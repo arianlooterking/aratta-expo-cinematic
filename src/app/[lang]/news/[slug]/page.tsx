@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarClock, ChevronLeft, ChevronRight, Download, MapPin, Send } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, Download, MapPin, PenLine, Send } from "lucide-react";
 import { original, PostRow } from "@/components/NewsPosts";
 import { SiteChrome } from "@/components/SiteChrome";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -159,6 +159,14 @@ function ShowFacts({ show, lang }: { show: PublicExhibition; lang: "fa" | "en" }
           ) : null}
           <Fact icon={<MapPin size={18} />} label={fa ? "مکان" : "Place"} value={[show.venue, show.city].filter(Boolean).join(fa ? "، " : ", ")} />
         </dl>
+        {show.documents?.map((doc) =>
+          doc.fillHref ? (
+            <Link key={doc.fillHref} href={doc.fillHref} className="liquid-button liquid-button--gold inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl px-5 font-black">
+              <PenLine size={18} />
+              {fa ? "پر کردن فرم ثبت‌نام در سایت" : "Fill in the registration form online"}
+            </Link>
+          ) : null,
+        )}
         {show.documents?.map((doc) => (
           <a
             key={doc.href}

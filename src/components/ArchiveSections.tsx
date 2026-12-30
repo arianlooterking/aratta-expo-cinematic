@@ -5,9 +5,10 @@ import {
   ArrowUpRight,
   FileDown,
   Newspaper,
-  CalendarClock,
+  CalendarCheck2,
 } from "lucide-react";
 import type { Lang } from "@/lib/lang";
+import { heldEditions } from "@/data/past-editions";
 import {
   archiveDate,
   archiveDocuments,
@@ -18,36 +19,27 @@ import {
   archiveExcerpt,
 } from "@/lib/legacy-archive";
 
+/** The latest exhibition that was held, for the news and archive pages. */
 export function ExhibitionNotice({ lang }: { lang: Lang }) {
   const fa = lang === "fa";
+  const [latest] = heldEditions(lang);
   return (
     <aside
       className="rounded-3xl border border-gilt-200/30 bg-gilt-200/[0.07] p-5 sm:p-7"
-      aria-label={fa ? "آخرین اطلاعیه نمایشگاه" : "Latest exhibition notice"}
+      aria-label={fa ? "تازه‌ترین نمایشگاه برگزارشده" : "Most recently held exhibition"}
     >
       <div className="flex items-start gap-4">
-        <CalendarClock className="mt-1 shrink-0 text-[var(--gold)]" size={25} />
+        <CalendarCheck2 className="mt-1 shrink-0 text-[var(--gold)]" size={25} />
         <div className="min-w-0">
           <p className="text-sm font-bold text-[var(--gold)]">
-            {fa
-              ? "اطلاعیه رسمی · ۲۶ مرداد ۱۴۰۵"
-              : "Official notice · 17 August 2026"}
+            {latest.dateText} · {latest.city}
           </p>
-          <h2 className="mt-2 text-xl font-bold text-ink sm:text-2xl">
-            {fa
-              ? "برگزاری نمایشگاه معدن کرمان به تعویق افتاده است"
-              : "Kerman mining exhibition postponed"}
+          <h2 className="mt-2 text-xl font-bold leading-9 text-ink sm:text-2xl sm:leading-10">
+            {fa ? `${latest.short} در ${latest.city} برگزار شد` : `${latest.short} was held in ${latest.city}`}
           </h2>
-          <p className="mt-3 max-w-4xl leading-8 text-ink-75">
-            {fa
-              ? "رویداد برنامه‌ریزی‌شده برای ۲۶ تا ۲۹ مرداد ۱۴۰۵ تا اطلاع بعدی به تعویق افتاده است. زمان و محل جدید پس از تأیید مراجع مربوط از طریق کانال‌های رسمی اعلام خواهد شد."
-              : "The event planned for 17–20 August 2026 has been postponed until further notice. A new date and venue will be announced through official channels after the required approvals."}
-          </p>
-          <Link
-            href={`/${lang}/archive/5807`}
-            className="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-[var(--gold)]"
-          >
-            {fa ? "متن کامل اطلاعیه" : "Read the full notice"}
+          <p className="mt-2 max-w-4xl leading-8 text-ink-75">{latest.name}</p>
+          <Link href={latest.report} className="mt-3 inline-flex min-h-11 items-center gap-2 font-bold text-[var(--gold)]">
+            {fa ? "گزارش این دوره" : "Read about this edition"}
             {fa ? <ArrowUpLeft size={18} /> : <ArrowUpRight size={18} />}
           </Link>
         </div>

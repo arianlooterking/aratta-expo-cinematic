@@ -28,6 +28,7 @@ import { ArchiveOverview } from "@/components/ArchiveSections";
 import { ExhibitorJourney, FaqList, QuickActions } from "@/components/SiteGuides";
 import { SiteFooter } from "@/components/SiteFooter";
 import { UpcomingExhibitions } from "@/components/UpcomingExhibitions";
+import { HeldEditions } from "@/components/HeldEditions";
 import type { CalendarCard } from "@/lib/public-calendar";
 import { LatestPosts } from "@/components/NewsPosts";
 import type { SitePost } from "@/lib/site-news";
@@ -48,6 +49,11 @@ export function HomeSections({ content, upcoming, posts }: HomeProps & { posts: 
         <QuickActions lang={content.lang} />
       </section>
       <UpcomingSection content={content} upcoming={upcoming} />
+      <section id="held" className="section-pad relative isolate">
+        <div className="section-shell">
+          <HeldEditions lang={content.lang} limit={5} />
+        </div>
+      </section>
       <AboutExperience content={content} />
       <PartnersSection lang={content.lang} />
       <AnimatedTabs content={content} />

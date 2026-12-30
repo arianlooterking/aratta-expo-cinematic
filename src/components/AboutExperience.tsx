@@ -21,7 +21,7 @@ const aboutDetails = {
     archive: "آرشیو گزارش‌ها",
     sectorsLabel: "حوزه‌های تخصصی",
     cards: [
-      "نمایشگاه بین‌المللی معدن کرمان (KIMEX) تا امروز ۹ دوره برگزار شده و معدن، صنایع معدنی، ماشین‌آلات و خدمات وابسته را گرد هم می‌آورد.",
+      "نمایشگاه بین‌المللی معدن کرمان (کیمکس) ده دوره برگزار شده، آخرین بار در مهر ۱۴۰۵ در رفسنجان، و معدن، صنایع معدنی، ماشین‌آلات و خدمات وابسته را گرد هم می‌آورد.",
       "نمایشگاه زنجیره تأمین فولاد، مس و انرژی در کرمان و نمایشگاه نهضت تولید در سیرجان، تأمین‌کنندگان را به صنایع بزرگ منطقه وصل می‌کنند.",
       "ماشین‌آلات راه‌سازی و معدنی، تجهیزات و خدمات فنی؛ و برای غرفه‌داران، اجاره مبلمان، نمایشگر و برق غرفه.",
       "شرکت‌هایی مانند گل‌گهر، صنایع مس ایران و گهر زمین در دوره‌های گذشته حضور داشته‌اند. فهرست رسمی مشارکت‌کنندگان را ببینید.",
@@ -34,7 +34,7 @@ const aboutDetails = {
     archive: "Report archive",
     sectorsLabel: "Specialist sectors",
     cards: [
-      "Kerman's international mining exhibition (KIMEX) has run nine editions, bringing together mining, mineral industries, machinery and related services.",
+      "Kerman's international mining exhibition (KIMEX) has run ten editions, the latest in Rafsanjan in October 2026, bringing together mining, mineral industries, machinery and related services.",
       "The steel, copper and energy supply-chain exhibition in Kerman and the production exhibition in Sirjan connect suppliers with the region's major industries.",
       "Road and mining machinery, equipment and technical services, plus furniture, screens and power rental for exhibitors.",
       "Companies such as Gol-E-Gohar, National Iranian Copper Industries and Gohar Zamin have taken part in past editions. See the official participant lists.",

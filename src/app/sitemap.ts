@@ -14,6 +14,7 @@ const publicPages = [
   "exhibitions",
   "plans",
   "registration",
+  "registration-form",
   "forms",
   "equipment",
   "participants",

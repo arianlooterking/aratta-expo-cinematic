@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, CalendarClock, CalendarPlus, Download, Expand, FileText, MapPin, Newspaper, Phone, Play, Ruler, Send, X } from "lucide-react";
+import { ArrowDown, CalendarClock, CalendarPlus, Download, Expand, FileText, MapPin, Newspaper, PenLine, Phone, Play, Ruler, Send, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -142,7 +142,7 @@ export function ExhibitionOpening({ item, lang, onContinue }: Props) {
             </dl>
 
             {form ? (
-              <a href={form.href} download={form.fileName} className="xo__form">
+              <div className="xo__form">
                 {form.preview ? (
                   <span className="xo__sheet" aria-hidden="true">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -168,11 +168,17 @@ export function ExhibitionOpening({ item, lang, onContinue }: Props) {
                       ))}
                   </span>
                 </span>
-                <span className="xo__form-get">
+                {form.fillHref ? (
+                  <Link href={form.fillHref} className="xo__form-fill">
+                    <PenLine size={17} aria-hidden="true" />
+                    <span>{fa ? "پر کردن در سایت" : "Fill in online"}</span>
+                  </Link>
+                ) : null}
+                <a href={form.href} download={form.fileName} className="xo__form-get" aria-label={fa ? "دانلود فرم" : "Download the form"}>
                   <Download size={17} aria-hidden="true" />
                   <span>{fa ? "دانلود" : "Download"}</span>
-                </span>
-              </a>
+                </a>
+              </div>
             ) : null}
           </div>
 
@@ -238,7 +244,7 @@ export function ExhibitionOpening({ item, lang, onContinue }: Props) {
         <span className="xo__play" aria-hidden="true">
           <Play size={13} fill="currentColor" />
         </span>
-        <span>{fa ? "ساخته شدن یک غرفه را ببینید" : "Watch a stand being built"}</span>
+        <span>{fa ? "از زمین خالی تا روز افتتاح" : "From bare floor to opening day"}</span>
         <ArrowDown size={16} aria-hidden="true" />
       </button>
 

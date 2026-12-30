@@ -1,22 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import {
-  ArrowUpRight,
-  Building2,
-  CalendarClock,
-  ClipboardList,
-  Download,
-  ExternalLink,
-  FileDown,
-  Hammer,
-  Info,
-  LayoutGrid,
-  Mail,
-  MapPin,
-  Ruler,
-  Sofa,
-  Wrench,
-} from "lucide-react";
+import { ArrowUpRight, Building2, CalendarClock, ClipboardList, Download, ExternalLink, FileDown, Hammer, Info, LayoutGrid, Mail, MapPin, PenLine, Ruler, Sofa, Wrench } from "lucide-react";
 import type { getContent } from "@/data/aratta-content";
 import { KIMEX_2025_FORM_PDF, KIMEX_2025_LIST_PDF, kimex2025Halls } from "@/data/plans";
 import { hallPlanRequestDraft } from "@/lib/public-requests";
@@ -172,6 +156,14 @@ export function PlansPage({ content, calendar }: { content: Content; calendar: C
                 ) : null}
 
                 <div className="mt-5 grid gap-2">
+                  {docs.map((doc) =>
+                    doc.fillHref ? (
+                      <Link key={doc.fillHref} href={doc.fillHref} className="liquid-button liquid-button--gold inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-black">
+                        <PenLine size={17} />
+                        {fa ? "پر کردن فرم در سایت" : "Fill in the form online"}
+                      </Link>
+                    ) : null,
+                  )}
                   {docs.length ? (
                     docs.map((doc) => (
                       <a

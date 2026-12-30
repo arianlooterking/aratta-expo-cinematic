@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Download,
+  DraftingCompass,
   ExternalLink,
   Factory,
   FileDown,
@@ -23,6 +24,7 @@ import {
   Mail,
   MapPin,
   Newspaper,
+  PenLine,
   Phone,
   Search,
   ShieldCheck,
@@ -36,6 +38,8 @@ import { InquiryForm } from "@/components/InquiryForm";
 import { BoothRequestBuilder, EquipmentRequestBuilder, type RequestEvent } from "@/components/RequestBuilders";
 import { ExhibitorJourney, FaqList } from "@/components/SiteGuides";
 import { UpcomingExhibitions } from "@/components/UpcomingExhibitions";
+import { HeldEditions } from "@/components/HeldEditions";
+import { heldEditions } from "@/data/past-editions";
 import { toCards, type CalendarCard } from "@/lib/public-calendar";
 import { getUpcomingExhibitions } from "@/lib/public-calendar-source";
 import type { SitePost } from "@/lib/site-news";
@@ -49,9 +53,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { PartnersSection } from "@/components/PartnersSection";
 import { telHref } from "@/data/site-nav";
 import { ArchiveOverview, ArchiveDownloads, ArchiveGalleryLinks, ExhibitionNotice } from "@/components/ArchiveSections";
-import { localizeSourceLink } from "@/lib/legacy-archive";
 import { getContent } from "@/data/aratta-content";
-import { KIMEX_2025_FORM_PDF } from "@/data/plans";
 import { getBrandAssets } from "@/lib/brand-assets";
 import { getBoothFrameForPage } from "@/lib/booth-scenes";
 import { isLang, languages, type Lang } from "@/lib/lang";
@@ -161,7 +163,7 @@ export default async function RoutedPage({ params }: PageProps) {
             body={pageIntro(content, page)}
             page={page}
           />
-          {['registration','news'].includes(page)&&<div className="mt-8"><ExhibitionNotice lang={lang}/></div>}
+          {page==='news'&&<div className="mt-8"><ExhibitionNotice lang={lang}/></div>}
           <div className="mt-10">{renderPage(content, page, calendar, posts)}</div>
           {page==='gallery'&&<div className="mt-12"><ArchiveGalleryLinks lang={lang}/></div>}
           {['forms','participants'].includes(page)&&<ArchiveDownloads lang={lang}/>}
@@ -216,11 +218,11 @@ function pageIntro(content: ReturnType<typeof getContent>, page: PageSlug) {
   const fa = content.lang === "fa";
   const copy: Record<PageSlug, string> = {
     about: fa
-      ? "از سیمکس ۲۰۱۹ در سیرجان تا نهمین نمایشگاه معدن کرمان؛ کارنامه، خدمات و حوزه‌های کاری اَرَتَ در یک نگاه."
-      : "From SIMEX 2019 in Sirjan to the ninth Kerman mining exhibition: Aratta's track record, services and sectors at a glance.",
+      ? "نمایشگاه برگزار می‌کنیم و غرفه می‌سازیم؛ کارنامهٔ اَرَتَ از سیمکس ۲۰۱۹ تا دهمین نمایشگاه معدن کرمان."
+      : "We run exhibitions and build stands: Aratta's record from SIMEX 2019 to the 10th Kerman mining exhibition.",
     exhibitions: fa
-      ? "تقویم رویدادهای پیش روی اَرَتَ و همه دوره‌های برگزارشده، با اطلاعیه‌ها، فایل‌ها و تاریخ‌ها به محض اعلام رسمی."
-      : "Aratta's upcoming events and every edition held, with notices, files and dates as soon as they are officially announced.",
+      ? "تقویم رویدادهای پیش روی اَرَتَ و همه دوره‌های برگزارشده، هر کدام با پوستر رسمی خودش."
+      : "Aratta's upcoming events and every edition held, each with its own official poster.",
     plans: fa
       ? "سالن‌ها و کدهای غرفه دوره گذشته، راهنمای انواع غرفه با مقیاس واقعی، مدارک رسمی هر نمایشگاه و درخواست پلان سالن از دفتر اَرَتَ."
       : "Last edition's halls and stand codes, a to-scale guide to stand types, each exhibition's official documents, and hall plan requests to the Aratta office.",
@@ -329,108 +331,8 @@ function renderPage(content: ReturnType<typeof getContent>, page: PageSlug, cale
   }
 }
 
-/** The archived KIMEX event links its own form, not the newest one. */
-const kimexForm = (content: Content) => content.registration.downloads.find((d) => d.href === KIMEX_2025_FORM_PDF);
-
 function getPageData(content: Content) {
   const fa = content.lang === "fa";
-  const officialSource = "https://arattaexpo.ir";
-  const eventSourceLinks = {
-    kimex:
-      "https://arattaexpo.ir/%d9%86%d9%87%d9%85%db%8c%d9%86-%d9%86%d9%85%d8%a7%db%8c%d8%b4%da%af%d8%a7%d9%87-%d8%a8%db%8c%d9%86-%d8%a7%d9%84%d9%85%d9%84%d9%84%db%8c-%d9%85%d8%b9%d8%af%d9%86%d8%8c-%d8%b5%d9%86%d8%a7%db%8c%d8%b9/",
-    sirjan:
-      "https://arattaexpo.ir/%d8%af%d9%88%d9%85%db%8c%d9%86-%d9%86%d9%85%d8%a7%db%8c%d8%b4%da%af%d8%a7%d9%87-%d9%86%d9%87%d8%b6%d8%aa-%d8%aa%d9%88%d9%84%db%8c%d8%af-%d8%af%d8%b1-%d9%85%d8%b9%d8%af%d9%86%d8%8c-%d8%b5%d9%86%d8%a7/",
-  };
-
-  const deepEvents = content.exhibitions.items.map((event, index) => {
-    const details = fa
-      ? [
-          [
-            "صفحه رسمی، KIMEX 2025 را برای ۱۲ تا ۱۵ مرداد ۱۴۰۴ در کرمان معرفی می‌کند.",
-            "در همان صفحه، اطلاعیه تعلیق موقت نمایشگاه‌ها از طرف سازمان توسعه تجارت ایران درج شده است.",
-            "فرم رسمی PDF همچنان در دسترس است و رویداد با توجه به تاریخ و اطلاعیه منتشرشده در بخش آرشیو نمایش داده می‌شود.",
-          ],
-          [
-            "رویداد زنجیره تامین فولاد و مس در سایت اَرَتَ به عنوان مسیر ثبت نام و اطلاع رسانی منتشر شده است.",
-            "این رویداد روی فولاد، مس، انرژی، فلزات آهنی و غیرآهنی و تجهیزات وابسته تمرکز دارد.",
-            "به دلیل عبور تاریخ منتشرشده، کارت رویداد با وضعیت آرشیو نمایش داده می‌شود.",
-          ],
-          [
-            "صفحه رسمی سیرجان، پارک گهر را به عنوان محل برگزاری معرفی می‌کند.",
-            "حامیان اجرایی و صنعتی شامل مجموعه‌های مرتبط با گل گهر، صنایع معدنی و فولادی منطقه ذکر شده‌اند.",
-            "شماره‌های پیگیری منتشرشده برای این رویداد شامل ۰۹۱۳۰۶۲۵۹۸۳، ۰۹۰۵۴۰۵۳۳۹۱ و ۰۲۱۹۱۳۰۵۹۱۰ است.",
-          ],
-        ]
-      : [
-          [
-            "The official page presents KIMEX 2025 for August 3-6, 2025 in Kerman.",
-            "The same page includes a temporary exhibition-suspension notice from Iran's Trade Promotion Organization.",
-            "The official PDF participation form remains available, and the event is presented in the archive with its published notice and dates.",
-          ],
-          [
-            "The steel and copper supply-chain event is published by Aratta as an information and registration path.",
-            "Its scope covers steel, copper, energy, ferrous and non-ferrous metals, and related equipment.",
-            "Because the published date has passed, the event is presented as archive content.",
-          ],
-          [
-            "The official Sirjan page names Gohar Park as the venue.",
-            "The page references regional mining and steel supporters around Gol Gohar and Sirjan industrial operators.",
-            "Published follow-up numbers include 09130625983, 09054053391, and 02191305910.",
-          ],
-        ];
-
-    const images = [
-      "/official-archive/kimex-2025-web-scaled.jpg",
-      "/official-archive/steel-supply-news-2024.jpg",
-      "/official-archive/sirjan-production-news-2024.jpg",
-    ];
-
-    const highlights = fa
-      ? [
-          ["معدن و صنایع معدنی", "ماشین‌آلات راه‌سازی", "تجهیزات وابسته", "فرم رسمی KIMEX"],
-          ["فولاد و مس", "انرژی", "فلزات آهنی و غیرآهنی", "زنجیره تامین"],
-          ["معدن و صنایع معدنی", "زنجیره فولاد و مس", "پارک گهر سیرجان", "شبکه‌سازی منطقه‌ای"],
-        ]
-      : [
-          ["Mining industries", "Road machinery", "Related equipment", "Official KIMEX form"],
-          ["Steel and copper", "Energy", "Ferrous and non-ferrous metals", "Supply chain"],
-          ["Mining industries", "Steel and copper chain", "Gohar Park Sirjan", "Regional networking"],
-        ];
-
-    return {
-      event,
-      image: images[index] ?? event.image,
-      sourceHref: localizeSourceLink(index === 2 ? eventSourceLinks.sirjan : event.href,content.lang),
-      downloadHref: index === 0 ? kimexForm(content)?.href : undefined,
-      officialStatus: fa ? "آرشیو رسمی" : "Official archive",
-      details: details[index] ?? [event.summary],
-      highlights: highlights[index] ?? [],
-      facts: [
-        { label: fa ? "تاریخ منتشرشده" : "Published date", value: event.date },
-        { label: fa ? "محل" : "Location", value: event.location },
-        { label: fa ? "وضعیت امروز" : "Current status", value: fa ? "آرشیو/گذشته" : "Archived/past" },
-      ],
-    };
-  });
-
-  const archiveEvents = fa
-    ? [
-        { title: "هشتمین نمایشگاه بین‌المللی معدن و صنایع معدنی", date: "۱۹ تا ۲۲ خرداد ۱۴۰۳", place: "کرمان", sector: "معدن و تجهیزات" },
-        { title: "چهارمین نمایشگاه زنجیره تامین فولاد، مس، انرژی و تجهیزات", date: "۲ تا ۵ دی ۱۴۰۲", place: "کرمان", sector: "فولاد و مس" },
-        { title: "نمایشگاه نهضت تولید در معدن، صنایع معدنی و زنجیره فولاد و مس", date: "۱۴ تا ۱۷ اسفند ۱۳۹۹", place: "سیرجان", sector: "زنجیره تولید" },
-        { title: "نمایشگاه تخصصی زنجیره تامین شرکت ملی صنایع مس ایران Caprrex 2020", date: "۱۴ تا ۱۶ تیر ۱۳۹۹", place: "کرمان", sector: "مس" },
-        { title: "نمایشگاه تخصصی زنجیره تامین فولاد سیرجان Simex 2020", date: "۵ تا ۷ بهمن ۱۳۹۸", place: "سیرجان", sector: "فولاد" },
-        { title: "نمایشگاه تخصصی زنجیره تامین فولاد سیرجان Simex 2019", date: "۲۵ تا ۲۸ دی ۱۳۹۷", place: "سیرجان", sector: "فولاد" },
-      ]
-    : [
-        { title: "8th International Mining and Mineral Industries Exhibition", date: "June 8-11, 2024", place: "Kerman", sector: "Mining and equipment" },
-        { title: "4th Steel, Copper, Energy and Equipment Supply Chain Exhibition", date: "December 23-26, 2023", place: "Kerman", sector: "Steel and copper" },
-        { title: "Production Movement in Mining, Mineral Industries, Steel and Copper Chain", date: "March 4-7, 2021", place: "Sirjan", sector: "Production chain" },
-        { title: "Caprrex 2020, National Iranian Copper Industries supply chain event", date: "July 4-6, 2020", place: "Kerman", sector: "Copper" },
-        { title: "Simex 2020, Sirjan steel supply chain exhibition", date: "January 25-27, 2020", place: "Sirjan", sector: "Steel" },
-        { title: "Simex 2019, Sirjan steel supply chain exhibition", date: "January 15-18, 2019", place: "Sirjan", sector: "Steel" },
-      ];
-
   const registrationSteps = fa
     ? [
         "انتخاب رویداد و بررسی وضعیت آرشیو یا اطلاعیه رسمی",
@@ -512,9 +414,6 @@ function getPageData(content: Content) {
   }));
 
   return {
-    officialSource,
-    deepEvents,
-    archiveEvents,
     registrationSteps,
     equipmentFlow,
     galleryGroups,
@@ -524,30 +423,8 @@ function getPageData(content: Content) {
 }
 
 function AboutPage({ content }: { content: Content }) {
-  const data = getPageData(content);
   const fa = content.lang === "fa";
-  const timeline = [
-    {
-      title: fa
-        ? "دهمین نمایشگاه بین‌المللی معدن، صنایع معدنی، ماشین‌آلات راه‌سازی و تجهیزات وابسته"
-        : "10th International Mining, Mineral Industries, Road Machinery and Related Equipment Exhibition",
-      date: fa ? "برنامه‌ریزی‌شده برای ۲۶ تا ۲۹ مرداد ۱۴۰۵" : "Planned for August 17-20, 2026",
-      place: fa ? "کرمان" : "Kerman",
-      postponed: true,
-    },
-    ...content.exhibitions.items.map((event) => ({
-      title: event.title,
-      date: event.date,
-      place: event.location,
-      postponed: false,
-    })),
-    ...data.archiveEvents.map((event) => ({
-      title: event.title,
-      date: event.date,
-      place: event.place,
-      postponed: false,
-    })),
-  ];
+  const timeline = heldEditions(content.lang);
 
   return (
     <div className="space-y-8">
@@ -560,7 +437,7 @@ function AboutPage({ content }: { content: Content }) {
             </span>
           </div>
           <h2 className="card-display-title mt-5 font-black text-ink">
-            {fa ? "برگزارکننده نمایشگاه‌های تخصصی معدن، فولاد و مس" : "Organiser of specialist mining, steel and copper exhibitions"}
+            {fa ? "نمایشگاه‌های تخصصی معدن، فولاد و مس؛ و غرفه‌هایی که در آن‌ها دیده می‌شوند" : "Specialist mining, steel and copper exhibitions, and the stands that get noticed in them"}
           </h2>
           <p className="site-copy mt-5 text-lg text-ink-68">{content.about.body}</p>
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
@@ -603,9 +480,9 @@ function AboutPage({ content }: { content: Content }) {
         ))}
       </section>
 
-      <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-6 lg:[&>*:nth-child(-n+2)]:col-span-3 lg:[&>*:nth-child(n+3)]:col-span-2">
         {content.services.items.map((service, index) => {
-          const Icon = [Layers3, FileText, Wrench, Images][index] ?? BadgeCheck;
+          const Icon = [Layers3, DraftingCompass, FileText, Wrench, Images][index] ?? BadgeCheck;
           return (
             <article key={service.title} className="industrial-card rounded-[1.7rem] p-6">
               <span className="grid h-13 w-13 place-items-center rounded-2xl border border-aqua-200/22 bg-aqua-200/8 text-[var(--cyan)]">
@@ -632,26 +509,12 @@ function AboutPage({ content }: { content: Content }) {
         </div>
         <ol className="relative mt-7 grid gap-3 ps-6 before:absolute before:inset-y-2 before:start-[0.45rem] before:w-px before:bg-gradient-to-b before:from-[var(--gold)] before:via-ink/15 before:to-transparent">
           {timeline.map((event) => (
-            <li key={event.title} className="relative">
-              <span
-                aria-hidden="true"
-                className={
-                  event.postponed
-                    ? "absolute -start-[1.3rem] top-5 h-3 w-3 rounded-full border-2 border-gilt-300 bg-shade shadow-[0_0_14px_rgba(251,191,36,0.6)]"
-                    : "absolute -start-[1.25rem] top-5 h-2.5 w-2.5 rounded-full bg-[var(--gold)]/80"
-                }
-              />
+            <li key={event.key} className="relative">
+              <span aria-hidden="true" className="absolute -start-[1.25rem] top-5 h-2.5 w-2.5 rounded-full bg-[var(--gold)]/80" />
               <div className="grid gap-2 rounded-2xl border border-ink/10 bg-shade/20 p-4 md:grid-cols-[1fr_14rem_7rem] md:items-center">
-                <strong className="leading-7 text-ink">{event.title}</strong>
-                <span className="text-sm text-ink-62">{event.date}</span>
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--gold)]">
-                  {event.place}
-                  {event.postponed ? (
-                    <span className="rounded-full border border-gilt-300/40 bg-gilt-300/10 px-2 py-0.5 text-[0.68rem] font-black text-gilt-200">
-                      {fa ? "به تعویق افتاد" : "Postponed"}
-                    </span>
-                  ) : null}
-                </span>
+                <strong className="leading-7 text-ink">{event.name}</strong>
+                <span className="text-sm text-ink-62">{event.dateText}</span>
+                <span className="text-sm text-[var(--gold)]">{event.city}</span>
               </div>
             </li>
           ))}
@@ -662,127 +525,11 @@ function AboutPage({ content }: { content: Content }) {
 }
 
 function ExhibitionsPage({ content, calendar }: { content: Content; calendar: Calendar }) {
-  const data = getPageData(content);
-  const fa = content.lang === "fa";
-
   return (
-    <div className="space-y-8">
+    <div className="space-y-16">
       <UpcomingExhibitions lang={content.lang} items={calendar.items} held={calendar.held} live={calendar.live} />
-      <div className="section-kicker pt-4">{fa ? "دوره‌های برگزارشده" : "Editions held"}</div>
-      <section className="glass overflow-hidden rounded-[2rem]">
-        <div className="grid lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="on-photo relative min-h-[440px]">
-            <Image src={data.deepEvents[0].image} alt={data.deepEvents[0].event.title} fill unoptimized sizes="50vw" className="object-cover" priority />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/18 to-transparent" />
-            <div className="absolute bottom-6 start-6 end-6">
-              <span className="rounded-full border border-gilt-200/32 bg-shade/42 px-3 py-1 text-xs font-black text-[var(--gold)] backdrop-blur-xl">
-                {data.deepEvents[0].officialStatus}
-              </span>
-              <p className="mt-3 text-sm font-black text-ink-80">
-                {fa ? "پوستر رسمی KIMEX 2025" : "KIMEX 2025 official poster"}
-              </p>
-            </div>
-          </div>
-          <div className="p-5 sm:p-7">
-            <div className="text-xs font-black text-[var(--cyan)]">
-              {fa ? "آرشیو نمایشگاه معدن کرمان" : "Kerman mining exhibition archive"}
-            </div>
-            <h2 className="card-display-title mt-4 font-black text-ink">
-              {data.deepEvents[0].event.title}
-            </h2>
-            <p className="site-copy mt-5 text-lg text-ink-70">{data.deepEvents[0].event.summary}</p>
-            <div className="mt-6 grid gap-3">
-              {data.deepEvents[0].facts.map((fact) => (
-                <div key={fact.label} className="flex items-center justify-between gap-4 rounded-2xl border border-ink/10 bg-ink/[0.035] px-4 py-3">
-                  <span className="text-ink-54">{fact.label}</span>
-                  <strong className="text-ink">{fact.value}</strong>
-                </div>
-              ))}
-            </div>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a href={data.deepEvents[0].sourceHref} target="_blank" rel="noreferrer" className="liquid-button inline-flex items-center gap-2 rounded-2xl px-5 py-3 font-black text-ink">
-                <ExternalLink size={18} />
-                {fa ? "صفحه رسمی" : "Official page"}
-              </a>
-              {data.deepEvents[0].downloadHref ? (
-                <a href={data.deepEvents[0].downloadHref} download={kimexForm(content)?.fileName} className="inline-flex items-center gap-2 rounded-2xl border border-ink/14 bg-ink/[0.055] px-5 py-3 font-black text-ink">
-                  <Download size={18} />
-                  {fa ? "فرم PDF" : "PDF form"}
-                </a>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="grid gap-5 lg:grid-cols-3">
-        {data.deepEvents.map((item) => (
-          <article key={item.event.title} className="industrial-card overflow-hidden rounded-[2rem]">
-            <div className="on-photo relative aspect-[4/3]">
-              <Image src={item.image} alt={item.event.title} fill unoptimized sizes="(min-width: 1024px) 33vw, 100vw" className="object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/82 to-transparent" />
-              <span className="absolute start-4 top-4 rounded-full border border-gilt-200/25 bg-shade/40 px-3 py-1 text-xs font-bold text-[var(--gold)] backdrop-blur-xl">
-                {item.officialStatus}
-              </span>
-            </div>
-            <div className="p-6">
-              <p className="flex items-center gap-2 text-sm text-[var(--cyan)]">
-                <CalendarClock size={16} />
-                {item.event.date} / {item.event.location}
-              </p>
-              <h2 className="mt-4 min-h-24 text-xl font-black leading-8 text-ink">{item.event.title}</h2>
-              <p className="mt-3 min-h-24 leading-7 text-ink-62">{item.event.summary}</p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {item.highlights.map((highlight) => (
-                  <span key={highlight} className="rounded-full border border-aqua-200/18 bg-aqua-200/7 px-3 py-1 text-xs font-bold text-aqua-100/82">
-                    {highlight}
-                  </span>
-                ))}
-              </div>
-              <details className="mt-5 rounded-2xl border border-ink/10 bg-shade/22 p-4">
-                <summary className="cursor-pointer font-bold text-[var(--gold)]">
-                  {fa ? "جزئیات رویداد و اطلاعیه‌ها" : "Event details and notices"}
-                </summary>
-                <ul className="mt-4 grid gap-3 text-sm leading-7 text-ink-64">
-                  {item.details.map((detail) => (
-                    <li key={detail} className="flex gap-2">
-                      <CheckCircle2 className="mt-1 shrink-0 text-[var(--cyan)]" size={15} />
-                      <span>{detail}</span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-              <a href={item.sourceHref} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 font-bold text-[var(--gold)]">
-                <ArrowUpRight size={18} />
-                {fa ? "مشاهده منبع رسمی" : "Open official source"}
-              </a>
-            </div>
-          </article>
-        ))}
-      </section>
-
-      <section className="industrial-card rounded-[2rem] p-5 sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="section-kicker">{fa ? "آرشیو رویدادها" : "Event archive"}</div>
-            <h2 className="card-display-title mt-3 font-black text-ink">
-              {fa ? "رویدادهای قدیمی منتشرشده در سایت اَرَتَ" : "Older events published on Aratta"}
-            </h2>
-          </div>
-          <span className="rounded-full border border-ink/12 bg-ink/[0.04] px-4 py-2 text-sm text-ink-58">
-            {fa ? "همه به عنوان آرشیو نمایش داده می‌شوند" : "All shown as archived"}
-          </span>
-        </div>
-        <div className="mt-7 grid gap-3">
-          {data.archiveEvents.map((event) => (
-            <div key={event.title} className="grid gap-3 rounded-2xl border border-ink/10 bg-ink/[0.03] p-4 md:grid-cols-[1fr_12rem_8rem_9rem]">
-              <strong className="text-ink">{event.title}</strong>
-              <span className="text-ink-62">{event.date}</span>
-              <span className="text-ink-62">{event.place}</span>
-              <span className="text-[var(--gold)]">{event.sector}</span>
-            </div>
-          ))}
-        </div>
+      <section id="held" className="scroll-mt-32">
+        <HeldEditions lang={content.lang} />
       </section>
     </div>
   );
@@ -790,6 +537,7 @@ function ExhibitionsPage({ content, calendar }: { content: Content; calendar: Ca
 
 function RegistrationPage({ content, events }: { content: Content; events: RequestEvent[] }) {
   const data = getPageData(content);
+  const official = content.registration.downloads.find((item) => item.fillHref);
   const fa = content.lang === "fa";
 
   return (
@@ -809,6 +557,23 @@ function RegistrationPage({ content, events }: { content: Content; events: Reque
         </div>
         <BoothRequestBuilder lang={content.lang} events={events} />
       </section>
+
+      {official?.fillHref ? (
+        <section className="glass grid gap-5 rounded-[2rem] p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div>
+            <div className="section-kicker">{fa ? "فرم رسمی" : "Official form"}</div>
+            <h2 className="mt-3 text-2xl font-black leading-[1.6] text-ink">{official.label}</h2>
+            <p className="site-copy mt-2 text-ink-66">
+              {fa
+                ? "اگر تصمیم گرفته‌اید، فرم رسمی را در سایت پر کنید، دانلود یا چاپ کنید و برای دفتر بفرستید."
+                : "If you have decided, fill in the official form on the site, download or print it, and send it to the office."}
+            </p>
+          </div>
+          <div className="lg:w-[24rem]">
+            <DownloadActions item={official} fa={fa} />
+          </div>
+        </section>
+      ) : null}
 
       <section className="grid gap-6 lg:grid-cols-[0.78fr_1.22fr]">
         <div className="industrial-card rounded-[2rem] p-5 sm:p-7">
@@ -883,8 +648,8 @@ function DownloadsPage({
       icon: FileText,
       title: fa ? "فرم‌ها و فایل‌های رسمی" : "Official forms and files",
       body: fa
-        ? "فرم شرکت در نمایشگاه، کاتالوگ‌ها و فهرست‌ها را دانلود کنید، تکمیل کنید و برای دفتر اَرَتَ بفرستید. فایل‌هایی که در سایت قبلی منتشر شده‌اند به همان نسخه هم لینک دارند."
-        : "Download the exhibition form, catalogues and lists, fill them in and send them to the Aratta office. Files published on the earlier site also link to that copy.",
+        ? "فرم ثبت‌نام جیمکس ۱۴۰۵ را همین‌جا در سایت پر کنید، یا فرم‌ها، کاتالوگ‌ها و فهرست‌ها را دانلود کنید و تکمیل‌شده برای دفتر اَرَتَ بفرستید."
+        : "Fill in the JIMEX 1405 registration form right here on the site, or download the forms, catalogues and lists and send them completed to the Aratta office.",
       helpTitle: fa ? "برای تکمیل فرم‌ها کمک لازم دارید؟" : "Need help with the forms?",
       help: fa
         ? "فرم تکمیل‌شده را به info@arattaexpo.ir بفرستید یا با دفتر کرمان تماس بگیرید."
@@ -1006,8 +771,8 @@ function DownloadsPage({
                 </h2>
                 <p className="site-copy mt-4 text-ink-62">
                   {fa
-                    ? "فهرست منتشرشده مشارکت‌کنندگان نهمین نمایشگاه معدن کرمان (مرداد ۱۴۰۴). فهرست دوره دهم پس از اعلام تاریخ جدید منتشر می‌شود."
-                    : "The published participant list for the 9th Kerman mining exhibition (August 2025). The list for the 10th edition will follow once its new dates are announced."}
+                    ? "فهرست منتشرشده مشارکت‌کنندگان نهمین نمایشگاه معدن کرمان (مرداد ۱۴۰۴). فهرست دورهٔ دهم هنوز در این سایت منتشر نشده است."
+                    : "The published participant list for the 9th Kerman mining exhibition (August 2025). The list of the 10th edition has not been published on this site yet."}
                 </p>
               </div>
               {downloads[0] ? (
@@ -1068,6 +833,12 @@ function DownloadsPage({
               </dl>
             </div>
             <div className="mt-7 grid gap-3">
+              {item.fillHref ? (
+                <Link href={item.fillHref} className="liquid-button liquid-button--gold inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-black">
+                  <PenLine size={18} />
+                  {fa ? "پر کردن فرم در سایت" : "Fill it in online"}
+                </Link>
+              ) : null}
               <a
                 href={item.href}
                 download={item.fileName}
@@ -1076,17 +847,15 @@ function DownloadsPage({
                 <Download size={18} />
                 {fa ? "دانلود مستقیم فایل" : "Download file"}
               </a>
-              {item.sourceHref ? (
-                <a
-                  href={item.sourceHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-ink/12 bg-ink/[0.04] px-5 py-3 font-bold text-ink-72 transition hover:border-gilt-200/30 hover:text-ink"
-                >
-                  <ExternalLink size={17} />
-                  {fa ? "مشاهده منبع رسمی" : "Open official source"}
-                </a>
-              ) : null}
+              <a
+                href={item.href}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-ink/12 bg-ink/[0.04] px-5 py-3 font-bold text-ink-72 transition hover:border-gilt-200/30 hover:text-ink"
+              >
+                <ExternalLink size={17} />
+                {fa ? "دیدن در مرورگر" : "View in the browser"}
+              </a>
             </div>
           </article>
         ))}
@@ -1099,6 +868,12 @@ function DownloadsPage({
 function DownloadActions({ item, fa }: { item: Content["registration"]["downloads"][number]; fa: boolean }) {
   return (
     <div className="grid gap-2 sm:grid-cols-2">
+      {item.fillHref ? (
+        <Link href={item.fillHref} className="liquid-button liquid-button--gold inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-black sm:col-span-2">
+          <PenLine size={18} />
+          {fa ? "پر کردن فرم در سایت" : "Fill it in online"}
+        </Link>
+      ) : null}
       <a
         href={item.href}
         download={item.fileName}
@@ -1108,17 +883,15 @@ function DownloadActions({ item, fa }: { item: Content["registration"]["download
         {fa ? "دانلود فایل" : "Download"}
         <span className="font-latin text-xs font-bold text-ink-60">{item.size}</span>
       </a>
-      {item.sourceHref ? (
-        <a
-          href={item.sourceHref}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-ink/12 bg-ink/[0.04] px-5 font-bold text-ink-72 transition hover:border-gilt-200/30 hover:text-ink"
-        >
-          <ExternalLink size={17} />
-          {fa ? "نسخه سایت رسمی" : "On the official site"}
-        </a>
-      ) : null}
+      <a
+        href={item.href}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-ink/12 bg-ink/[0.04] px-5 font-bold text-ink-72 transition hover:border-gilt-200/30 hover:text-ink"
+      >
+        <ExternalLink size={17} />
+        {fa ? "دیدن در مرورگر" : "View in the browser"}
+      </a>
     </div>
   );
 }
@@ -1400,7 +1173,6 @@ function ContactPage({ content }: { content: Content }) {
 }
 
 function SearchPage({ content }: { content: Content }) {
-  const data = getPageData(content);
   const fa = content.lang === "fa";
   const links = content.nav.filter((item) => item.id !== "home");
   return (
@@ -1422,9 +1194,9 @@ function SearchPage({ content }: { content: Content }) {
           <Factory className="text-[var(--gold)]" size={26} />
           <h2 className="mt-4 text-2xl font-black text-ink">{fa ? "نمایشگاه‌ها" : "Exhibitions"}</h2>
           <div className="mt-5 grid gap-3">
-            {data.deepEvents.map((item) => (
-              <Link key={item.event.title} href={`/${content.lang}/exhibitions`} className="rounded-2xl border border-ink/10 bg-shade/20 p-4 text-sm font-bold leading-6 text-ink-78">
-                {item.event.title}
+            {content.exhibitions.items.map((item) => (
+              <Link key={item.title} href={`/${content.lang}/exhibitions#held`} className="rounded-2xl border border-ink/10 bg-shade/20 p-4 text-sm font-bold leading-6 text-ink-78">
+                {item.title}
               </Link>
             ))}
           </div>

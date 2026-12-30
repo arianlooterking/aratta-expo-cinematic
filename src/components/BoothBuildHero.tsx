@@ -248,7 +248,7 @@ export function BoothBuildHero({ content, next = null }: BoothBuildHeroProps) {
               heading: contentRef.current.exhibitions.title,
               events: contentRef.current.exhibitions.items.map((item) => item.title),
               title: contentRef.current.hero.title,
-              line: contentRef.current.hero.subtitle,
+              line: contentRef.current.hero.finale.title,
             },
             // Phones: the stand is centred between the header and the copy card.
             freeBand: () => {

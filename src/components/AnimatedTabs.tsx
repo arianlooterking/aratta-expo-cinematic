@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   Cpu,
+  DraftingCompass,
   FileText,
   Handshake,
   Images,
@@ -22,6 +23,11 @@ const serviceMeta = [
     icon: Handshake,
     route: "exhibitions",
     frame: boothStageFrames[1].src,
+  },
+  {
+    icon: DraftingCompass,
+    route: "registration",
+    frame: boothStageFrames[4].src,
   },
   {
     icon: FileText,
@@ -43,14 +49,15 @@ const serviceMeta = [
 const sectionCopy = {
   fa: {
     intro:
-      "از انتخاب رویداد و ثبت‌نام تا غرفه‌سازی، تجهیزات و پوشش رسانه‌ای؛ تیم اَرَتَ هر مرحله را در کنار مشارکت‌کننده مدیریت می‌کند.",
+      "همان تیمی که نمایشگاه را برگزار می‌کند، غرفهٔ شما را هم می‌سازد؛ برای همین سالن، زمان‌بندی و غرفه از روز اول با هم هماهنگ‌اند.",
     serviceLabel: "خدمت",
     deliverables: "آنچه دریافت می‌کنید",
     tabsLabel: "خدمات اَرَتَ",
-    count: "۴ خدمت",
-    open: ["تقویم نمایشگاه‌ها", "فرم‌ها و فایل‌ها", "اجاره تجهیزات", "گالری و گزارش‌ها"],
+    count: "۵ خدمت",
+    open: ["تقویم نمایشگاه‌ها", "درخواست غرفه", "فرم‌ها و فایل‌ها", "اجاره تجهیزات", "گالری و گزارش‌ها"],
     tracks: [
       ["نقشه و جانمایی سالن", "زمان‌بندی دوره", "هماهنگی با حامیان", "برنامه بازدیدکنندگان"],
+      ["طراحی بر اساس هدف شما", "سازه، کف و دیوار", "نور، نمایشگر و هویت بصری", "تحویل پیش از افتتاح"],
       ["فرم رسمی شرکت", "فهرست مشارکت‌کنندگان", "دانلود مستقیم فایل‌ها", "پیگیری با کارشناس فروش"],
       ["فهرست تجهیزات", "نیازسنجی غرفه", "تحویل در روزهای غرفه‌سازی", "جمع‌آوری پس از نمایشگاه"],
       ["آرشیو تصاویر", "خبر و گزارش هر دوره", "گالری عکس", "معرفی در رسانه‌های تخصصی"],
@@ -58,14 +65,15 @@ const sectionCopy = {
   },
   en: {
     intro:
-      "From choosing an event and registering to booth building, equipment and media coverage, the Aratta team runs every step alongside each exhibitor.",
+      "The team that runs the exhibition also builds your stand, so the hall, the timetable and the stand fit together from day one.",
     serviceLabel: "Service",
     deliverables: "What you get",
     tabsLabel: "Aratta services",
-    count: "4 services",
-    open: ["Exhibition calendar", "Forms and files", "Equipment rental", "Gallery and reports"],
+    count: "5 services",
+    open: ["Exhibition calendar", "Request a stand", "Forms and files", "Equipment rental", "Gallery and reports"],
     tracks: [
       ["Hall and booth layout", "Edition timetable", "Sponsor coordination", "Visitor programme"],
+      ["Design around your goal", "Structure, floor and walls", "Light, screens and branding", "Handover before opening"],
       ["Official participation form", "Participant lists", "Direct file downloads", "Follow-up with a sales specialist"],
       ["Equipment list", "Booth needs assessment", "Delivery during build-up", "Collection after the show"],
       ["Photo archive", "News and reports for every edition", "Photo gallery", "Specialist media coverage"],

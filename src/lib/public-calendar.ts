@@ -20,6 +20,8 @@ export type ExhibitionDocument = {
   /** A small picture of the first page and the page count, for the document card that opens the home page. */
   preview?: string;
   pages?: number;
+  /** The page of this site where the form can be filled in. */
+  fillHref?: string;
 };
 
 export type PublicExhibition = {

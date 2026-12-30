@@ -15,7 +15,7 @@ const footerCopy = {
     ctaPrimary: "درخواست غرفه",
     ctaSecondary: "تماس با دفتر",
     about:
-      "برگزارکننده نمایشگاه‌های تخصصی معدن، صنایع معدنی، فولاد، مس و زنجیره تأمین در کرمان و سیرجان.",
+      "برگزارکنندهٔ نمایشگاه‌های تخصصی معدن، فولاد و مس در استان کرمان؛ طراح و سازندهٔ غرفه.",
     contactTitle: "تماس",
     directions: "مسیریابی",
     backToTop: "بازگشت به بالا",
@@ -29,7 +29,7 @@ const footerCopy = {
     ctaPrimary: "Request a booth",
     ctaSecondary: "Contact the office",
     about:
-      "Organiser of specialised mining, mineral industries, steel, copper and supply-chain exhibitions in Kerman and Sirjan.",
+      "Organiser of specialist mining, steel and copper exhibitions in Kerman Province; designer and builder of exhibition stands.",
     contactTitle: "Contact",
     directions: "Directions",
     backToTop: "Back to top",

@@ -1,4 +1,5 @@
 import { readFile, stat } from "node:fs/promises";
+import { legacyRedirectUrl } from "../src/lib/legacy-redirects.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -90,14 +91,13 @@ test("language routes own the document language and direction", () => {
 });
 
 test("hero stage captions use polished bilingual production copy", () => {
-  assert.match(content, /نمایشگاه‌های صنعت و معدن/);
-  assert.match(content, /Industry & mining exhibitions/);
-  assert.match(content, /همه‌چیز از نقشه شروع می‌شود/);
-  assert.match(content, /اول، سازهٔ سقفی/);
-  assert.match(content, /آمادهٔ میزبانی/);
-  assert.match(content, /It starts with a plan/);
-  assert.match(content, /Overhead goes first/);
-  assert.match(content, /Ready to host/);
+  // The company does both: it runs exhibitions and it builds stands.
+  assert.match(content, /برگزارکنندهٔ نمایشگاه، سازندهٔ غرفه/);
+  assert.match(content, /We run exhibitions\. We build stands\./);
+  assert.match(content, /هر غرفه با یک پرسش آغاز می‌شود/);
+  assert.match(content, /نمایشگاه با ما، غرفه هم با ما/);
+  // Texts Arian turned down on 30 December 2026.
+  assert.doesNotMatch(content, /تابلوی معلق نام شما را/);
   assert.match(content, /scrollHint/);
   assert.match(content, /finale:/);
 });
@@ -117,8 +117,8 @@ test("link previews use localized professional metadata and booth image", () => 
   assert.match(seo, /aratta-expo-booth-preview-v2\.png/);
   assert.match(seo, /width: 1672/);
   assert.match(seo, /height: 941/);
-  assert.match(seo, /شرکت توسعه تجارت اَرَتَ \| سامانه نمایشگاه های صنعتی/);
-  assert.match(seo, /Aratta Expo \| Industrial & Mining Exhibition Systems/);
+  assert.match(seo, /شرکت توسعه تجارت اَرَتَ \| برگزاری نمایشگاه و ساخت غرفه/);
+  assert.match(seo, /Aratta Expo \| Exhibitions and Exhibition Stands/);
   assert.match(rootLayout, /metadataBase: new URL\(siteUrl\)/);
   assert.match(langPage, /twitter:\s*\{/);
   assert.match(routedPage, /socialPreviewImage/);
@@ -136,10 +136,16 @@ test("separate hosts can set canonical URLs without changing the Sites default",
   assert.equal(evaluateUrl("https://arattaexpo.netlify.app/"), "https://arattaexpo.netlify.app");
 });
 
-test("official download links remain connected to Aratta source files", () => {
-  assert.match(content, /kimex-2025-v7\.pdf/);
-  assert.match(content, /kimex2025-V7\.pdf/);
-  assert.match(content, /%D8%AA%D8%AC%D9%87%DB%8C%D8%B2%D8%A7%D8%AA-scaled\.jpg/);
+test("the old website's addresses of the official files lead to the same files here", async () => {
+  // arattaexpo.ir is this site now, so an old link must never end on a missing page.
+  for (const path of ["2025/07/kimex-2025-v7.pdf", "2025/07/لیست-مشارکت-کنندگان-kimex2025-V7.pdf", "2023/12/تجهیزات-scaled.jpg"]) {
+    const target = legacyRedirectUrl(new URL(`https://arattaexpo.ir/wp-content/uploads/${path}`));
+    assert.ok(target, path);
+    assert.ok((await stat(new URL(`../public${target.pathname}`, import.meta.url))).size > 10_000, path);
+  }
+  for (const file of ["jimex-1405-registration-form.pdf", "kimex-2025-participation-form.pdf", "kimex-2025-participants-list.pdf"]) {
+    assert.match(content, new RegExp(`/downloads/${file}`));
+  }
 });
 
 test("contact uses real Google Maps data", () => {
