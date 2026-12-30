@@ -11,6 +11,7 @@
 // its ring. The tower's backlit fabric face is installed with the cladding.
 
 import * as THREE from "three";
+import { heroStaysStill } from "@/lib/hero-motion";
 import { canvasTexture, drawLogo, merge, type Ctx } from "./core";
 import { REEL_GLSL, buildReel, type ReelText } from "./reel";
 import { LOGO_BAND, LOGO_COLORS, LOGO_HEIGHT, LOGO_LETTERING, LOGO_RECTS } from "./brand-logo";
@@ -133,8 +134,8 @@ export function buildIdentity(ctx: Ctx) {
   const reel = buildReel(ctx, ctx.hooks.reel as ReelText | undefined);
   /** The scene calls this after its first frame, so the photos never slow the hero start. */
   ctx.hooks.loadReel = reel.loadPhotos;
-  // Reduced motion holds the first slide (the logo) still.
-  const still = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Reduced motion holds the first slide (the logo) still, unless the visitor asked for the build.
+  const still = heroStaysStill();
   let reelOverride: number | null = null;
   /** Debug: pin the reel to a time in seconds (null lets it run). */
   ctx.hooks.setReel = (t: number | null) => {

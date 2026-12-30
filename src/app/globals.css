@@ -1365,7 +1365,7 @@ html[lang="fa"] .site-copy {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #home { height: 100svh; }
+  #home:not([data-plays]) { height: 100svh; }
   .hero-intro-layer,
   .hero-note,
   .hero-note__bar,

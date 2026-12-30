@@ -240,7 +240,9 @@ test("landing hero builds a real 3D booth while the visitor scrolls", async () =
   assert.match(boothHero, /grid-cols-8/);
   assert.match(boothHero, /data-mobile-hero-card/);
   assert.match(boothHero, /data-hero-loader/);
-  assert.match(boothHero, /prefers-reduced-motion: reduce/);
+  // Less motion asked for: a still picture, with a button for those who want the build.
+  assert.match(boothHero, /reducedMotion: heroStaysStill\(\)/);
+  assert.match(await readFile(new URL("../src/lib/hero-motion.ts", import.meta.url), "utf8"), /prefers-reduced-motion: reduce/);
   assert.match(boothHero, /hero-stage-copy/);
   assert.match(boothHero, /className="sr-only"/);
   assert.match(globalStyles, /@keyframes hero-loader-scan/);

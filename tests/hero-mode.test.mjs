@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { test } from "node:test";
 
+import { askForHeroMotion, heroStaysStill } from "../src/lib/hero-motion.ts";
 import { heroMode, isSoftwareRenderer, STILL_COUNT, stillForChapter, stillPath } from "../src/lib/hero-mode.ts";
 
 const good = { webgl: true, softwareGl: false, reducedMotion: false, effectiveType: "4g", memory: 8, cores: 8 };
@@ -13,6 +14,25 @@ test("the 3D hall goes to devices that can draw it, pictures to the rest", () =>
   assert.equal(heroMode({ ...good, effectiveType: "3g" }), "3d");
   for (const limit of [{ webgl: false }, { softwareGl: true }, { reducedMotion: true }, { saveData: true }, { effectiveType: "2g" }, { effectiveType: "slow-2g" }, { memory: 2 }, { cores: 2 }]) {
     assert.equal(heroMode({ ...good, ...limit }), "stills", JSON.stringify(limit));
+  }
+});
+
+test("a visitor whose system asks for less motion can still ask for the build, for this visit", () => {
+  const kept = new Map();
+  let less = false;
+  globalThis.window = {
+    matchMedia: () => ({ matches: less }),
+    sessionStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v) },
+  };
+  try {
+    assert.equal(heroStaysStill(), false);
+    less = true;
+    assert.equal(heroStaysStill(), true);
+    askForHeroMotion();
+    assert.equal(heroStaysStill(), false);
+    assert.equal(kept.size, 1);
+  } finally {
+    delete globalThis.window;
   }
 });
 

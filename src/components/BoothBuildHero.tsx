@@ -9,6 +9,7 @@ import type { SiteContent } from "@/data/aratta-content";
 import type { BoothQuality, BoothScene } from "@/components/booth3d/booth-scene";
 import { CHAPTER_STARTS, chapterAt } from "@/components/booth3d/timeline";
 import { heroMode, isSoftwareRenderer, stillForChapter, stillPath, STILL_COUNT } from "@/lib/hero-mode";
+import { askForHeroMotion, heroStaysStill } from "@/lib/hero-motion";
 import { getTheme, subscribeTheme, useTheme } from "@/lib/theme";
 
 type BoothBuildHeroProps = {
@@ -57,7 +58,7 @@ function readDevice() {
   return {
     webgl,
     softwareGl,
-    reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    reducedMotion: heroStaysStill(),
     saveData: hints.connection?.saveData,
     effectiveType: hints.connection?.effectiveType,
     memory: hints.deviceMemory,
@@ -89,6 +90,8 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
   // Whether the visitor can switch from the pictures to the 3D hall.
   const [offer3d, setOffer3d] = useState(false);
   const startRef = useRef<() => void>(() => {});
+  // Goes up when a visitor whose system asks for less motion asks for the build anyway.
+  const [played, setPlayed] = useState(0);
   const theme = useTheme();
   // Pictures by "theme-number": the one on screen, the one it fades in over, and those that have been downloaded.
   const [shown, setShown] = useState("dark-0");
@@ -125,6 +128,8 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
     let progress = 0;
     const device = readDevice();
     const reduced = device.reducedMotion;
+    // The styles give a still hero one screen; the build needs its whole scroll length back.
+    root.toggleAttribute("data-plays", !reduced);
     const compact = window.matchMedia("(max-width: 767px), (pointer: coarse) and (max-width: 1100px)").matches;
     // ?booth=high|low pins a rendering tier (for reviews and captures); default is automatic.
     const requested = new URLSearchParams(window.location.search).get("booth");
@@ -159,10 +164,9 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
             else paint(progress);
           },
         });
-    if (reduced) {
-      progress = 1;
-      paint(1);
-    }
+    if (reduced) progress = 1;
+    else if (trigger) progress = Math.min(1, trigger.progress / BUILD_SHARE);
+    if (reduced || played > 0) paint(progress);
 
     let started = false;
     let noteTimer = 0;
@@ -249,20 +253,25 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
           if (!disposed) toStills();
         });
     };
-    startRef.current = () => start(true);
+    startRef.current = () => {
+      if (!reduced) return start(true);
+      askForHeroMotion();
+      setOffer3d(false);
+      setPlayed((n) => n + 1);
+    };
 
     // The pictures and the page's own scripts come first; the 3D follows when the browser is free.
     let idle = 0;
     let idleTimer = 0;
-    if (quality !== "auto" || heroMode(device) === "3d") {
-      const begin = () => start(quality !== "auto");
+    if (quality !== "auto" || played > 0 || heroMode(device) === "3d") {
+      const begin = () => start(quality !== "auto" || played > 0);
       if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(begin, { timeout: 1500 });
       else idleTimer = window.setTimeout(begin, 300);
     } else {
       idleTimer = window.setTimeout(() => {
         setView("stills");
         setNote(false);
-        setOffer3d(device.webgl && !device.softwareGl && !reduced);
+        setOffer3d(device.webgl && !device.softwareGl);
       }, 0);
     }
 
@@ -299,7 +308,7 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
       window.removeEventListener("pointermove", onPointer);
       scene?.dispose();
     };
-  }, [content.lang]);
+  }, [content.lang, played]);
 
   const inChapter = chapter >= 0 && chapter < total;
   const finale = chapter >= total;
