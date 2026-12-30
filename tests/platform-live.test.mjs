@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { applyChange } from "../src/lib/platform/live-merge.ts";
-import { safeNextPath } from "../src/lib/platform/redirects.ts";
+import { redirectToPath, safeNextPath } from "../src/lib/platform/redirects.ts";
 
 const rows = [
   { id: "a", code: "K1", status: "available" },
@@ -36,4 +37,23 @@ test("sign-in redirects stay on this site", () => {
   assert.equal(safeNextPath("https://evil.example", "/fa/staff"), "/fa/staff");
   assert.equal(safeNextPath("/\\evil.example", "/fa/staff"), "/fa/staff");
   assert.equal(safeNextPath(null, "/fa/staff"), "/fa/staff");
+  assert.equal(safeNextPath("/\t/evil.example", "/fa/staff"), "/fa/staff", "browsers drop the tab");
+  assert.equal(safeNextPath("/.//evil.example", "/fa/staff"), "/fa/staff", "browsers drop the dot");
+  assert.equal(safeNextPath("/fa/staff/map?q=1#hall", "/fa/staff"), "/fa/staff/map?q=1#hall");
+  assert.equal(safeNextPath("/fa/staff/crm?q=مس", "/fa/staff"), "/fa/staff/crm?q=%D9%85%D8%B3", "a header holds no Persian letters");
+});
+
+test("a redirect names only the path, never the address the server listens on", async () => {
+  const answer = redirectToPath("/fa/staff/request");
+  assert.equal(answer.status, 307);
+  assert.equal(answer.headers.get("location"), "/fa/staff/request");
+  assert.equal(redirectToPath("/fa/staff/sign-in", 303).status, 303);
+
+  // Behind Liara's front server nextUrl.origin is https://0.0.0.0:3000. A
+  // Google sign-in ended there on 30 December 2026.
+  for (const route of ["callback", "sign-out"]) {
+    const source = await readFile(new URL(`../src/app/auth/${route}/route.ts`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /\borigin\b|NextResponse\.redirect|new URL\(/, route);
+    assert.match(source, /redirectToPath\(/, route);
+  }
 });

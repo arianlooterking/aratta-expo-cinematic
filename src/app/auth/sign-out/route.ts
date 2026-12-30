@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
+import { redirectToPath } from "@/lib/platform/redirects";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export async function POST(request: NextRequest) {
@@ -6,5 +7,5 @@ export async function POST(request: NextRequest) {
   await supabase?.auth.signOut();
   const form = await request.formData().catch(() => null);
   const lang = form?.get("lang") === "en" ? "en" : "fa";
-  return NextResponse.redirect(new URL(`/${lang}/staff/sign-in`, request.nextUrl.origin), { status: 303 });
+  return redirectToPath(`/${lang}/staff/sign-in`, 303);
 }
