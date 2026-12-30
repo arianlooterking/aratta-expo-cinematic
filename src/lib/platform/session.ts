@@ -4,13 +4,22 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import type { Tables } from "./database.types";
 
 export type StaffMember = Tables<"staff_members">;
+export type AccessRequest = Tables<"access_requests">;
 
 export type StaffSession =
   /** Supabase env vars are missing: the portal runs as a local demo. */
   | { state: "unconfigured" }
   | { state: "signed-out" }
-  /** Signed in, but this email has no active invite. */
-  | { state: "pending"; email: string | null; status: StaffMember["status"] | null }
+  /** Signed in, but not active staff: someone asking for access, or suspended. */
+  | {
+      state: "pending";
+      email: string | null;
+      status: StaffMember["status"] | null;
+      /** Their access request, if they have filed one. */
+      request: AccessRequest | null;
+      /** The name Google or Apple gave, to start the profile step with. */
+      suggestedName: string | null;
+    }
   | {
       state: "active";
       staff: StaffMember;
@@ -39,7 +48,16 @@ export const getStaffSession = cache(async (): Promise<StaffSession> => {
     .maybeSingle();
 
   if (!staff || staff.status !== "active") {
-    return { state: "pending", email: user.email ?? null, status: staff?.status ?? null };
+    const { data: request } = await supabase.from("access_requests").select("*").eq("user_id", user.id).maybeSingle();
+    const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+    const name = [meta.full_name, meta.name].find((v): v is string => typeof v === "string" && v.trim() !== "");
+    return {
+      state: "pending",
+      email: user.email ?? null,
+      status: staff?.status ?? null,
+      request: request ?? null,
+      suggestedName: name?.trim() ?? null,
+    };
   }
   return {
     state: "active",

@@ -2,7 +2,7 @@
 
 import type { RealtimePostgresChangesPayload, SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/platform/database.types";
-import { PortalStore, type AnyRow, type Collection, type HistoryQuery, type MyProfilePatch } from "./store.ts";
+import { PortalStore, type AccessChoice, type AnyRow, type Collection, type HistoryQuery, type MyProfilePatch } from "./store.ts";
 import type { AuditEntry, Insert, MutationResult, Patch, PortalTable, Row } from "./types";
 
 const PAGE = 1000;
@@ -219,6 +219,41 @@ export class LiveStore extends PortalStore {
     // fetch the row so the screen shows it without waiting for the live update.
     const { data } = await this.from("staff_members").select("*").eq("id", staffId).maybeSingle();
     if (data) this.applyLocal("staff_members", { type: "upsert", row: data as unknown as AnyRow, full: true });
+    return { ok: true as const };
+  }
+
+  // Access requests are decided by functions in the database, which also
+  // check the caller; the raw message goes back so the screen can explain it.
+  private async refetch<T extends PortalTable>(table: T, column: string, value: string) {
+    const { data } = await this.from(table).select("*").eq(column as "id", value);
+    for (const row of (data ?? []) as unknown as AnyRow[]) this.applyLocal(table, { type: "upsert", row, full: true });
+  }
+
+  async approveAccessRequest(requestId: string, choice: AccessChoice) {
+    const { data, error } = await this.sb.rpc("access_request_approve", {
+      p_request: requestId,
+      p_role: choice.role,
+      p_departments: choice.departments,
+      p_teams: choice.teamIds,
+    });
+    if (error || !data) return { ok: false as const, error: error?.message ?? "unknown" };
+    const staffId = data as string;
+    await Promise.all([this.refetch("access_requests", "id", requestId), this.refetch("staff_members", "id", staffId)]);
+    for (const teamId of choice.teamIds) await this.refetch("teams", "id", teamId);
+    return { ok: true as const, staffId };
+  }
+
+  async declineAccessRequest(requestId: string, reason: string | null) {
+    const { error } = await this.sb.rpc("access_request_decline", { p_request: requestId, p_reason: reason });
+    if (error) return { ok: false as const, error: error.message };
+    await this.refetch("access_requests", "id", requestId);
+    return { ok: true as const };
+  }
+
+  async setAccessRequestsOpen(open: boolean) {
+    const { error } = await this.sb.rpc("set_access_requests_open", { p_open: open });
+    if (error) return { ok: false as const, error: error.message };
+    await this.refetch("access_settings", "singleton", "true");
     return { ok: true as const };
   }
 

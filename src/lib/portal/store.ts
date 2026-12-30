@@ -137,6 +137,12 @@ export abstract class PortalStore {
   abstract updateMyProfile(staffId: string, patch: MyProfilePatch): Promise<MutationResult<Row<"staff_members">>>;
   /** Give a colleague a starting password (or reset it). Admins and owners; never for yourself. */
   abstract setStaffPassword(staffId: string, password: string): Promise<{ ok: true } | { ok: false; error: string }>;
+  /** Approve an access request: creates or links the staff record. Admins and owners. */
+  abstract approveAccessRequest(requestId: string, choice: AccessChoice): Promise<{ ok: true; staffId: string } | { ok: false; error: string }>;
+  /** Decline an access request, with an optional reason the person sees. Admins and owners. */
+  abstract declineAccessRequest(requestId: string, reason: string | null): Promise<{ ok: true } | { ok: false; error: string }>;
+  /** The owner's switch for new access requests. */
+  abstract setAccessRequestsOpen(open: boolean): Promise<{ ok: true } | { ok: false; error: string }>;
   /** Recent changes from the history, newest first. Managers and above. */
   abstract history(query: HistoryQuery): Promise<{ ok: true; entries: AuditEntry[] } | { ok: false; error: string }>;
   /** Upload a file and return a path the store can turn into a URL. */
@@ -147,6 +153,7 @@ export abstract class PortalStore {
 export type { Collection, Filter };
 
 export type MyProfilePatch = Partial<Pick<Row<"staff_members">, "display_name" | "job_title" | "phone" | "locale" | "bio" | "skills">>;
+export type AccessChoice = { role: Row<"staff_members">["role"]; departments: Row<"staff_members">["departments"]; teamIds: string[] };
 export type HistoryQuery = { tables: string[]; rowId?: string; limit?: number };
 
 export function newId() {

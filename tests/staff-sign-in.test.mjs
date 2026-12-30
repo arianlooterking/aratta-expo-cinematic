@@ -91,9 +91,12 @@ test("the sign-in screen leads with email and password, in Persian and English",
   assert.match(panel, /autoComplete="current-password"/);
   assert.match(panel, /ایمیل یا گذرواژه درست نیست/);
   assert.match(panel, /That email or password isn’t right/);
-  assert.match(panel, /providers\.length \?/, "Google and Apple only when configured");
+  assert.match(panel, /href=\{`\/\$\{lang\}\/staff\/join`\}/, "links to the request-access page");
+  const buttons = await read("../src/components/platform/ProviderButtons.tsx");
+  assert.match(buttons, /if \(!providers\.length\) return null/, "Google and Apple only when turned on");
   const page = await read("../src/app/[lang]/staff/sign-in/page.tsx");
-  assert.match(page, /signInProviders\(process\.env\.NEXT_PUBLIC_SIGN_IN_PROVIDERS\)/);
+  assert.match(page, /providers=\{await getSignInProviders\(\)\}/);
+  assert.match(page, /session\.state === "pending"\) redirect\(`\/\$\{lang\}\/staff\/request`\)/);
 });
 
 test("a starting password has to be replaced before the portal opens", async () => {

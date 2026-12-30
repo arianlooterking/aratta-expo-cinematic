@@ -83,5 +83,23 @@ export function AuthField({
   );
 }
 
+/** A labelled multi-line field on the light sign-in card. */
+export function AuthTextArea({
+  label,
+  hint,
+  ...area
+}: { label: string; hint?: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-sm font-semibold">{label}</span>
+      <textarea {...area} className={`${fieldClass} h-auto min-h-24 resize-y py-3 leading-relaxed`} />
+      {hint ? <span className="block text-xs leading-relaxed text-[#65726d]">{hint}</span> : null}
+    </label>
+  );
+}
+
+export const authSecondaryButton =
+  "flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#10211d]/15 px-4 text-sm font-semibold transition hover:bg-[#10211d]/5 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#198ba0]";
+
 export const authPrimaryButton =
   "flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0e5d4c] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0b4c3e] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#198ba0]";

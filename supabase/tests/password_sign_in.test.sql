@@ -70,6 +70,8 @@ insert into public.staff_members (id, email, role, departments) values
   ('00000000-0000-0000-0000-0000000000b4', 'google@example.test', 'member', '{sales}');
 insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values
   ('10000000-0000-0000-0000-0000000000b4', 'google@example.test', now(), '{"provider":"google","providers":["google"]}');
+insert into auth.identities (user_id, provider_id, provider, identity_data) values
+  ('10000000-0000-0000-0000-0000000000b4', 'g-b4', 'google', '{"email":"google@example.test","email_verified":true}');
 
 -- The owner signs in and hands out passwords.
 select pw_test.as_user((select user_id from public.staff_members where id = '00000000-0000-0000-0000-0000000000b1'));
