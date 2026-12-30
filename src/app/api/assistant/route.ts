@@ -1,0 +1,94 @@
+import { assistantPrompt } from "@/lib/assistant/prompt";
+import { askProviders, ProviderError, providers, readMessages } from "@/lib/assistant/provider";
+import { toolDefinitions } from "@/lib/assistant/spec";
+import { getStaffSession, hasRole } from "@/lib/platform/session";
+
+/**
+ * One turn of the managers' assistant: passes the talk to the AI service and
+ * returns its next message. It never touches the database. The portal page runs
+ * the tools in the manager's browser, under the manager's own rights, and saves
+ * only what the manager confirms.
+ *
+ * Settings (docs/assistant.md): ASSISTANT_URL, ASSISTANT_MODEL, ASSISTANT_KEY,
+ * and the same with ASSISTANT_BACKUP_ for a second service.
+ */
+
+export const runtime = "nodejs";
+export const maxDuration = 120;
+
+const MAX_BODY = 4_000_000;
+const WINDOW_MS = 60_000;
+const TURNS_PER_WINDOW = 60;
+const buckets = new Map<string, number[]>();
+
+type Access = { ok: true; who: string; name: string; role: string } | { ok: false; status: number; code: string };
+
+async function access(): Promise<Access> {
+  const session = await getStaffSession();
+  if (session.state === "unreachable") return { ok: false, status: 503, code: "database" };
+  if (session.state === "unconfigured") {
+    // The public demo has no sign-in, so strangers could spend the company's credit.
+    if (process.env.ASSISTANT_ALLOW_DEMO !== "1") return { ok: false, status: 503, code: "demo" };
+    return { ok: true, who: "demo", name: "Demo manager", role: "owner" };
+  }
+  if (session.state !== "active") return { ok: false, status: 401, code: "sign-in" };
+  if (!hasRole(session.staff, "manager")) return { ok: false, status: 403, code: "role" };
+  return { ok: true, who: session.staff.id, name: session.staff.display_name || "a manager", role: session.staff.role };
+}
+
+const answer = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+function allow(who: string) {
+  const now = Date.now();
+  const recent = (buckets.get(who) ?? []).filter((t) => now - t < WINDOW_MS);
+  const ok = recent.length < TURNS_PER_WINDOW;
+  if (ok) recent.push(now);
+  buckets.set(who, recent);
+  return ok;
+}
+
+/** Whether the assistant can be used, and whether it can see pictures. */
+export async function GET() {
+  const a = await access();
+  if (!a.ok) return answer({ available: false, code: a.code });
+  const list = providers(process.env);
+  return answer(list.length ? { available: true, vision: list[0].vision, backup: list.length > 1 } : { available: false, code: "off" });
+}
+
+export async function POST(request: Request) {
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin") return answer({ code: "failed" }, 403);
+  const a = await access();
+  if (!a.ok) return answer({ code: a.code === "demo" ? "off" : a.code }, a.status);
+  const list = providers(process.env);
+  if (!list.length) return answer({ code: "off" }, 503);
+  if (!allow(a.who)) return answer({ code: "busy" }, 429);
+
+  const raw = await request.text();
+  if (raw.length > MAX_BODY) return answer({ code: "too-long" }, 413);
+  let body: { messages?: unknown; lang?: unknown; exhibition?: { id?: unknown; name?: unknown } | null };
+  try {
+    body = JSON.parse(raw) as typeof body;
+  } catch {
+    return answer({ code: "failed" }, 400);
+  }
+  const messages = readMessages(body?.messages);
+  if (!messages) return answer({ code: "failed" }, 400);
+  const { id, name } = body.exhibition ?? {};
+  const oneLine = (v: string) => v.replace(/[\r\n"]+/g, " ").slice(0, 200);
+  const system = assistantPrompt({
+    lang: body.lang === "en" ? "en" : "fa",
+    name: oneLine(a.name),
+    role: a.role,
+    exhibition: typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id) && typeof name === "string" ? { id, name: oneLine(name) } : null,
+  });
+
+  try {
+    return answer(await askProviders(list, system, messages, toolDefinitions(), request.signal));
+  } catch (error) {
+    const problem = error instanceof ProviderError ? error.problem : "failed";
+    // A refused key is the office's to fix; the manager sees that the assistant isn't connected.
+    if (problem === "key") return answer({ code: "off" }, 503);
+    return answer({ code: problem }, problem === "busy" ? 429 : problem === "timeout" ? 504 : problem === "too-long" ? 413 : 502);
+  }
+}

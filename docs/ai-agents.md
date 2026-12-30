@@ -13,7 +13,7 @@ change carries "Claude از طرف سارا") or is **its own teammate** (admins
 
 ## Making a key
 
-Portal → **دستیارهای هوشمند / AI agents** → **New agent key**. Pick the
+Portal → **دستیارهای بیرونی / Outside AI agents** → **New agent key**. Pick the
 assistant, who it works for, what it may do (read, tasks, sales, operations,
 chat), whether it asks before sensitive changes, and how long the key lasts.
 The key is shown once; only its SHA-256 hash is stored. Revoke it on the same page.

@@ -223,12 +223,32 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((r) => r.some((c) => c.trim()));
 }
 
+/** Letters that some programs write as numbers (&#1606;), which the workbook reader leaves as they are. */
+export function decodeLetters(text: string) {
+  return text.replace(/&#(x[0-9a-f]{1,6}|\d{1,7});/gi, (all, n: string) => {
+    const code = /^x/i.test(n) ? parseInt(n.slice(1), 16) : Number(n);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
+  });
+}
+
+/** Drops empty text cells, which some programs write and the workbook reader refuses. */
+export function dropEmptyTexts(sheetXml: string) {
+  return sheetXml.replace(/<c\b[^>]*\bt="inlineStr"[^>]*?(?:\/>|>(?:<is>)?(?:<t\b[^>]*?(?:\/>|><\/t>))?(?:<\/is>|<is\/>)?<\/c>)/g, "");
+}
+
+async function withoutEmptyTexts(file: File) {
+  const { strFromU8, strToU8, unzipSync, zipSync } = await import("fflate");
+  const parts = unzipSync(new Uint8Array(await file.arrayBuffer()));
+  for (const name of Object.keys(parts)) if (/^xl\/worksheets\/[^/]+\.xml$/.test(name)) parts[name] = strToU8(dropEmptyTexts(strFromU8(parts[name])));
+  return new Blob([zipSync(parts, { level: 0 }) as BlobPart]);
+}
+
 /** Opens a .xlsx or .csv file. Throws "format" for anything else, such as an old .xls. */
 export async function openCompanyFile(file: File): Promise<RawSheet[]> {
   const name = file.name.toLowerCase();
   if (/\.(?:csv|tsv|txt)$/.test(name)) return [{ name: file.name, rows: parseCsv(await file.text()) }];
   if (!/\.xlsx$/.test(name)) throw new Error("format");
   const { default: readWorkbook } = await import("read-excel-file/browser");
-  const sheets = await readWorkbook(file);
-  return sheets.map((s) => ({ name: s.sheet, rows: s.data as Cell[][] }));
+  const sheets = await readWorkbook(file).catch(async () => readWorkbook(await withoutEmptyTexts(file)));
+  return sheets.map((s) => ({ name: s.sheet, rows: (s.data as Cell[][]).map((r) => r.map((c) => (typeof c === "string" ? decodeLetters(c) : c))) }));
 }

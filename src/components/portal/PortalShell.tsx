@@ -3,37 +3,38 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
-  Bot,
-  Settings2,
   Bell,
+  Bot,
   Building2,
-  Globe2,
   CalendarDays,
   Check,
   ChevronDown,
   CircleHelp,
   CloudOff,
+  Globe2,
   GraduationCap,
+  KeyRound,
   Landmark,
   LayoutDashboard,
   ListTodo,
-  KeyRound,
   LogOut,
-  MessagesSquare,
   Map as MapIcon,
   Menu,
+  MessagesSquare,
   Moon,
   MoreHorizontal,
   PackageCheck,
   RefreshCw,
   Search,
+  Settings2,
   Smartphone,
+  SmilePlus,
+  Sparkles,
   SquareKanban,
-  TriangleAlert,
   Sun,
+  TriangleAlert,
   Users,
   X,
-  SmilePlus,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -136,6 +137,7 @@ function Shell({
         label: fa ? "عملیات" : "Operations",
         items: [
           { href: base, label: t(lang, "overview"), icon: <LayoutDashboard className={icon} />, match: (p) => p === base },
+          ...(can.manage ? [{ href: `${base}/assistant`, label: fa ? "دستیار" : "Assistant", icon: <Sparkles className={icon} />, match: (p: string) => p.startsWith(`${base}/assistant`) }] : []),
           { href: `${base}/upcoming`, label: fa ? "کارهای پیش رو" : "Upcoming", icon: <CalendarDays className={icon} />, match: (p) => p.startsWith(`${base}/upcoming`) },
           { href: `${base}/map`, label: t(lang, "map"), icon: <MapIcon className={icon} />, match: (p) => p.startsWith(`${base}/map`) },
           { href: `${base}/handover`, label: t(lang, "handover"), icon: <PackageCheck className={icon} />, match: (p) => p.startsWith(`${base}/handover`) },
@@ -199,7 +201,7 @@ function Shell({
     ];
     // With requests waiting, the link opens them.
     team.push({ href: accessRequests ? `${base}/team?tab=requests` : `${base}/team`, label: t(lang, "team"), icon: <Users className={icon} />, match: (p) => p.startsWith(`${base}/team`), badge: accessRequests });
-    team.push({ href: `${base}/agents`, label: fa ? "دستیارهای هوشمند" : "AI agents", icon: <Bot className={icon} />, match: (p) => p.startsWith(`${base}/agents`) });
+    team.push({ href: `${base}/agents`, label: fa ? "دستیارهای بیرونی" : "Outside AI agents", icon: <Bot className={icon} />, match: (p) => p.startsWith(`${base}/agents`) });
     if (can.manage) team.push({ href: `${base}/settings`, label: t(lang, "settings"), icon: <Settings2 className={icon} />, match: (p) => p.startsWith(`${base}/settings`) });
     out.push({ label: fa ? "تیم و سازمان" : "Team and setup", items: team });
     return out;

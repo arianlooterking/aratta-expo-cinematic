@@ -103,7 +103,7 @@ export function Agents() {
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6 lg:py-7">
       <PageHeader
         eyebrow={fa ? "تیم و سازمان" : "Team and setup"}
-        title={fa ? "دستیارهای هوشمند" : "AI agents"}
+        title={fa ? "دستیارهای بیرونی" : "Outside AI agents"}
         hint={
           fa
             ? "به Claude، ChatGPT یا Grok کلید بدهید تا از طرف شما یا به‌عنوان یک هم‌تیمی کار کنند: کار بسازند، پیگیری ثبت کنند، مشکل غرفه گزارش دهند و در گفتگو پیام بگذارند. همه‌چیز با نام عامل ثبت می‌شود."
