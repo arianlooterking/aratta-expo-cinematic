@@ -103,6 +103,11 @@ account that first used Google can be given a password later and keeps both.
   short profile: full name and mobile (required), company, job title and why
   they need access. They then see "Your request is with the admins", or the
   decision and the reason once an admin has decided.
+- They also choose a picture: one of the built-in ones, a photo of their own, or their
+  Google picture. It becomes their picture in the portal when they are approved. Photos are
+  cut square and made small on the device, then kept in the public folder `avatars`.
+- Every owner and admin gets a notification for each new request, which opens it. The
+  notification goes away for everyone once somebody has decided.
 - Owners and admins find them in **Team and staff → Access requests** (the
   menu shows how many are waiting). Each request shows how the person signed
   up; an email and password sign-up is marked **Email not verified**, because
@@ -121,7 +126,8 @@ account that first used Google can be given a password later and keeps both.
   itself. If an admin later gives that colleague a starting password, the
   unverified account is deleted first, so whoever made it loses it.
 - Approvals and declines are in the change history with who and when. The
-  database side is `supabase/migrations/20261112140000_access_requests.sql`.
+  database side is `supabase/migrations/20261112140000_access_requests.sql`, with pictures
+  and notifications in `supabase/migrations/20261230210000_pictures_and_request_alerts.sql`.
 
 ## Turning on Google and Apple sign-in
 
@@ -176,10 +182,9 @@ Without these, Supabase sends people back to its default Site URL (often
 `http://localhost:3000`) instead of the site.
 
 1. Authentication → **URL Configuration** → **Site URL**: the production site,
-   `https://aratta-expo-cinematic.vercel.app` (or your custom domain).
+   `https://arattaexpo.ir`.
 2. **Redirect URLs**, add each of:
-   - `https://aratta-expo-cinematic.vercel.app/auth/callback` (and the custom
-     domain's `/auth/callback` if you use one),
+   - `https://arattaexpo.ir/**` and `https://arattaexpo.liara.run/**`,
    - `https://aratta-expo-cinematic-*.vercel.app/**` for Vercel preview
      deployments,
    - `ir.arattaexpo.staff://auth/callback` for the iOS and Android apps,

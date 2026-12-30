@@ -1,95 +1,107 @@
 # Going live on arattaexpo.ir
 
-The order matters: the last step is the only one visitors notice, and it can be
-undone by putting the old address records back.
+The order matters: changing the name servers is the only step visitors notice, and it can
+be undone.
 
 ## 1. Database update (once)
 
-Two updates are waiting for the hosted database, in this order:
+Four updates are waiting for the hosted database. They depend on each other's order:
 
 1. `supabase/migrations/20261112140000_access_requests.sql` (sign-in with Google or
    Apple, access requests and their approval)
 2. `supabase/migrations/20261230150000_website_inbox_and_news.sql` (requests from
    the website, news published from the portal, pictures for news)
+3. `supabase/migrations/20261230190000_service_alerts.sql` (the people responsible are told
+   when a booth is sold, needs furniture or needs another service)
+4. `supabase/migrations/20261230210000_pictures_and_request_alerts.sql` (profile pictures
+   and a notification to owners and admins for every new access request; it also switches
+   **Allow access requests** on)
 
-A third one waits for its own approval:
-`supabase/migrations/20261230190000_service_alerts.sql` (the people responsible are told
-when a booth is sold, needs furniture or needs another service). It changes no table and
-does not depend on the other two.
+They add tables, functions and two public picture folders, and replace the functions that
+hand out a starting password and connect a new account to its colleague. If a confirmed
+account already exists for a colleague's email, it is connected to that colleague. Nothing
+is deleted. Run them as one transaction in Supabase's SQL editor, so that either all of it
+is saved or none of it. Until they run, the website's forms work by email, nobody outside
+the company can ask to join and the portal's Website page says that it isn't connected yet.
 
-The first two add tables, functions and a public picture folder, and the first one also replaces the
-functions that hand out a starting password and connect a new account to its colleague. If a
-confirmed account already exists for a colleague's email, it is connected to that colleague.
-Nothing is deleted. Until they run, the website's forms work by email and the portal's
-Website page says that it isn't connected yet.
+## 2. The app at Liara
 
-## 2. Settings in Vercel
+The site runs at Liara (platform Next.js, 2 GB of memory for the build; running takes about
+160 MB). `liara.json` holds the port, the build location, the health check and the daily
+job, and `deploy/liara.env` the public settings that the build needs.
 
-| Name | Value | Needed for |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | `https://arattaexpo.ir` | links in search results, the sitemap, shared previews |
-| `SUPABASE_SERVICE_ROLE_KEY` | from Supabase, Settings, API keys | AI agents only; everything else works without it |
+- **Variables in Liara's console, Settings:** `ARATTA_HOST` = `liara`. It makes
+  `npm run build` build only the small Next.js server. Secrets go there too, entered by the
+  owner and never in a file: `SUPABASE_SERVICE_ROLE_KEY` for AI agents and
+  `ASSISTANT_URL`, `ASSISTANT_MODEL`, `ASSISTANT_KEY` for the assistant (`docs/assistant.md`).
+- **Publishing:** the app is connected to this repository. New deployment, GitHub, manual
+  deployment publishes the newest commit of the chosen branch. Automatic publishing is off,
+  so unfinished work never reaches visitors by itself. The old version keeps answering until
+  the new one passes its health check.
+- **Never add `envs` to `liara.json`:** it replaces every variable entered in the console.
+  With GitHub, Liara also reads the file more strictly than its command line tool does: the
+  health check has to be a list, not one string (`tests/liara-settings.test.mjs`).
+- The address `arattaexpo.liara.run` stops working a week after the first deployment, so the
+  domain has to be connected before that.
+- A failed deployment shows its reason in the app's history, or through the deployment
+  entry that Liara leaves on the commit in GitHub.
 
-`NEXT_PUBLIC_SITE_URL` is read while building, so publish once more after changing it.
+## 3. Address records
 
-## 3. Domain at the host
+The name servers move from MrServers (`dns1/dns2/dns3.mrservers.net`, no access) to Liara
+(`ns1.liara.zone`, `ns2.liara.zone`), and Liara's DNS holds every record. Name servers are
+changed at NIC.ir.
 
-The host is not decided yet (Liara is the preferred one). Add `arattaexpo.ir` and
-`www.arattaexpo.ir` there first, with `www` redirecting to the plain address, and write
-down the address records the host asks for. In Vercel that is Project settings, Domains.
-
-## 4. Address records at the domain's DNS provider
-
-The domain uses the name servers `dns1/dns2/dns3.mrservers.net`, so the records are
-edited in the MrServers panel. NIC.ir only has to be opened if the name servers
-themselves change, and they should stay as they are.
-
-**Mail comes first.** Read from public DNS on 30 December 2026:
+**Mail comes first.** Read from public DNS on 30 December 2026, before the move:
 
 | Type | Name | Value | What it means |
 | --- | --- | --- | --- |
-| A | `@` | `65.109.241.227` | old website and mail server, the same machine |
+| A | `@`, `ftp` | `65.109.241.227` | old website and mail server, the same machine |
 | MX | `@` | `0 arattaexpo.ir.` | mail follows the website's address |
 | CNAME | `mail`, `www` | `arattaexpo.ir.` | both follow it too |
 | TXT | `@` | `v=spf1 ip4:65.109.200.149 ip4:138.201.141.102 +a +mx ~all` | allowed senders |
-| TXT | `default._domainkey` | present | DKIM signature, stays as it is |
+| TXT | `default._domainkey` | public key | signature on outgoing mail (DKIM) |
 
-Moving `@` today would take info@arattaexpo.ir down with it. Every record lives four hours
-in other servers' memory (TTL 14400), so each step below needs that long to settle.
+There is no DMARC record, no `webmail`, `cpanel` or `autodiscover` name and no `SRV` record.
 
-**Step A, at least a day before the move. The website does not change.**
+Moving `@` alone would take info@arattaexpo.ir down with it. The zone at Liara therefore
+gives mail an address of its own:
 
-1. Export or photograph the whole zone. The table above holds only what public DNS answers.
-2. Lower the TTL of `@`, `www`, `mail` and `MX` to 300. Wait four hours.
-3. Replace the `mail` CNAME with an A record: `mail` to `65.109.241.227`. A mail server's
-   name may not be a CNAME, so this has to come before the next line.
-4. Change `MX` to `0 mail.arattaexpo.ir.`
-5. In SPF, add `ip4:65.109.241.227` and leave the rest.
-6. Send a mail in and a mail out from two other providers. Check that phones and computers
-   with a mail app use `mail.arattaexpo.ir`, not `arattaexpo.ir`, and accept its certificate.
+| Type | Name | Value |
+| --- | --- | --- |
+| A | `mail`, `webmail`, `ftp` | `65.109.241.227` |
+| MX | `@` | `10 mail.arattaexpo.ir` |
+| TXT | `@` | `v=spf1 ip4:65.109.241.227 ip4:65.109.200.149 ip4:138.201.141.102 +mx ~all` |
+| TXT | `default._domainkey` | the same public key, character for character |
+| | `@`, `www` | the app; Liara writes these when the domain is added to it |
 
-To go back from step A: put `MX` and the `mail` CNAME back as in the table.
+Before changing the name servers, compare this zone with public DNS once more: records may
+have changed since. After the change:
 
-**Step B, the move.** Only after step A has worked for a day.
+- Some senders still remember the old records for up to four hours. Their mail can arrive
+  late; it is sent again, not lost.
+- Phones and computers with a mail app must use `mail.arattaexpo.ir` as the server. Those
+  set to `arattaexpo.ir` stop working. Webmail is at `https://mail.arattaexpo.ir:2096`.
 
-| Type | Name | Now | New, if the host is Vercel |
-| --- | --- | --- | --- |
-| A | `@` | `65.109.241.227` | `216.150.1.1` and `216.150.16.1` |
-| CNAME | `www` | `arattaexpo.ir.` | `ba5cca0feca79fb0.vercel-dns-017.com.` |
-
-For another host, use the values it shows next to the domain; they win over this table.
-Remove any `AAAA` record on `@` and `www`. Leave `mail`, `MX` and every `TXT` alone.
-
-To go back from step B: put `65.109.241.227` on `@` and `arattaexpo.ir.` on `www` again.
-With the TTL at 300 that takes minutes. Raise the TTL again after a quiet week.
+**To go back:** put `dns1/dns2/dns3.mrservers.net` back at NIC.ir. Changes of name servers
+under `.ir` can take up to 72 hours to be seen everywhere, so for a problem with the website
+alone it is quicker to point `@` at `65.109.241.227` in Liara's DNS.
 
 **Keep the old hosting account paid.** The mailboxes live on that machine even after the
 website has left it.
 
+## 4. Domain in the app
+
+Liara, the app, Domains: add `arattaexpo.ir` and `www.arattaexpo.ir`, turn on the free
+certificate for both and let `www` redirect to the plain address. The certificate is issued
+once the name servers have changed.
+
 ## 5. Sign-in addresses in Supabase
 
 Authentication, URL configuration: set the Site URL to `https://arattaexpo.ir` and add
-`https://arattaexpo.ir/**` to the redirect list. Keep the entries that are already there.
+`https://arattaexpo.ir/**` and `https://arattaexpo.liara.run/**` to the redirect list. Keep
+the entries that are already there. Without them, signing in with Google ends on the old
+address.
 
 ## 6. Check after the move
 
@@ -119,6 +131,7 @@ Authentication, URL configuration: set the Site URL to `https://arattaexpo.ir` a
 
 ## Where it runs
 
+The public address runs at Liara. The branch's test address runs at Vercel, where
 `vercel.json` keeps the server functions in Frankfurt (`fra1`), next to the database.
 Moving the database to another region means changing that line too.
 
