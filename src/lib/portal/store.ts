@@ -31,6 +31,29 @@ function matches(row: AnyRow, filter: Collection["filter"]) {
   return !filter || String(row[filter.column] ?? "") === filter.value;
 }
 
+/**
+ * Joins a fresh copy from the server with what the screen holds. A row that
+ * changed on this device while the copy was on its way is newer and wins; one
+ * the server no longer has was deleted elsewhere and goes.
+ */
+export function mergeReload(before: readonly AnyRow[], now: readonly AnyRow[], server: readonly AnyRow[]): AnyRow[] {
+  const seen = new Map(before.map((r) => [r.id, r]));
+  const current = new Map(now.map((r) => [r.id, r]));
+  const out = new Map<string, AnyRow>();
+  for (const row of server) {
+    // Deleted here while loading: don't bring it back.
+    if (seen.has(row.id) && !current.has(row.id)) continue;
+    out.set(row.id, row);
+  }
+  for (const row of now) if (seen.get(row.id) !== row) out.set(row.id, row);
+  return [...out.values()];
+}
+
+/** Errors that another try will not fix: no access, or the table isn't there yet. */
+export function isLastingError(message: string | null | undefined) {
+  return Boolean(message) && /^not-permitted$|could not find the table|does not exist|schema cache/i.test(message!);
+}
+
 export abstract class PortalStore {
   abstract readonly mode: "live" | "demo";
   protected collections = new Map<string, Collection>();
@@ -125,7 +148,18 @@ export abstract class PortalStore {
     }
   }
 
+  /** Adds complete rows to every open collection with one repaint. */
+  protected applyMany(table: PortalTable, added: readonly AnyRow[]) {
+    for (const c of this.collectionsOf(table)) {
+      const byId = new Map(c.state.rows.map((r) => [r.id, r]));
+      for (const row of added) if (matches(row, c.filter)) byId.set(row.id, row);
+      this.setState(c, { rows: [...byId.values()] });
+    }
+  }
+
   abstract insert<T extends PortalTable>(table: T, row: Insert<T> & { id: string }): Promise<MutationResult<Row<T>>>;
+  /** Adds many rows at once, e.g. an imported list. Stops at the first refusal and says how many were saved. */
+  abstract insertMany<T extends PortalTable>(table: T, rows: ReadonlyArray<Insert<T> & { id: string }>): Promise<{ ok: boolean; saved: number }>;
   abstract update<T extends PortalTable>(table: T, id: string, patch: Patch<T>): Promise<MutationResult<Row<T>>>;
   abstract remove<T extends PortalTable>(table: T, id: string): Promise<MutationResult<Row<T>>>;
   abstract markNotificationsRead(ids?: string[]): Promise<void>;

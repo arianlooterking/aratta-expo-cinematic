@@ -413,6 +413,15 @@ export class DemoStore extends PortalStore {
     return { ok: true, row: full as unknown as Row<T> };
   }
 
+  async insertMany<T extends PortalTable>(table: T, rows: ReadonlyArray<Insert<T> & { id: string }>) {
+    let saved = 0;
+    for (const row of rows) {
+      if (!(await this.insert(table, row)).ok) return { ok: false, saved };
+      saved += 1;
+    }
+    return { ok: true, saved };
+  }
+
   async update<T extends PortalTable>(table: T, id: string, patch: Patch<T>): Promise<MutationResult<Row<T>>> {
     const before = this.tables[table].get(id);
     if (!before) return { ok: false, error: "missing" };

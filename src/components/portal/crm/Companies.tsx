@@ -1,8 +1,8 @@
 "use client";
 
-import { Building2, Download, Phone, Plus, Search } from "lucide-react";
+import { Building2, Download, FileSpreadsheet, Phone, Plus, Search } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { toCsv } from "@/lib/portal/finance";
@@ -17,6 +17,7 @@ import { normalizeSearch } from "../SearchPalette";
 import { usePageTour } from "../Tour";
 import { Button, Card, Empty, Pill, Segmented, Select, Skeleton } from "../ui";
 import { CompanyForm } from "./CompanyForm";
+import { ImportCompanies } from "./ImportCompanies";
 import { downloadText, PageHeader, StagePill } from "./shared";
 
 type Scope = "all" | "current" | "past" | "never";
@@ -49,6 +50,8 @@ export function Companies() {
   const [sort, setSort] = useState<Sort>("name");
   const [limit, setLimit] = useState(60);
   const [creating, setCreating] = useState(false);
+  const params = useSearchParams();
+  const [importing, setImporting] = useState(params.get("import") === "1");
 
   const rows = useMemo<Row[]>(() => {
     const current = x.exhibition?.id;
@@ -137,6 +140,11 @@ export function Companies() {
             <Button icon={<Download className="size-4" />} onClick={exportCsv} className="hidden sm:inline-flex">
               {fa ? "خروجی اکسل" : "Export CSV"}
             </Button>
+            {can.edit ? (
+              <Button icon={<FileSpreadsheet className="size-4" />} onClick={() => setImporting(true)}>
+                {fa ? "ورود از اکسل" : "Import Excel"}
+              </Button>
+            ) : null}
             {can.edit ? (
               <Button tone="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)} data-tour="crm-new">
                 {fa ? "شرکت جدید" : "New company"}
@@ -310,6 +318,7 @@ export function Companies() {
           <Pill>{fa ? `${num(lang, shown.length)} نتیجه` : `${shown.length} results`}</Pill>
         </p>
       ) : null}
+      <ImportCompanies open={importing} onClose={() => setImporting(false)} />
       <CompanyForm open={creating} onClose={() => setCreating(false)} onSaved={(c) => router.push(`${base}/crm/${c.id}`)} />
     </div>
   );

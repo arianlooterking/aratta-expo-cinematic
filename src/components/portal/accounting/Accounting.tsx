@@ -11,6 +11,7 @@ import { ageBucketLabel, invoiceKindLabel, invoiceStatusLabel, paymentMethodLabe
 import type { Company, Invoice, Payment } from "@/lib/portal/types";
 import { useExhibition } from "../ExhibitionProvider";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
+import { NoExhibition } from "../SetupCard";
 import { normalizeSearch } from "../SearchPalette";
 import { usePageTour } from "../Tour";
 import { Button, Card, Empty, Pill, Progress, Segmented, Select, Skeleton } from "../ui";
@@ -45,6 +46,8 @@ export function Accounting() {
       </div>
     );
   }
+
+  if (x.ready && !x.exhibition) return <NoExhibition />;
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6 lg:py-7">

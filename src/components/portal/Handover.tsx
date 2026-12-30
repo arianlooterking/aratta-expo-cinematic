@@ -8,6 +8,7 @@ import { num, percent, pick, sep } from "@/lib/portal/format";
 import type { Booth, EquipmentOrder } from "@/lib/portal/types";
 import { useExhibition } from "./ExhibitionProvider";
 import { usePortal } from "./PortalProvider";
+import { NoExhibition } from "./SetupCard";
 import { normalizeSearch } from "./SearchPalette";
 import { equipmentPatch, nextEquipmentStep } from "@/lib/portal/furniture";
 import { CrewBar, useCrew } from "./crew";
@@ -102,6 +103,7 @@ export function Handover() {
       </div>
     );
   }
+  if (!x.exhibition) return <NoExhibition icon={<PackageCheck className="size-6" />} />;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 sm:px-6 lg:py-7">

@@ -127,7 +127,12 @@ function sameEdition(a: PublicExhibition, b: PublicExhibition) {
  * announced dates. A portal listing replaces the same edition kept in the code.
  */
 export function mergeCalendar(live: readonly PublicExhibition[], series: readonly PublicExhibition[]) {
-  const all = [...live, ...series.filter((s) => !live.some((l) => sameEdition(l, s)))];
+  const listed = live.map((l) => {
+    const known = series.find((s) => sameEdition(l, s));
+    // The portal has no picture, sectors or announcement link; keep the known ones.
+    return known ? { ...l, image: known.image, sectors: l.sectors.length ? l.sectors : known.sectors, sourceHref: l.sourceHref ?? known.sourceHref } : l;
+  });
+  const all = [...listed, ...series.filter((s) => !live.some((l) => sameEdition(l, s)))];
   const byDay = (a: PublicExhibition, b: PublicExhibition) => (a.startsOn ?? "9999").localeCompare(b.startsOn ?? "9999");
   return [...all].sort(byDay);
 }

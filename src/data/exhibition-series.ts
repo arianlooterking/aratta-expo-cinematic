@@ -20,6 +20,7 @@ type SeriesSpec = {
   startsOn?: string;
   endsOn?: string;
   registrationOpen?: boolean;
+  edition?: number;
   fa: SeriesText;
   en: SeriesText;
 };
@@ -34,6 +35,7 @@ const SERIES: SeriesSpec[] = [
     startsOn: "2027-01-25",
     endsOn: "2027-01-27",
     registrationOpen: true,
+    edition: 2,
     fa: {
       name: "دومین نمایشگاه تخصصی معدن و صنایع معدنی جنوب استان کرمان (جیمکس ۱۴۰۵)",
       summary: "معدن، صنایع معدنی، ماشین‌آلات و تجهیزات وابسته و ماشین‌آلات مهندسی و راه‌سازی. ثبت‌نام و جانمایی غرفه‌ها آغاز شده است.",
@@ -142,4 +144,34 @@ export function getExhibitionSeries(lang: CalendarLang): PublicExhibition[] {
       sourceHref: s.sourceHref.startsWith("/") ? `/${lang}${s.sourceHref}` : s.sourceHref,
     };
   });
+}
+
+export type AnnouncedEdition = {
+  key: string;
+  color: string;
+  starts_on: string;
+  ends_on: string;
+  registration_open: boolean;
+  edition: number | undefined;
+} & Record<`${"name" | "summary" | "city" | "venue"}_${"fa" | "en"}`, string>;
+
+/** Announced editions that are not over, to start the same exhibition in the portal with one tap. */
+export function announcedEditions(now = new Date()): AnnouncedEdition[] {
+  const today = now.toISOString().slice(0, 10);
+  return SERIES.filter((s) => s.startsOn && (s.endsOn ?? s.startsOn) >= today).map((s) => ({
+    key: s.key,
+    color: s.color,
+    starts_on: s.startsOn!,
+    ends_on: s.endsOn ?? s.startsOn!,
+    registration_open: Boolean(s.registrationOpen),
+    edition: s.edition,
+    name_fa: s.fa.name,
+    name_en: s.en.name,
+    summary_fa: s.fa.summary,
+    summary_en: s.en.summary,
+    city_fa: s.fa.city,
+    city_en: s.en.city,
+    venue_fa: s.fa.venue,
+    venue_en: s.en.venue,
+  }));
 }

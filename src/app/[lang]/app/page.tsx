@@ -6,6 +6,8 @@ import { AppDownloads } from "@/components/native/AppDownloads";
 import { getContent } from "@/data/aratta-content";
 import { isLang, languages } from "@/lib/lang";
 import { fetchAppRelease } from "@/lib/native/releases";
+import { staffWebAppMetadata } from "@/lib/native/web-app";
+import { StaffWebApp } from "@/components/native/StaffWebApp";
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -19,11 +21,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   return {
+    ...staffWebAppMetadata(lang === "en" ? "en" : "fa"),
     title: lang === "fa" ? "اپلیکیشن کارکنان | اَرَتَ" : "Staff app | Aratta",
     description:
       lang === "fa"
-        ? "دانلود اپلیکیشن کارکنان اَرَتَ برای اندروید و آیفون."
-        : "Download the Aratta staff app for Android and iPhone.",
+        ? "نصب پورتال کارکنان اَرَتَ روی گوشی و کامپیوتر."
+        : "Install the Aratta staff portal on a phone or computer.",
     alternates: { canonical: `/${lang}/app`, languages: { fa: "/fa/app", en: "/en/app" } },
     // For the team, not for exhibitors searching the site.
     robots: { index: false, follow: true },
@@ -58,6 +61,7 @@ export default async function AppPage({ params }: Props) {
         </div>
       </main>
       <SiteFooter content={getContent(lang)} />
+      <StaffWebApp worker={false} />
     </>
   );
 }

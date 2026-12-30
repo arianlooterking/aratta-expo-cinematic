@@ -40,6 +40,7 @@ import { newId, type AnyRow } from "@/lib/portal/store";
 import type { Booth, BoothStatus, FeatureKind, Hall, HallFeature, Patch } from "@/lib/portal/types";
 import { useExhibition } from "../ExhibitionProvider";
 import { usePortal } from "../PortalProvider";
+import { NoExhibition } from "../SetupCard";
 import { AvatarStack, StaffAvatar } from "../people";
 import { normalizeSearch } from "../SearchPalette";
 import { Button, Empty, IconButton, Kbd, MenuItem, Segmented, Sheet, Skeleton, TonePill } from "../ui";
@@ -543,13 +544,7 @@ export function MapWorkspace() {
       </div>
     );
   }
-  if (!x.exhibition) {
-    return (
-      <div className="p-6">
-        <Empty icon={<MapIcon className="size-6" />} title={fa ? "اول یک نمایشگاه بسازید" : "Create an exhibition first"} />
-      </div>
-    );
-  }
+  if (!x.exhibition) return <NoExhibition icon={<MapIcon className="size-6" />} />;
 
   const panelOpen = Boolean(selectedBooth || selectedFeature || (editing && selected.size > 1));
 

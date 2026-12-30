@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>اَرَتَ</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #f4f5f1; --card: #fff; --ink: #14231d; --muted: #5c6a63; --line: #dfe3dc; --brand: #12503d; --on: #fff; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0d1412; --card: #151d1a; --ink: #eef3f0; --muted: #9dada5; --line: #26312d; --brand: #e3bd77; --on: #0b1d18; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--bg); color: var(--ink); font-family: Vazirmatn, "Segoe UI", Tahoma, system-ui, sans-serif; }
+      main { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 32px 24px; text-align: center; }
+      img { width: 72px; height: 72px; border-radius: 18px; }
+      h1 { margin: 20px 0 8px; font-size: 20px; }
+      p { margin: 0; color: var(--muted); line-height: 1.9; font-size: 15px; }
+      button { margin-top: 24px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 14px; background: var(--brand); color: var(--on); font: inherit; font-weight: 700; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main role="status">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 2 20 20" /><path d="M5.78 5.78A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.31-.2" /><path d="M21.53 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7 7 0 0 0 10 5.07" /></svg>
+      <h1 id="t">اینترنت وصل نیست</h1>
+      <p id="b">پورتال به محض وصل شدن خودش باز می شود.</p>
+      <button id="r" type="button">تلاش دوباره</button>
+    </main>
+    <script>
+      if (location.pathname.startsWith("/en")) {
+        document.documentElement.lang = "en";
+        document.documentElement.dir = "ltr";
+        t.textContent = "You're offline";
+        b.textContent = "The portal opens by itself as soon as you're connected.";
+        r.textContent = "Try again";
+      }
+      r.onclick = () => location.reload();
+      addEventListener("online", () => location.reload());
+      setInterval(() => fetch("/api/version", { cache: "no-store" }).then((x) => x.ok && location.reload()).catch(() => {}), 10000);
+    </script>
+  </body>
+</html>

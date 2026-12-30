@@ -246,7 +246,7 @@ export function Upcoming() {
 
       {/* Season: where every exhibition's build, show and strike fall in the next six months. */}
       <Card className="p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h2 className="flex items-center gap-2 text-[15px] font-semibold">
             <CalendarDays className="size-4 text-p-ink-3" />
             {fa ? "فصل پیش رو" : "The season ahead"}
@@ -263,7 +263,7 @@ export function Upcoming() {
             season.bars.map((bar) => {
               const e = maps.exhibition.get(bar.exhibitionId)!;
               return (
-                <div key={bar.exhibitionId} className="grid grid-cols-[minmax(0,9rem)_1fr] items-center gap-3 sm:grid-cols-[minmax(0,14rem)_1fr]">
+                <div key={bar.exhibitionId} className="grid items-center gap-x-3 gap-y-1 max-sm:py-1 sm:grid-cols-[minmax(0,14rem)_1fr]">
                   <span className="flex min-w-0 items-center gap-2 text-[13px] font-medium">
                     <span className="size-2.5 shrink-0 rounded-full" style={{ background: e.color }} />
                     <span className="truncate">{pick(lang, e.name_fa, e.name_en)}</span>
@@ -497,8 +497,8 @@ function SeasonMonths({ from, to, lang }: { from: number; to: number; lang: "fa"
     d.setMonth(d.getMonth() + 1);
   }
   return (
-    <div className="mt-3 grid grid-cols-[minmax(0,9rem)_1fr] gap-3 sm:grid-cols-[minmax(0,14rem)_1fr]">
-      <span className="text-[11px] text-p-ink-3">{lang === "fa" ? "امروز" : "Today"}</span>
+    <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,14rem)_1fr]">
+      <span className="hidden text-[11px] text-p-ink-3 sm:block">{lang === "fa" ? "امروز" : "Today"}</span>
       <span className="relative h-4">
         {marks.map((m) => (
           <span key={m.at} className="absolute top-0 -translate-x-1/2 text-[11px] text-p-ink-3 rtl:translate-x-1/2" style={{ insetInlineStart: `${m.at}%` }}>

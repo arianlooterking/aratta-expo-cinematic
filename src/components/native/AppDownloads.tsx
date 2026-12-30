@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { Lang } from "@/lib/lang";
 import { formatSize, type AppRelease } from "@/lib/native/releases";
+import { InstallCard } from "./InstallCard";
 import { QrCode } from "./QrCode";
 
 /**
@@ -194,12 +195,12 @@ export function AppDownloads({
           ? [
               "این صفحه را روی گوشی باز کنید و «دانلود برای اندروید» را بزنید، یا کد را با دوربین گوشی اسکن کنید.",
               "فایل دانلودشده را باز کنید. اگر گوشی پرسید، اجازه نصب از مرورگر («نصب برنامه‌های ناشناس») را بدهید.",
-              "Aratta Staff را باز کنید و با حساب کاری Google یا Apple وارد شوید.",
+              "Aratta Staff را باز کنید و با ایمیل و گذرواژه کاری خود وارد شوید.",
             ]
           : [
               "Open this page on the phone and tap “Download for Android”, or scan the code with the phone camera.",
               "Open the downloaded file. If the phone asks, allow your browser to install apps (“Install unknown apps”).",
-              "Open Aratta Staff and sign in with your work Google or Apple account.",
+              "Open Aratta Staff and sign in with your work email and password.",
             ]
       }
       note={
@@ -230,12 +231,12 @@ export function AppDownloads({
           ? [
               "برنامه TestFlight را از App Store نصب کنید.",
               "این لینک را روی آیفون باز کنید و «Accept» و سپس «Install» را بزنید.",
-              "Aratta Staff را باز کنید و با حساب کاری Google یا Apple وارد شوید.",
+              "Aratta Staff را باز کنید و با ایمیل و گذرواژه کاری خود وارد شوید.",
             ]
           : [
               "Install the TestFlight app from the App Store.",
               "Open this link on the iPhone, tap Accept, then Install.",
-              "Open Aratta Staff and sign in with your work Google or Apple account.",
+              "Open Aratta Staff and sign in with your work email and password.",
             ]
       }
       note={fa ? "نسخه‌های تازه از طریق TestFlight خودکار می‌رسند." : "New versions arrive through TestFlight automatically."}
@@ -290,6 +291,7 @@ export function AppDownloads({
 
   return (
     <div className="grid gap-5">
+      <InstallCard lang={lang} styles={s} />
       <div className="grid gap-5 md:grid-cols-2">
         {androidCard}
         {iosCard}

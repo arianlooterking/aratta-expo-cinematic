@@ -13,6 +13,7 @@ import { useExhibition } from "../ExhibitionProvider";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
 import { personName } from "../people";
 import { Button, Card, Empty, Field, Pill, Segmented, Select, Sheet, Skeleton, Textarea } from "../ui";
+import { NotReady } from "../website/NotReady";
 import { ChipToggles } from "./InviteSheet";
 
 /** Waiting requests, for the badge in the navigation and on the tab. Admins and owners only. */
@@ -53,6 +54,8 @@ export function AccessRequests() {
   );
   const shown = view === "pending" ? pending : decided;
   const open = (settings.rows[0] as { requests_open?: boolean } | undefined)?.requests_open ?? true;
+
+  if (requests.status === "error" && !rows.length) return <NotReady error={requests.error} />;
 
   return (
     <div className="space-y-4">

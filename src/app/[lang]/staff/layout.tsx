@@ -1,7 +1,14 @@
-import type { Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { NativeBridge } from "@/components/native/NativeBridge";
+import { StaffWebApp } from "@/components/native/StaffWebApp";
+import { staffWebAppMetadata } from "@/lib/native/web-app";
 import { isAppUserAgent } from "@/lib/native/links";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  return staffWebAppMetadata(lang === "en" ? "en" : "fa");
+}
 
 /**
  * Staff pages fill the whole screen, under the notch and home indicator, and
@@ -24,6 +31,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
     <>
       {children}
       <NativeBridge />
+      <StaffWebApp />
     </>
   );
 }

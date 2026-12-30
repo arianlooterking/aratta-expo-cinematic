@@ -1,11 +1,11 @@
 "use client";
 
 import { Bot, Check, Copy, KeyRound, Plug, ShieldCheck, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 import { AGENT_PROVIDERS, AGENT_SCOPES, AGENT_TOOLS, SCOPE_LABELS, newAgentToken, tokenHint, type AgentProvider, type AgentScope } from "@/lib/agents/tools";
 import type { Database } from "@/lib/platform/database.types";
-import { date } from "@/lib/portal/format";
+import { date, num } from "@/lib/portal/format";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { PageHeader } from "../crm/shared";
 import { usePortal } from "../PortalProvider";
@@ -27,6 +27,8 @@ async function sha256(text: string) {
  * whom it acts for and what it may touch, then follow everything it does and
  * approve the sensitive changes it asks for.
  */
+const noChange = () => () => {};
+
 export function Agents() {
   const { lang, mode, user, can, toast } = usePortal();
   const fa = lang === "fa";
@@ -72,7 +74,7 @@ export function Agents() {
   const agentById = useMemo(() => new Map((agents ?? []).map((a) => [a.id, a])), [agents]);
   const pending = actions.filter((a) => a.status === "pending");
   const shownActions = view === "pending" ? pending : actions;
-  const site = typeof window === "undefined" ? "" : window.location.origin;
+  const site = useSyncExternalStore(noChange, () => window.location.origin, () => "");
   const mcpUrl = `${site}/api/agent/mcp`;
 
   const decide = async (id: string, decision: "approve" | "reject") => {
@@ -145,7 +147,7 @@ export function Agents() {
             value={view}
             onChange={setView}
             options={[
-              { value: "pending", label: `${fa ? "منتظر تأیید" : "Waiting"} · ${pending.length}` },
+              { value: "pending", label: `${fa ? "منتظر تأیید" : "Waiting"} · ${num(lang, pending.length)}` },
               { value: "all", label: fa ? "همه" : "All" },
             ]}
           />
@@ -454,7 +456,7 @@ function ConnectGuide({ mcpUrl }: { mcpUrl: string }) {
           ))}
         </ol>
         <details className="rounded-xl border border-p-line p-3 text-sm">
-          <summary className="cursor-pointer font-medium">{fa ? `ابزارهایی که عامل‌ها دارند (${AGENT_TOOLS.length})` : `Tools agents get (${AGENT_TOOLS.length})`}</summary>
+          <summary className="cursor-pointer font-medium">{fa ? `ابزارهایی که عامل‌ها دارند (${num(lang, AGENT_TOOLS.length)})` : `Tools agents get (${AGENT_TOOLS.length})`}</summary>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {AGENT_TOOLS.map((tool) => (
               <li key={tool.name} className="rounded-lg bg-p-sunken p-2.5">

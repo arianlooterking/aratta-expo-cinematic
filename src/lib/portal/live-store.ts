@@ -2,10 +2,14 @@
 
 import type { RealtimePostgresChangesPayload, SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/platform/database.types";
-import { PortalStore, type AccessChoice, type AnyRow, type Collection, type FileBucket, type HistoryQuery, type MyProfilePatch } from "./store.ts";
+import { isLastingError, mergeReload, PortalStore, type AccessChoice, type AnyRow, type Collection, type FileBucket, type HistoryQuery, type MyProfilePatch } from "./store.ts";
 import type { AuditEntry, Insert, MutationResult, Patch, PortalTable, Row } from "./types";
 
 const PAGE = 1000;
+/** Waits between tries when a list could not be loaded. */
+const RETRY_MS = [2_000, 5_000, 15_000, 30_000, 60_000];
+/** Away longer than this, a phone may have dropped changes: read again. */
+const AWAY_MS = 90_000;
 
 function friendly(message: string | undefined) {
   if (!message) return "not-permitted";
@@ -67,37 +71,95 @@ export class LiveStore extends PortalStore {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: c.table, filter: realtimeFilter }, onChange);
     // Deletes can't be filtered; listen to all of them (only ids arrive).
     channel = channel.on("postgres_changes", { event: "DELETE", schema: "public", table: c.table }, onChange);
+
+    // Loads the whole list. Runs at the start, after a failed try, and again
+    // whenever changes may have been missed (connection back, phone unlocked).
+    let loading = false;
+    let again = false;
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const load = async () => {
+      if (cancelled) return;
+      if (loading) {
+        again = true;
+        return;
+      }
+      loading = true;
+      if (timer) clearTimeout(timer);
+      timer = null;
+      const before = c.state.rows;
+      const { rows, error } = await this.readAll(c);
+      loading = false;
+      if (cancelled) return;
+      if (error) {
+        const message = friendly(error);
+        // Rows already on screen stay there, marked offline.
+        this.setState(c, { status: before.length || c.state.status === "live" || c.state.status === "offline" ? "offline" : "error", error: message });
+        if (!isLastingError(message)) timer = setTimeout(load, RETRY_MS[Math.min(tries++, RETRY_MS.length - 1)]);
+        return;
+      }
+      tries = 0;
+      this.setState(c, { rows: mergeReload(before, c.state.rows, rows), status: "live", error: null });
+      if (again) {
+        again = false;
+        void load();
+      }
+    };
+
+    let joined = false;
     channel.subscribe((status) => {
       if (cancelled) return;
-      if (status === "SUBSCRIBED" && c.state.status === "offline") this.setState(c, { status: "live" });
+      if (status === "SUBSCRIBED") {
+        // The first time the list is already loading; later it is a reconnection.
+        if (joined) void load();
+        joined = true;
+      }
       if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
         if (c.state.status === "live") this.setState(c, { status: "offline" });
       }
     });
+    const stopWatching = this.watchReturn(() => void load());
+    void load();
 
-    (async () => {
-      const all: AnyRow[] = [];
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      stopWatching();
+      void this.sb.removeChannel(channel);
+    };
+  }
+
+  private async readAll(c: Collection): Promise<{ rows: AnyRow[]; error: string | null }> {
+    const rows: AnyRow[] = [];
+    try {
       for (let from = 0; ; from += PAGE) {
         let query = this.from(c.table).select("*").order("id").range(from, from + PAGE - 1);
         if (c.filter) query = query.eq(c.filter.column as "id", c.filter.value);
         const { data, error } = await query;
-        if (cancelled) return;
-        if (error) {
-          this.setState(c, { status: "error", error: friendly(error.message) });
-          return;
-        }
-        all.push(...(data as unknown as AnyRow[]));
-        if (!data || data.length < PAGE) break;
+        if (error) return { rows, error: error.message || "offline" };
+        rows.push(...(data as unknown as AnyRow[]));
+        if (!data || data.length < PAGE) return { rows, error: null };
       }
-      // Realtime rows that arrived while loading are newer; keep them.
-      const byId = new Map(all.map((row) => [row.id, row]));
-      for (const row of c.state.rows) byId.set(row.id, row);
-      this.setState(c, { rows: [...byId.values()], status: "live", error: null });
-    })();
+    } catch (e) {
+      return { rows, error: e instanceof Error ? e.message : "offline" };
+    }
+  }
 
+  /** Calls back when the connection returns, or the page is opened again after a while. */
+  private watchReturn(onReturn: () => void) {
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) {
+        hiddenAt = 0;
+        onReturn();
+      }
+    };
+    window.addEventListener("online", onReturn);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      cancelled = true;
-      void this.sb.removeChannel(channel);
+      window.removeEventListener("online", onReturn);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }
 
@@ -112,6 +174,22 @@ export class LiveStore extends PortalStore {
     }
     this.applyLocal(table, { type: "upsert", row: data as unknown as AnyRow, full: true });
     return { ok: true, row: data as unknown as Row<T> };
+  }
+
+  async insertMany<T extends PortalTable>(table: T, rows: ReadonlyArray<Insert<T> & { id: string }>) {
+    const CHUNK = 200;
+    let saved = 0;
+    for (let i = 0; i < rows.length; i += CHUNK) {
+      const { data, error } = await this.from(table).insert(rows.slice(i, i + CHUNK) as never).select();
+      if (error || !data) {
+        this.notify({ kind: "error", message: friendly(error?.message) });
+        return { ok: false, saved };
+      }
+      const added = data as unknown as AnyRow[];
+      this.applyMany(table, added);
+      saved += added.length;
+    }
+    return { ok: true, saved };
   }
 
   async update<T extends PortalTable>(table: T, id: string, patch: Patch<T>): Promise<MutationResult<Row<T>>> {

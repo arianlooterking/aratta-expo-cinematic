@@ -8,6 +8,18 @@ const aliases: Record<string, string> = {
   "/home-registration/": "/fa/registration",
   "/contact-us/": "/fa/contact",
   "/دهمین-نمایشگاه-بین-المللی-معدن،-صنایع/": "/fa/archive/5807",
+  // Posted on the old site after the archive was imported (22 December 2026).
+  "/بزرگان-معدنی-ایران-به-جیرفت-میآیند؛/": "/fa/news/jimex-1405",
+  // Older spellings of addresses that WordPress shortened or moved.
+  "/2020/09/24/نمایشگاه-2019-simex/": "/fa/archive/4714",
+  "/2020/09/24/نمایشگاه-سیمکس-2020/": "/fa/archive/5236",
+  "/2020/09/24/نمایشگاه-کپرکس-2020/": "/fa/archive/5253",
+  "/نمایشگاه-تخصصی-خشکبار،-قهوه،-زعفران،/": "/fa/archive/5553",
+  "/پایان-چهارمین-نمایشگاه-زنجیره-تامین-ف/": "/fa/archive/5566",
+  "/کارگاه-آموزشی-راه-بردهای-نوآورانه-در-ب/": "/fa/archive/5590",
+  "/category/latest-news/": "/fa/news",
+  "/category/uncategorized/": "/fa/news",
+  "/feed/": "/fa/news",
 };
 
 export const legacyRedirectRules = [

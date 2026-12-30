@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/portal/crm/shared";
 import { isLang } from "@/lib/lang";
 import { fetchAppRelease } from "@/lib/native/releases";
 
-export const metadata: Metadata = { title: "Aratta Staff · Phone app" };
+export const metadata: Metadata = { title: "Aratta Staff · Install the app" };
 
 export default async function PortalAppPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
@@ -16,11 +16,11 @@ export default async function PortalAppPage({ params }: { params: Promise<{ lang
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6 lg:py-7">
       <PageHeader
-        title={fa ? "اپ موبایل" : "Phone app"}
+        title={fa ? "نصب اپ" : "Install the app"}
         hint={
           fa
-            ? "همین پورتال روی اندروید و آیفون، با اعلان برای کارهایی که به شما سپرده می‌شود."
-            : "This portal on Android and iPhone, with notifications for work assigned to you."
+            ? "همین پورتال مثل یک اپ روی گوشی و کامپیوتر شما."
+            : "This portal as an app on your phone and computer."
         }
       />
       <AppDownloads

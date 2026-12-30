@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Banknote,
-  CalendarClock,
   CheckCircle2,
   Circle,
   ListChecks,
@@ -27,7 +26,8 @@ import { useExhibition } from "./ExhibitionProvider";
 import { StaffAvatar } from "./people";
 import { ProblemCard } from "./ProblemFlag";
 import { useNow, usePortal } from "./PortalProvider";
-import { Button, Card, Empty, Pill, Progress, SectionTitle, Skeleton } from "./ui";
+import { NoExhibition, SetupCard } from "./SetupCard";
+import { Button, Card, Pill, Progress, SectionTitle, Skeleton } from "./ui";
 
 const STATUSES: BoothStatus[] = ["paid", "contracted", "reserved", "held", "available", "blocked"];
 const STAGES: DealStage[] = ["lead", "contacted", "qualified", "proposal", "negotiation", "won"];
@@ -82,19 +82,14 @@ export function Overview() {
 
   if (!ready) return <OverviewSkeleton />;
   if (!exhibition) {
+    if (x.failed || !can.manage) return <NoExhibition />;
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16">
-        <Card>
-          <Empty
-            icon={<CalendarClock className="size-6" />}
-            title={fa ? "هنوز نمایشگاهی ثبت نشده" : "No exhibitions yet"}
-            hint={
-              fa
-                ? "از منوی نمایشگاه، یک نمایشگاه بسازید یا فایل اکسل را وارد کنید."
-                : "Create an exhibition from the exhibition menu, or import the Excel workbook."
-            }
-          />
-        </Card>
+      <div className="mx-auto max-w-2xl space-y-4 px-4 py-6 sm:px-6 lg:py-10">
+        <div>
+          <h1 className="text-2xl font-bold leading-tight sm:text-[28px]">{fa ? "به پورتال اَرَتَ خوش آمدید" : "Welcome to the Aratta portal"}</h1>
+          <p className="mt-1.5 text-sm leading-7 text-p-ink-3">{fa ? "با این چند قدم، کل تیم می تواند از همین امروز کار را شروع کند." : "A few steps and the whole team can start working today."}</p>
+        </div>
+        <SetupCard prominent />
       </div>
     );
   }
@@ -108,6 +103,7 @@ export function Overview() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:py-7">
+      <SetupCard />
       {/* Heading */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">

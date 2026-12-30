@@ -27,7 +27,7 @@ export function getRootMetadata(lang: Lang): Metadata {
       template: "%s",
     },
     description: seo.description,
-    applicationName: "Aratta Expo Cinematic",
+    applicationName: "Aratta Expo",
     authors: [{ name: "Aratta Expo" }],
     manifest: "/manifest.webmanifest",
     icons: {

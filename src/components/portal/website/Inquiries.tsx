@@ -22,7 +22,7 @@ export function Inquiries({ openId }: { openId: string | null }) {
   const { lang, user } = usePortal();
   const fa = lang === "fa";
   const { staffById } = useExhibition();
-  const { rows, status } = useCollection("website_inquiries");
+  const { rows, status, error } = useCollection("website_inquiries");
   const inquiries = rows as readonly WebsiteInquiry[];
   const [view, setView] = useState<View>("open");
   const router = useRouter();
@@ -36,7 +36,7 @@ export function Inquiries({ openId }: { openId: string | null }) {
   const Go = fa ? ChevronLeft : ChevronRight;
 
   if (status === "loading" && !inquiries.length) return <Skeleton className="h-72" />;
-  if (status === "error") return <NotReady />;
+  if (status === "error") return <NotReady error={error} note={fa ? "تا آن زمان فرم های سایت با ایمیل کار می کنند." : "Until then the website's forms work by email."} />;
   return (
     <>
       <Segmented<View>

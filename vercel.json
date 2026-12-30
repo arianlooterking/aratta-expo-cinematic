@@ -3,5 +3,11 @@
   "framework": "nextjs",
   "installCommand": "npm ci",
   "buildCommand": "npm run build:next",
-  "outputDirectory": ".next"
+  "outputDirectory": ".next",
+  "crons": [
+    {
+      "path": "/api/cron/daily",
+      "schedule": "30 2 * * *"
+    }
+  ]
 }

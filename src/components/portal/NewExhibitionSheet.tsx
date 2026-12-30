@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronDown, FileText, ImageUp, Loader2, Minus, Plus, RotateCcw, ScanSearch, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { CalendarCheck2, ChevronDown, FileText, ImageUp, Loader2, Minus, Plus, RotateCcw, ScanSearch, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { announcedEditions, type AnnouncedEdition } from "@/data/exhibition-series";
 import { cn } from "@/lib/cn";
-import { num } from "@/lib/portal/format";
+import { date, num, pick } from "@/lib/portal/format";
 import { newId } from "@/lib/portal/store";
 import type { Currency } from "@/lib/portal/types";
 import {
@@ -20,6 +21,7 @@ import { DatePicker } from "./DatePicker";
 import { useExhibition } from "./ExhibitionProvider";
 import { MoneyInput, parseDigits } from "./fields";
 import { usePortal } from "./PortalProvider";
+import { useRefreshWebsite } from "./website/useWebsite";
 import { Button, Field, IconButton, Input, Select, Sheet, Textarea } from "./ui";
 
 const COLORS = ["#c8a25a", "#2f9e8f", "#3b82c4", "#8b5cf6", "#d9654b", "#4d7c3a"];
@@ -54,9 +56,10 @@ type Plan = { file: File; preview: string | null; aspect: number | null };
 
 function NewExhibitionForm({ onClose }: { onClose: () => void }) {
   const { lang, store, toast } = usePortal();
-  const { selectExhibition } = useExhibition();
+  const { selectExhibition, exhibitions } = useExhibition();
   const fa = lang === "fa";
   const [busy, setBusy] = useState(false);
+  const refreshWebsite = useRefreshWebsite();
   const [dates, setDates] = useState<Record<"build" | "opens" | "closes" | "strike", string | null>>({
     build: null,
     opens: null,
@@ -70,6 +73,15 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
   const [halls, setHalls] = useState<HallDraft[]>([]);
   const [reader, setReader] = useState<Reader>({ state: "checking" });
   const [error, setError] = useState<string | null>(null);
+  // Editions Aratta has announced on the website and nobody has created here yet.
+  const [preset, setPreset] = useState<AnnouncedEdition | null>(null);
+  const announced = announcedEditions().filter((a) => !exhibitions.some((e) => e.starts_on === a.starts_on && (e.city_fa ?? "") === a.city_fa));
+
+  function fill(a: AnnouncedEdition) {
+    setPreset(a);
+    setColor(a.color);
+    setDates((d) => ({ ...d, opens: a.starts_on, closes: a.ends_on }));
+  }
 
   useEffect(() => {
     let alive = true;
@@ -197,7 +209,10 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
       notes: text("notes"),
       venue_plan_path: venuePlanPath,
       status: "selling",
+      // The website already shows this edition; from now on the portal feeds it.
+      ...(preset ? { website_listed: true, registration_open: preset.registration_open, website_summary_fa: preset.summary_fa, website_summary_en: preset.summary_en } : {}),
     });
+    if (created.ok && preset) void refreshWebsite();
     if (!created.ok) {
       setBusy(false);
       setError(fa ? "نمایشگاه ساخته نشد. دوباره امتحان کنید." : "The exhibition wasn't created. Try again.");
@@ -245,19 +260,37 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
   }
 
   return (
+    // A new key puts the announced details into the fields.
     <form
+      key={preset?.key ?? "blank"}
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         void submit(e.currentTarget);
       }}
     >
+      {announced
+        .filter((a) => a.key !== preset?.key)
+        .map((a) => (
+          <div key={a.key} className="flex flex-wrap items-center gap-3 rounded-2xl border border-p-gold/40 bg-p-gold-soft p-4">
+            <CalendarCheck2 className="size-5 shrink-0 text-p-gold" />
+            <div className="min-w-0 flex-1 basis-56">
+              <p className="text-sm font-semibold leading-6">{pick(lang, a.name_fa, a.name_en)}</p>
+              <p className="text-xs text-p-ink-2">
+                {fa ? "در سایت اعلام شده" : "Announced on the website"} · {date(lang, a.starts_on)} – {date(lang, a.ends_on)}
+              </p>
+            </div>
+            <Button tone="primary" onClick={() => fill(a)}>
+              {fa ? "پر کردن فرم" : "Fill the form"}
+            </Button>
+          </div>
+        ))}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={fa ? "نام فارسی" : "Name (Persian)"}>
-          <Input name="name_fa" required dir="rtl" placeholder={fa ? "مثلاً دهمین نمایشگاه معدن کرمان" : undefined} />
+          <Input name="name_fa" required dir="rtl" defaultValue={preset?.name_fa} placeholder={fa ? "مثلاً دهمین نمایشگاه معدن کرمان" : undefined} />
         </Field>
         <Field label={fa ? "نام انگلیسی" : "Name (English)"}>
-          <Input name="name_en" dir="ltr" placeholder="Kerman Mining Expo" />
+          <Input name="name_en" dir="ltr" defaultValue={preset?.name_en} placeholder="Kerman Mining Expo" />
         </Field>
       </div>
 
@@ -335,21 +368,21 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
         <div className="grid gap-4 border-t border-p-line px-4 py-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={fa ? "محل برگزاری" : "Venue (Persian)"}>
-              <Input name="venue_fa" dir="rtl" placeholder={fa ? "محل دائمی نمایشگاه‌های بین‌المللی کرمان" : undefined} />
+              <Input name="venue_fa" dir="rtl" defaultValue={preset?.venue_fa} placeholder={fa ? "محل دائمی نمایشگاه‌های بین‌المللی کرمان" : undefined} />
             </Field>
             <Field label={fa ? "محل برگزاری (انگلیسی)" : "Venue (English)"}>
-              <Input name="venue_en" dir="ltr" placeholder="Kerman International Fairground" />
+              <Input name="venue_en" dir="ltr" defaultValue={preset?.venue_en} placeholder="Kerman International Fairground" />
             </Field>
             <Field label={fa ? "شهر" : "City (Persian)"}>
-              <Input name="city_fa" dir="rtl" defaultValue="کرمان" />
+              <Input name="city_fa" dir="rtl" defaultValue={preset?.city_fa ?? "کرمان"} />
             </Field>
             <Field label={fa ? "شهر (انگلیسی)" : "City (English)"}>
-              <Input name="city_en" dir="ltr" defaultValue="Kerman" />
+              <Input name="city_en" dir="ltr" defaultValue={preset?.city_en ?? "Kerman"} />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <Field label={fa ? "دوره" : "Edition"} hint={fa ? "مثلاً ۱۰ برای دهمین" : "e.g. 10 for the 10th"}>
-              <Input name="edition" inputMode="numeric" dir="ltr" />
+              <Input name="edition" inputMode="numeric" dir="ltr" defaultValue={preset?.edition} />
             </Field>
             <Field label={fa ? "سال" : "Year label"}>
               <Input name="year_label" dir="ltr" placeholder="۱۴۰۵" />

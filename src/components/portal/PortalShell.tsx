@@ -12,6 +12,7 @@ import {
   Check,
   ChevronDown,
   CircleHelp,
+  CloudOff,
   GraduationCap,
   Landmark,
   LayoutDashboard,
@@ -40,7 +41,9 @@ import { cn } from "@/lib/cn";
 import { roleLabels } from "@/lib/platform/labels";
 import { num, relativeTime } from "@/lib/portal/format";
 import { t } from "@/lib/portal/i18n";
+import { phoneTabs, type PhoneTab } from "@/lib/portal/phone-tabs";
 import type { DemoStore } from "@/lib/portal/demo-store";
+import { DeviceAlertsSwitch, useDeviceAlerts } from "./DeviceAlerts";
 import { useExhibition } from "./ExhibitionProvider";
 import { ExhibitionSwitcher } from "./ExhibitionSwitcher";
 import { usePersistentState, usePortal, useCollection } from "./PortalProvider";
@@ -51,11 +54,23 @@ import { AvatarChooser, StaffAvatar } from "./people";
 import { useChatBadge } from "./chat/useChat";
 import { useAccessRequestCount } from "./team/AccessRequests";
 import { useNewInquiryCount } from "./website/useWebsite";
+import { UpdateNotice } from "./UpdateNotice";
 import { IconButton, MenuItem, Popover } from "./ui";
 import { useToday } from "./useToday";
 
 type NavItem = { href: string; label: string; icon: ReactNode; match: (path: string) => boolean; badge?: number; tone?: "danger" | "brand" };
 type NavGroup = { label: string; items: NavItem[] };
+
+/** Short names for the phone bar: six fit side by side without being cut. */
+const PHONE_TABS: Record<PhoneTab, { path: string; fa: string; en: string }> = {
+  home: { path: "", fa: "خانه", en: "Home" },
+  map: { path: "/map", fa: "نقشه", en: "Map" },
+  handover: { path: "/handover", fa: "تحویل", en: "Handover" },
+  sales: { path: "/crm/pipeline", fa: "فروش", en: "Sales" },
+  accounting: { path: "/accounting", fa: "حساب", en: "Money" },
+  chat: { path: "/chat", fa: "گفتگو", en: "Chat" },
+  tasks: { path: "/tasks", fa: "کارها", en: "Tasks" },
+};
 
 function useSystemDark() {
   return useSyncExternalStore(
@@ -190,13 +205,12 @@ function Shell({
     return out;
   }, [base, lang, fa, can.finance, can.manage, today.followUps, today.overdueInvoices, today.myTasksDue, openProblems, chat.badge, chat.mentions, accessRequests, newInquiries]);
   const nav = groups.flatMap((g) => g.items);
-  const tabs: NavItem[] = [
-    nav[0],
-    nav.find((n) => n.href === `${base}/map`)!,
-    nav.find((n) => n.href === `${base}/chat`)!,
-    nav.find((n) => n.href === `${base}/crm/pipeline`)!,
-    nav.find((n) => n.href === `${base}/tasks`)!,
-  ];
+  const tabs = phoneTabs(user, can).map((key) => {
+    const { path, fa: labelFa, en } = PHONE_TABS[key];
+    return { ...nav.find((n) => n.href === `${base}${path}`)!, label: fa ? labelFa : en };
+  });
+  // Something waiting on a page the bar doesn't show: a dot on "More".
+  const waitingElsewhere = nav.some((n) => n.badge && n.tone === "danger" && !tabs.some((tab) => tab.href === n.href));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -210,6 +224,7 @@ function Shell({
   }, []);
 
   const closeDrawer = useCallback(() => setDrawer(false), []);
+  const toggleTheme = () => setThemePref(theme === "dark" ? "light" : "dark");
   const otherLangPath = pathname.replace(/^\/(fa|en)(?=\/|$)/, lang === "fa" ? "/en" : "/fa");
 
   const sidebar = (
@@ -280,7 +295,7 @@ function Shell({
           )}
         >
           <Smartphone className="size-4" />
-          {fa ? "اپ موبایل" : "Phone app"}
+          {fa ? "نصب اپ" : "Install the app"}
         </Link>
         <div className="mt-2 flex items-center gap-3 rounded-xl px-2 py-2">
           {me ? (
@@ -317,9 +332,10 @@ function Shell({
 
       <div className={cn("flex flex-col lg:ps-64 print:ps-0", isFull ? "h-dvh" : "min-h-dvh")}>
         <header className={cn("sticky top-0 z-20 border-b border-p-line bg-p-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md print:hidden", inConversation && "hidden lg:block")}>
-          {/* Phones: slightly smaller icon buttons leave room for the exhibition name. */}
-          <div className="flex h-14 items-center gap-1 px-2 max-sm:[&_.size-10]:size-9 sm:gap-2 sm:px-5">
-            <IconButton label={t(lang, "menu")} className="lg:hidden" onClick={() => setDrawer(true)}>
+          {/* On phones the menu opens from "More" below and the theme sits in the
+              person's menu, which leaves the row to the exhibition's name. */}
+          <div className="flex h-14 items-center gap-0.5 px-2 sm:gap-2 sm:px-5">
+            <IconButton label={t(lang, "menu")} className="max-sm:hidden lg:hidden" onClick={() => setDrawer(true)}>
               <Menu className="size-5" />
             </IconButton>
             <div className="min-w-0 flex-1 lg:hidden" data-tour="exhibition">
@@ -346,10 +362,14 @@ function Shell({
             <div className="hidden sm:block">
               <HelpMenu variant="icon" />
             </div>
-            <ThemeToggle theme={theme} onToggle={() => setThemePref(theme === "dark" ? "light" : "dark")} />
+            <div className="hidden sm:block">
+              <ThemeToggle theme={theme} onToggle={toggleTheme} />
+            </div>
             <Inbox />
-            <UserMenu otherLangPath={otherLangPath} />
+            <UserMenu otherLangPath={otherLangPath} theme={theme} onToggleTheme={toggleTheme} />
           </div>
+          {mode === "live" && (status === "offline" || status === "error") ? <OfflineBar /> : null}
+          <UpdateNotice />
           {mode === "demo" ? <DemoBanner /> : null}
         </header>
 
@@ -384,8 +404,12 @@ function Shell({
             );
           })}
           <button type="button" onClick={() => setDrawer(true)} className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-p-ink-3">
-            <MoreHorizontal className="size-[18px]" />
+            <span className="relative">
+              <MoreHorizontal className="size-[18px]" />
+              {waitingElsewhere ? <span className="absolute -end-1 -top-0.5 size-2 rounded-full bg-p-danger" /> : null}
+            </span>
             {fa ? "بیشتر" : "More"}
+            {waitingElsewhere ? <span className="sr-only">{fa ? "، مورد تازه دارد" : ", something is waiting"}</span> : null}
           </button>
         </nav>
       </div>
@@ -424,6 +448,17 @@ function ConnectionBadge({ mode, status }: { mode: "live" | "demo"; status: stri
   );
 }
 
+/** The connection dropped: say so on every screen size, and that nothing is needed. */
+function OfflineBar() {
+  const { lang } = usePortal();
+  return (
+    <div role="status" className="flex items-center justify-center gap-2 border-t border-p-line bg-p-warn-soft px-4 py-1.5 text-center text-xs text-p-ink">
+      <CloudOff className="size-3.5 shrink-0 text-p-warn" />
+      {lang === "fa" ? "اتصال قطع است. آخرین اطلاعات را می بینید؛ پس از وصل شدن خودش به روز می شود." : "You're offline. This is the last information received; it updates by itself once you're back."}
+    </div>
+  );
+}
+
 function DemoBanner() {
   const { lang, store } = usePortal();
   return (
@@ -448,6 +483,8 @@ function Inbox() {
   const { rows } = useCollection("notifications", { column: "recipient_id", value: user.id });
   const sorted = useMemo(() => [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 30), [rows]);
   const unread = sorted.filter((n) => !n.read_at).length;
+  const label = useCallback((kind: string) => notificationKind(lang, kind), [lang]);
+  useDeviceAlerts(rows, label);
   return (
     <div className="relative" data-tour="inbox">
       <IconButton label={t(lang, "notifications")} onClick={() => setOpen((o) => !o)} active={open}>
@@ -491,6 +528,7 @@ function Inbox() {
             </button>
           ))}
         </div>
+        <DeviceAlertsSwitch />
       </Popover>
     </div>
   );
@@ -509,7 +547,7 @@ function ThemeToggle({ theme, onToggle }: { theme: "light" | "dark"; onToggle: (
   );
 }
 
-function UserMenu({ otherLangPath }: { otherLangPath: string }) {
+function UserMenu({ otherLangPath, theme, onToggleTheme }: { otherLangPath: string; theme: "light" | "dark"; onToggleTheme: () => void }) {
   const { lang, mode, user, store } = usePortal();
   const x = useExhibition();
   const me = x.staffById.get(user.id) ?? null;
@@ -556,6 +594,11 @@ function UserMenu({ otherLangPath }: { otherLangPath: string }) {
           <span className="grid size-5 place-items-center text-xs font-bold">{lang === "fa" ? "En" : "فا"}</span>
           {t(lang, "language")}
         </Link>
+        <div className="sm:hidden">
+          <MenuItem icon={theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />} onClick={onToggleTheme}>
+            {theme === "dark" ? (lang === "fa" ? "حالت روشن" : "Light mode") : lang === "fa" ? "حالت تیره" : "Dark mode"}
+          </MenuItem>
+        </div>
         {mode === "demo" ? (
           <MenuItem icon={<RefreshCw className="size-4" />} onClick={() => (store as DemoStore).reset()}>
             {t(lang, "resetDemo")}

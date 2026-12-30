@@ -8,6 +8,7 @@ import type { ProblemStep } from "@/lib/portal/types";
 import { problemStepLabel } from "@/lib/portal/workflow";
 import { useExhibition } from "./ExhibitionProvider";
 import { usePortal } from "./PortalProvider";
+import { NoExhibition } from "./SetupCard";
 import { ProblemCard } from "./ProblemFlag";
 import { normalizeSearch } from "./SearchPalette";
 import { Card, Empty, Segmented, Skeleton } from "./ui";
@@ -58,6 +59,7 @@ export function Problems() {
       </div>
     );
   }
+  if (!x.exhibition) return <NoExhibition />;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 sm:px-6 lg:py-7">

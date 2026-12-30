@@ -29,6 +29,8 @@ export type ExhibitionData = {
   phase: Phase;
   status: CollectionStatus;
   ready: boolean;
+  /** The list of exhibitions could not be read (not the same as having none). */
+  failed: boolean;
   halls: Hall[];
   booths: Booth[];
   features: HallFeature[];
@@ -145,6 +147,7 @@ export function ExhibitionProvider({ children }: { children: ReactNode }) {
       selectExhibition: setStoredId,
       phase: exhibition ? exhibitionPhase(exhibition) : "planning",
       status,
+      failed: exhibitionsState.status === "error" && !exhibitions.length,
       ready: exhibitionsState.status !== "loading" && (!exhibition || status !== "loading"),
       halls: [...halls.rows].sort((a, b) => a.sort_order - b.sort_order || a.name_fa.localeCompare(b.name_fa)),
       booths: boothRows,

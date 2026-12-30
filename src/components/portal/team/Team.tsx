@@ -42,7 +42,7 @@ export function Team() {
     else q.set("tab", next);
     router.replace(`${pathname}${q.size ? `?${q}` : ""}`, { scroll: false });
   };
-  const [inviting, setInviting] = useState(false);
+  const [inviting, setInviting] = useState(() => params.get("invite") === "1" && can.admin);
   const x = useExhibition();
   const teams = useCollection("teams");
 

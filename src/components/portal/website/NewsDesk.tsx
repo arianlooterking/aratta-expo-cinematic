@@ -52,7 +52,7 @@ const draftOf = (p: Partial<WebsitePost>): Draft => ({
 export function NewsDesk({ canPublish }: { canPublish: boolean }) {
   const { lang } = usePortal();
   const fa = lang === "fa";
-  const { rows, status } = useCollection("website_posts");
+  const { rows, status, error } = useCollection("website_posts");
   const now = useNow();
   const [draft, setDraft] = useState<Draft | null>(null);
   const posts = useMemo(() => [...(rows as readonly WebsitePost[])].sort((a, b) => (b.published_at ?? b.created_at).localeCompare(a.published_at ?? a.created_at)), [rows]);
@@ -61,7 +61,7 @@ export function NewsDesk({ canPublish }: { canPublish: boolean }) {
   const title = (p: { title_fa: string; title_en?: string | null }) => (fa ? p.title_fa : p.title_en || p.title_fa);
 
   if (status === "loading" && !posts.length) return <Skeleton className="h-72" />;
-  if (status === "error") return <NotReady />;
+  if (status === "error") return <NotReady error={error} note={fa ? "خبرهای سایت تا آن زمان همان خبرهای داخل برنامه هستند." : "Until then the website shows the news built into it."} />;
   return (
     <>
       <Card className="overflow-hidden">

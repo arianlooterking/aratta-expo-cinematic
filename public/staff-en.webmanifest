@@ -1,0 +1,24 @@
+{
+  "id": "/fa/staff",
+  "name": "Aratta Expo portal",
+  "short_name": "Aratta portal",
+  "description": "Hall maps, sales, accounting, tasks and team chat for the Aratta team.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/en/staff",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1112",
+  "theme_color": "#0b1112",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/staff-app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/staff-app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/staff-app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Map", "url": "/en/staff/map" },
+    { "name": "Chat", "url": "/en/staff/chat" },
+    { "name": "My tasks", "url": "/en/staff/tasks?view=mine" }
+  ]
+}

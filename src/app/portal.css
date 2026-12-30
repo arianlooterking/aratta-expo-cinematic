@@ -194,6 +194,32 @@
   .portal a {
     color: inherit;
   }
+
+  /* Fingers need more room than a mouse. Small chips and filters grow, and small
+     icon buttons catch taps a little beyond their edge without moving anything. */
+  @media (pointer: coarse) {
+    .portal :is(button, a, select, input):is(.h-8, .h-9) {
+      min-height: 2.5rem;
+    }
+    .portal :is(button, a, select):is(.h-6, .h-7) {
+      min-height: 2.25rem;
+    }
+    .portal :is(button, a):is(.size-6, .size-7, .size-8, .size-9) {
+      position: relative;
+    }
+    .portal :is(button, a):is(.size-6, .size-7, .size-8, .size-9)::after {
+      content: "";
+      position: absolute;
+      inset: -0.375rem;
+    }
+  }
+
+  /* iPhones zoom the page into any field with text under 16px. */
+  @media (pointer: coarse) and (max-width: 1023px) {
+    .portal :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select) {
+      font-size: 16px !important;
+    }
+  }
 }
 
 .portal,
