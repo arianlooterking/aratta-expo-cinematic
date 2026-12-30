@@ -191,12 +191,20 @@ function FeaturedCard({ item, lang }: { item: UpcomingCard; lang: "fa" | "en" })
           </Link>
           <CalendarLinks item={item} fa={fa} className="[&>a]:min-h-13" />
         </div>
-        {item.sourceHref ? (
-          <Link href={item.sourceHref} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--gold)] hover:text-ink">
-            <Newspaper size={16} />
-            {fa ? "خبر کامل نمایشگاه" : "Read the announcement"}
-          </Link>
-        ) : null}
+        <div className="mt-3 flex flex-wrap gap-x-6">
+          {item.sourceHref ? (
+            <Link href={item.sourceHref} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--gold)] hover:text-ink">
+              <Newspaper size={16} />
+              {fa ? "خبر کامل نمایشگاه" : "Read the announcement"}
+            </Link>
+          ) : null}
+          {item.documents?.map((doc) => (
+            <a key={doc.href} href={doc.href} download={doc.fileName} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--gold)] hover:text-ink">
+              <Download size={16} />
+              {doc.label}
+            </a>
+          ))}
+        </div>
       </div>
     </article>
   );

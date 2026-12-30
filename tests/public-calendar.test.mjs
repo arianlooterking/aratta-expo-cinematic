@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { stat } from "node:fs/promises";
 import { test } from "node:test";
 
 import {
@@ -43,7 +44,7 @@ const recurring = (lang) => getExhibitionSeries(lang).filter((s) => !s.startsOn)
 test("only the announced edition has dates; the other series say so", () => {
   for (const lang of ["fa", "en"]) {
     const series = getExhibitionSeries(lang);
-    assert.deepEqual(series.filter((s) => s.startsOn).map((s) => [s.key, s.startsOn, s.endsOn]), [["jimex-1405", "2027-01-25", "2027-01-27"]]);
+    assert.deepEqual(series.filter((s) => s.startsOn).map((s) => [s.key, s.startsOn, s.endsOn]), [["jimex-1405", "2027-02-06", "2027-02-08"]]);
     assert.ok(series.every((s) => s.sourceHref?.startsWith(`/${lang}/`)));
     assert.equal(recurring(lang).length, 3);
     for (const s of recurring(lang)) assert.ok(s.lastEdition);
@@ -57,18 +58,38 @@ test("only the announced edition has dates; the other series say so", () => {
 test("an announced edition replaces itself: open, live, then recently held", () => {
   const jimex = getExhibitionSeries("en").find((s) => s.key === "jimex-1405");
   assert.equal(calendarStatus(jimex, new Date("2026-12-30T10:00:00Z")), "registration-open");
-  assert.equal(calendarStatus(jimex, new Date("2027-01-26T10:00:00Z")), "live");
-  const after = new Date("2027-02-01T10:00:00Z");
+  assert.equal(calendarStatus(jimex, new Date("2027-02-07T10:00:00Z")), "live");
+  const after = new Date("2027-02-09T10:00:00Z");
   assert.equal(calendarStatus(jimex, after), "past");
   assert.deepEqual(recentlyHeld(getExhibitionSeries("en"), after).map((e) => e.key), ["jimex-1405"]);
   assert.deepEqual(recentlyHeld(getExhibitionSeries("en"), new Date("2028-06-01T10:00:00Z")), []);
 });
 
+test("the Jiroft edition carries its poster and form, with true file sizes", async () => {
+  for (const lang of ["fa", "en"]) {
+    const jimex = getExhibitionSeries(lang).find((s) => s.key === "jimex-1405");
+    assert.equal(dateRange(lang, jimex.startsOn, jimex.endsOn), lang === "fa" ? "۱۷ تا ۱۹ بهمن ۱۴۰۵" : "6–8 February 2027");
+    for (const doc of jimex.documents) {
+      const { size } = await stat(`public${doc.href}`);
+      const said = doc.size.endsWith("MB") ? Number.parseFloat(doc.size) * 1_000_000 : Number.parseFloat(doc.size) * 1000;
+      assert.ok(Math.abs(size - said) / size < 0.05, `${doc.fileName} is ${size} bytes`);
+    }
+    assert.ok((await stat(`public${jimex.poster.src}`)).size > 0);
+    assert.ok((await stat(`public${jimex.image}`)).size > 0);
+  }
+});
+
 test("a portal listing replaces the same edition kept in the code", () => {
-  const portal = fromWebsiteRows([row({ slug: "jimex-2", city_fa: "جیرفت", city_en: "Jiroft", starts_on: "2027-01-25", ends_on: "2027-01-28" })], "en", now);
-  const keys = mergeCalendar(portal, getExhibitionSeries("en")).map((e) => e.key);
+  const portal = fromWebsiteRows([row({ slug: "jimex-2", city_fa: "جیرفت", city_en: "Jiroft", starts_on: "2027-02-06", ends_on: "2027-02-08" })], "en", now);
+  const merged = mergeCalendar(portal, getExhibitionSeries("en"));
+  const keys = merged.map((e) => e.key);
   assert.ok(keys.includes("jimex-2"));
   assert.ok(!keys.includes("jimex-1405"));
+  // The poster and the form stay with the edition the portal took over.
+  const listed = merged.find((e) => e.key === "jimex-2");
+  assert.equal(listed.seriesKey, "jimex-1405");
+  assert.equal(listed.documents.length, 2);
+  assert.ok(listed.poster);
 });
 
 test("calendar status follows the dates and the inquiry switch", () => {

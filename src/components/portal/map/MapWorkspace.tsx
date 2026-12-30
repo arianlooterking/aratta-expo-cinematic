@@ -458,6 +458,7 @@ export function MapWorkspace() {
               .join(sep(lang))
           : subtitle,
       ];
+      if (!deal && b.notes) hoverLines.push(b.notes);
       if (layer === "work" && deal) hoverLines.push(fa ? `${num(lang, work.done)} از ${num(lang, work.total)} مرحله` : `${work.done} of ${work.total} steps`);
       for (const p of problems.slice(0, 3)) hoverLines.push(`⚠ ${problemStepLabel[p.step][lang]}${p.note ? `: ${p.note}` : ""}`);
       if (problems.length) badge = "!";
@@ -474,6 +475,7 @@ export function MapWorkspace() {
           width: b.width,
           depth: b.depth,
           rotation: b.rotation,
+          polygon: b.polygon,
           code: b.code,
           tone,
           title: companyName || (b.status === "available" ? (fa ? "آزاد" : "Free") : boothStatusLabel[b.status][lang]),
@@ -943,6 +945,7 @@ export function MapWorkspace() {
           setEditing(true);
           setTool("booth");
         }}
+        onReady={setHallChoice}
       />
 
       <Sheet

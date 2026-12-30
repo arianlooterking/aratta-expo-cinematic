@@ -1,10 +1,11 @@
 "use client";
 
-import { CalendarCheck2, ChevronDown, FileText, ImageUp, Loader2, Minus, Plus, RotateCcw, ScanSearch, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { CalendarCheck2, ChevronDown, FileText, LayoutGrid, ImageUp, Loader2, Minus, Plus, RotateCcw, ScanSearch, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { announcedEditions, type AnnouncedEdition } from "@/data/exhibition-series";
 import { cn } from "@/lib/cn";
-import { date, num, pick } from "@/lib/portal/format";
+import { area, date, num, pick } from "@/lib/portal/format";
+import { isPlanFile, planProblemText, planTotals, readPlanFile, savePlanHall } from "@/lib/portal/hall-plan";
 import { newId } from "@/lib/portal/store";
 import type { Currency } from "@/lib/portal/types";
 import {
@@ -81,6 +82,7 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
     setPreset(a);
     setColor(a.color);
     setDates((d) => ({ ...d, opens: a.starts_on, closes: a.ends_on }));
+    if (a.space_rate_rial) setRate(a.space_rate_rial);
   }
 
   useEffect(() => {
@@ -119,8 +121,31 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
 
   async function pickPlan(file: File | null) {
     if (!file) return;
+    if (isPlanFile(file)) {
+      const read = await readPlanFile(file);
+      if (!read.ok) {
+        toast(planProblemText(read.problem, fa), "error");
+        return;
+      }
+      // A ready plan brings whole halls; halls typed by hand stay.
+      const ready = read.plan.halls.map<HallDraft>((h) => ({
+        key: newId(),
+        name_fa: h.name_fa,
+        name_en: h.name_en,
+        width_m: h.width_m,
+        depth_m: h.depth_m,
+        box: null,
+        page: null,
+        booths: null,
+        note: "",
+        source: "manual",
+        plan: h,
+      }));
+      setHalls((current) => [...current.filter((h) => !h.plan && (h.width_m || h.source === "read")), ...ready].slice(0, MAX_HALLS));
+      return;
+    }
     if (!isVenueMimeType(file.type)) {
-      toast(fa ? "فقط عکس (PNG، JPG، WebP) یا PDF" : "Use an image (PNG, JPG, WebP) or a PDF", "error");
+      toast(fa ? "فقط عکس (PNG، JPG، WebP)، PDF یا فایل نقشه آماده" : "Use an image (PNG, JPG, WebP), a PDF or a ready plan file", "error");
       return;
     }
     if (file.size > MAX_VENUE_FILE_BYTES) {
@@ -150,7 +175,7 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
       // Shrinking only drops untouched blank rows from the end.
       while (next.length > count) {
         const last = next[next.length - 1];
-        if (last.source === "read" || last.width_m || last.depth_m) break;
+        if (last.source === "read" || last.plan || last.width_m || last.depth_m) break;
         next.pop();
       }
       return next;
@@ -220,8 +245,17 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
     }
 
     let made = 0;
+    let booths = 0;
     for (const [index, hall] of halls.entries()) {
       const hallId = newId();
+      if (hall.plan) {
+        const ready = { ...hall.plan, name_fa: hall.name_fa.trim(), name_en: hall.name_en.trim() };
+        if (await savePlanHall(store, ready, { hallId, exhibitionId: id, order: index }, newId)) {
+          made += 1;
+          booths += ready.booths.length;
+        }
+        continue;
+      }
       let background: string | null = null;
       const box = hall.box ?? (halls.length === 1 ? { x: 0, y: 0, w: 1, h: 1 } : null);
       if (plan?.preview && box) {
@@ -247,14 +281,20 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
 
     setBusy(false);
     selectExhibition(id);
+    const missed = halls.length - made;
+    if (missed) toast(fa ? `${num(lang, missed)} سالن ذخیره نشد. از بخش نقشه دوباره اضافه کنید.` : `${missed} ${missed === 1 ? "hall wasn't" : "halls weren't"} saved. Add them again from the map.`, "error");
     toast(
-      made
+      booths
         ? fa
-          ? `نمایشگاه با ${num(lang, made)} سالن ساخته شد. غرفه‌ها را روی نقشه بکشید.`
-          : `Exhibition created with ${made} ${made === 1 ? "hall" : "halls"}. Draw the booths on the map.`
-        : fa
-          ? "نمایشگاه ساخته شد. حالا سالن‌ها را روی نقشه بسازید."
-          : "Exhibition created. Now add its halls on the map.",
+          ? `نمایشگاه با ${num(lang, made)} سالن و ${num(lang, booths)} غرفه ساخته شد.`
+          : `Exhibition created with ${made} ${made === 1 ? "hall" : "halls"} and ${booths} booths.`
+        : made
+          ? fa
+            ? `نمایشگاه با ${num(lang, made)} سالن ساخته شد. غرفه‌ها را روی نقشه بکشید.`
+            : `Exhibition created with ${made} ${made === 1 ? "hall" : "halls"}. Draw the booths on the map.`
+          : fa
+            ? "نمایشگاه ساخته شد. حالا سالن‌ها را روی نقشه بسازید."
+            : "Exhibition created. Now add its halls on the map.",
     );
     onClose();
   }
@@ -534,8 +574,8 @@ function PlanDrop({
           <span className="block text-[13px] text-p-ink-3">
             {reader.state === "off"
               ? fa
-                ? "عکس، اسکن یا PDF تا ۱۰ مگابایت. همراه نمایشگاه ذخیره می‌شود."
-                : "Photo, scan or PDF up to 10 MB. It's saved with the exhibition."
+                ? "عکس، اسکن یا PDF تا ۱۰ مگابایت، یا فایل نقشه آماده با همه غرفه‌ها."
+                : "Photo, scan or PDF up to 10 MB, or a ready plan file with all its booths."
               : fa
                 ? "عکس، اسکن یا PDF تا ۱۰ مگابایت. سالن‌ها از روی آن خوانده و ساخته می‌شوند و همه قابل ویرایش‌اند."
                 : "Photo, scan or PDF up to 10 MB. The halls are read from it and created for you, and you can edit every one."}
@@ -545,7 +585,7 @@ function PlanDrop({
           ref={input}
           type="file"
           hidden
-          accept="image/png,image/jpeg,image/webp,application/pdf"
+          accept="image/png,image/jpeg,image/webp,application/pdf,application/json,.json"
           onChange={(e) => {
             onPick(e.target.files?.[0] ?? null);
             e.target.value = "";
@@ -668,6 +708,7 @@ function HallRow({ index, hall, onChange, onRemove }: { index: number; hall: Hal
         />
         <div className="col-span-3 col-start-1 grid grid-cols-2 gap-2 ps-9 sm:col-span-2 sm:col-start-auto sm:ps-0">
           <Input
+            disabled={Boolean(hall.plan)}
             aria-label={fa ? "طول (متر)" : "Width (m)"}
             placeholder={fa ? "طول م" : "W m"}
             inputMode="decimal"
@@ -677,6 +718,7 @@ function HallRow({ index, hall, onChange, onRemove }: { index: number; hall: Hal
             className="tabular h-9 text-center"
           />
           <Input
+            disabled={Boolean(hall.plan)}
             aria-label={fa ? "عرض (متر)" : "Depth (m)"}
             placeholder={fa ? "عرض م" : "D m"}
             inputMode="decimal"
@@ -687,6 +729,17 @@ function HallRow({ index, hall, onChange, onRemove }: { index: number; hall: Hal
           />
         </div>
       </div>
+      {hall.plan ? (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 ps-9 text-xs text-p-ink-3">
+          <span className="inline-flex items-center gap-1 rounded-md bg-p-ok-soft px-1.5 py-0.5 font-medium text-p-ok">
+            <LayoutGrid className="size-3" />
+            {fa ? "نقشه آماده" : "Ready plan"}
+          </span>
+          <span>
+            {fa ? `${num(lang, hall.plan.booths.length)} غرفه، ${area(lang, planTotals([hall.plan]).area)}` : `${hall.plan.booths.length} booths, ${area(lang, planTotals([hall.plan]).area)}`}
+          </span>
+        </p>
+      ) : null}
       {hall.source === "read" || hall.note ? (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 ps-9 text-xs text-p-ink-3">
           {hall.source === "read" ? (

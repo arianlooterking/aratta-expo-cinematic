@@ -91,6 +91,7 @@ export type SiteContent = {
     downloads: Array<{
       label: string;
       href: string;
+      /** Where the original is published; empty when this site is the source. */
       sourceHref: string;
       type: string;
       fileName: string;
@@ -159,6 +160,7 @@ const officialLinks = {
 };
 
 const localFiles = {
+  jimex: "/downloads/jimex-1405-registration-form.pdf",
   kimex: "/downloads/kimex-2025-participation-form.pdf",
   participants: "/downloads/kimex-2025-participants-list.pdf",
   equipment: "/downloads/aratta-expo-equipment-list.jpg",
@@ -373,6 +375,17 @@ const fa: SiteContent = {
       honeypot: "این فیلد را خالی بگذارید",
     },
     downloads: [
+      {
+        label: "فرم ثبت‌نام جیمکس ۱۴۰۵ (جیرفت)",
+        href: localFiles.jimex,
+        sourceHref: "",
+        type: "PDF",
+        fileName: "jimex-1405-registration-form.pdf",
+        size: "1.3 MB",
+        category: "form",
+        description:
+          "فرم رسمی ثبت‌نام دومین نمایشگاه معدن جنوب استان کرمان، ۱۷ تا ۱۹ بهمن ۱۴۰۵، همراه با نرخ‌ها و شرایط.",
+      },
       {
         label: "فرم شرکت در نمایشگاه KIMEX 2025",
         href: localFiles.kimex,
@@ -736,6 +749,17 @@ const en: SiteContent = {
       honeypot: "Leave this field empty",
     },
     downloads: [
+      {
+        label: "JIMEX 1405 registration form (Jiroft)",
+        href: localFiles.jimex,
+        sourceHref: "",
+        type: "PDF",
+        fileName: "jimex-1405-registration-form.pdf",
+        size: "1.3 MB",
+        category: "form",
+        description:
+          "Official registration form of the 2nd southern Kerman mining exhibition, 6–8 February 2027, with rates and terms (in Persian).",
+      },
       {
         label: "KIMEX 2025 participation form",
         href: localFiles.kimex,

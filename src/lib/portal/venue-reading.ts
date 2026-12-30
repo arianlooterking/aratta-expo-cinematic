@@ -1,3 +1,5 @@
+import type { PlanHall } from "./hall-plan.ts";
+
 /**
  * Reading halls out of an uploaded venue map. Shared by the server route
  * (which asks the model and cleans its answer) and the new-exhibition form
@@ -20,6 +22,8 @@ export type HallDraft = {
   booths: number | null;
   note: string;
   source: "read" | "manual";
+  /** The hall came complete from a ready plan file. */
+  plan?: PlanHall;
 };
 
 export type VenueReading = {

@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, ChevronRight, Send } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, Download, MapPin, Send } from "lucide-react";
 import { original, PostRow } from "@/components/NewsPosts";
 import { SiteChrome } from "@/components/SiteChrome";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getContent } from "@/data/aratta-content";
 import { officialPosts } from "@/data/official-posts";
 import { getUpcomingExhibitions } from "@/lib/public-calendar-source";
-import { calendarStatus } from "@/lib/public-calendar";
+import { calendarStatus, dateRange, type PublicExhibition } from "@/lib/public-calendar";
 import { isLang, languages } from "@/lib/lang";
 import { siteUrl } from "@/lib/seo";
 import { listItems, postDate } from "@/lib/site-news";
@@ -48,7 +49,8 @@ export default async function NewsPostPage({ params }: Props) {
   if (!post) notFound();
   const fa = lang === "fa";
   const content = getContent(lang);
-  const show = post.exhibition ? (await getUpcomingExhibitions(lang)).items.find((e) => e.key === post.exhibition) : undefined;
+  const calendar = post.exhibition ? await getUpcomingExhibitions(lang) : null;
+  const show = calendar ? [...calendar.items, ...calendar.held].find((e) => e.key === post.exhibition || e.seriesKey === post.exhibition) : undefined;
   const open = show && ["registration-open", "live"].includes(calendarStatus(show));
   const others = posts.filter((p) => p.slug !== slug).slice(0, 3);
   const Next = fa ? ChevronLeft : ChevronRight;
@@ -84,9 +86,13 @@ export default async function NewsPostPage({ params }: Props) {
             </h1>
             {post.untranslated ? <p className="mt-3 text-sm text-ink-58">This news is only available in Persian.</p> : null}
           </header>
-          <div className="on-photo relative mt-7 aspect-[16/9] overflow-hidden rounded-[2rem] border border-ink/12">
-            <Image src={post.image} alt="" fill priority unoptimized sizes="(min-width: 1024px) 56rem, 100vw" className="object-cover" />
-          </div>
+          {show?.poster ? (
+            <ShowFacts show={show} lang={lang} />
+          ) : (
+            <div className="on-photo relative mt-7 aspect-[16/9] overflow-hidden rounded-[2rem] border border-ink/12">
+              <Image src={post.image} alt="" fill priority unoptimized sizes="(min-width: 1024px) 56rem, 100vw" className="object-cover" />
+            </div>
+          )}
           {post.summary && post.summary !== post.body[0] ? (
             <p className="mt-8 text-lg font-bold leading-[2] text-ink-85" {...original(post)}>
               {post.summary}
@@ -134,5 +140,54 @@ export default async function NewsPostPage({ params }: Props) {
       </main>
       <SiteFooter content={content} />
     </>
+  );
+}
+
+/** The official poster with the dates, the place and the files of the exhibition the news is about. */
+function ShowFacts({ show, lang }: { show: PublicExhibition; lang: "fa" | "en" }) {
+  const fa = lang === "fa";
+  const poster = show.poster!;
+  return (
+    <section aria-label={fa ? "مشخصات نمایشگاه" : "Exhibition details"} className="mt-7 grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] sm:items-start">
+      <a href={poster.src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-[1.6rem] border border-ink/12">
+        <Image src={poster.src} width={poster.width} height={poster.height} alt={fa ? `پوستر رسمی ${show.name}` : `Official poster of the ${show.name} (in Persian)`} priority unoptimized sizes="(min-width: 640px) 27rem, 100vw" className="h-auto w-full" />
+      </a>
+      <div className="grid gap-3">
+        <dl className="grid gap-3">
+          {show.startsOn ? (
+            <Fact icon={<CalendarClock size={18} />} label={fa ? "زمان" : "Dates"} value={dateRange(lang, show.startsOn, show.endsOn)} />
+          ) : null}
+          <Fact icon={<MapPin size={18} />} label={fa ? "مکان" : "Place"} value={[show.venue, show.city].filter(Boolean).join(fa ? "، " : ", ")} />
+        </dl>
+        {show.documents?.map((doc) => (
+          <a
+            key={doc.href}
+            href={doc.href}
+            download={doc.fileName}
+            className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-ink/12 bg-ink/[0.04] px-4 py-2.5 transition hover:border-aqua-200/38"
+          >
+            <span className="min-w-0">
+              <span className="block font-bold leading-7 text-ink">{doc.label}</span>
+              <span className="font-latin block text-xs text-ink-58">
+                {doc.type} · {doc.size}
+              </span>
+            </span>
+            <Download size={18} className="shrink-0 text-[var(--gold)]" />
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-ink/10 bg-ink/[0.035] px-4 py-3.5">
+      <dt className="flex items-center gap-2 text-sm font-bold text-[var(--gold)]">
+        {icon}
+        {label}
+      </dt>
+      <dd className="mt-1 text-lg font-bold leading-8 text-ink">{value}</dd>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import type { CalendarLang, PublicExhibition } from "../lib/public-calendar.ts";
+import type { CalendarLang, ExhibitionDocument, PublicExhibition } from "../lib/public-calendar.ts";
 
 // Aratta's recurring exhibition series, taken from the published archive.
 // A date appears only when Aratta has announced it; otherwise startsOn stays
@@ -21,34 +21,47 @@ type SeriesSpec = {
   endsOn?: string;
   registrationOpen?: boolean;
   edition?: number;
+  /** Price of a square metre of covered space in rials, as printed on the edition's form. */
+  spaceRateRial?: number;
+  documents?: Array<Omit<ExhibitionDocument, "label"> & { fa: string; en: string }>;
+  poster?: PublicExhibition["poster"];
   fa: SeriesText;
   en: SeriesText;
 };
 
 const SERIES: SeriesSpec[] = [
   {
-    // Announced on arattaexpo.ir on 22 December 2026 (see official-posts.ts).
+    // Name, dates and place: the official poster and registration form (30
+    // December 2026). They replace the dates of the first announcement,
+    // 5 to 7 Bahman, on arattaexpo.ir.
     key: "jimex-1405",
     color: "#3b9fb5",
-    image: "/archive-covers/mining-machinery-archive.webp",
+    image: "/archive-covers/jimex-1405.webp",
     sourceHref: "/news/jimex-1405",
-    startsOn: "2027-01-25",
-    endsOn: "2027-01-27",
+    startsOn: "2027-02-06",
+    endsOn: "2027-02-08",
     registrationOpen: true,
     edition: 2,
+    // 4,500,000 toman a square metre, page 2 of the form.
+    spaceRateRial: 45_000_000,
+    documents: [
+      { fa: "فرم ثبت‌نام جیمکس ۱۴۰۵", en: "JIMEX 1405 registration form", href: "/downloads/jimex-1405-registration-form.pdf", fileName: "jimex-1405-registration-form.pdf", type: "PDF", size: "1.3 MB" },
+      { fa: "پوستر رسمی نمایشگاه", en: "Official poster", href: "/downloads/jimex-1405-poster.jpg", fileName: "jimex-1405-poster.jpg", type: "JPG", size: "230 KB" },
+    ],
+    poster: { src: "/downloads/jimex-1405-poster.jpg", width: 904, height: 1280 },
     fa: {
-      name: "دومین نمایشگاه تخصصی معدن و صنایع معدنی جنوب استان کرمان (جیمکس ۱۴۰۵)",
-      summary: "معدن، صنایع معدنی، ماشین‌آلات و تجهیزات وابسته و ماشین‌آلات مهندسی و راه‌سازی. ثبت‌نام و جانمایی غرفه‌ها آغاز شده است.",
+      name: "دومین نمایشگاه تخصصی اکتشاف، معدن، صنایع معدنی و ماشین‌آلات راه‌سازی جنوب استان کرمان (جیمکس ۱۴۰۵)",
+      summary: "اکتشاف، معدن، صنایع معدنی و ماشین‌آلات راه‌سازی. فرم رسمی ثبت‌نام منتشر شده و جانمایی غرفه‌ها آغاز شده است.",
       city: "جیرفت",
-      venue: "محل نمایشگاه‌های سبزواران جنوب",
-      sectors: ["معدن", "ماشین‌آلات", "راه‌سازی"],
+      venue: "شرکت نمایشگاه‌های بین‌المللی بهاران جنوب",
+      sectors: ["اکتشاف", "معدن", "راه‌سازی"],
     },
     en: {
-      name: "2nd Specialised Mining and Mineral Industries Exhibition of Southern Kerman (JIMEX 1405)",
-      summary: "Mining, mineral industries, machinery and related equipment, and engineering and road-building machinery. Registration and stand placement are under way.",
+      name: "2nd Specialised Exhibition of Exploration, Mining, Mineral Industries and Road-building Machinery of Southern Kerman (JIMEX 1405)",
+      summary: "Exploration, mining, mineral industries and road-building machinery. The official registration form is out and stand placement is under way.",
       city: "Jiroft",
-      venue: "Sabzevaran exhibition grounds",
-      sectors: ["Mining", "Machinery", "Road building"],
+      venue: "Baharan Jonoub International Exhibitions Company",
+      sectors: ["Exploration", "Mining", "Road building"],
     },
   },
   {
@@ -142,6 +155,8 @@ export function getExhibitionSeries(lang: CalendarLang): PublicExhibition[] {
       notice: t.notice,
       postponed: Boolean(s.postponed),
       sourceHref: s.sourceHref.startsWith("/") ? `/${lang}${s.sourceHref}` : s.sourceHref,
+      documents: s.documents?.map(({ fa, en, ...file }) => ({ ...file, label: lang === "fa" ? fa : en })),
+      poster: s.poster,
     };
   });
 }
@@ -153,6 +168,7 @@ export type AnnouncedEdition = {
   ends_on: string;
   registration_open: boolean;
   edition: number | undefined;
+  space_rate_rial: number | null;
 } & Record<`${"name" | "summary" | "city" | "venue"}_${"fa" | "en"}`, string>;
 
 /** Announced editions that are not over, to start the same exhibition in the portal with one tap. */
@@ -165,6 +181,7 @@ export function announcedEditions(now = new Date()): AnnouncedEdition[] {
     ends_on: s.endsOn ?? s.startsOn!,
     registration_open: Boolean(s.registrationOpen),
     edition: s.edition,
+    space_rate_rial: s.spaceRateRial ?? null,
     name_fa: s.fa.name,
     name_en: s.en.name,
     summary_fa: s.fa.summary,

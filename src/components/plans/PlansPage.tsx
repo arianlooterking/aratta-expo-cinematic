@@ -18,7 +18,7 @@ import {
   Wrench,
 } from "lucide-react";
 import type { getContent } from "@/data/aratta-content";
-import { KIMEX_2025_LIST_PDF, kimex2025Halls } from "@/data/plans";
+import { KIMEX_2025_FORM_PDF, KIMEX_2025_LIST_PDF, kimex2025Halls } from "@/data/plans";
 import { hallPlanRequestDraft } from "@/lib/public-requests";
 import { QuickRequest } from "@/components/requests/QuickRequest";
 import { NotifyButton } from "@/components/UpcomingExhibitions";
@@ -35,7 +35,7 @@ export function PlansPage({ content, calendar }: { content: Content; calendar: C
   const lang = content.lang;
   const fa = lang === "fa";
   const base = `/${lang}`;
-  const kimexDocs = content.registration.downloads.filter((d) => d.category === "form" || d.category === "participants");
+  const kimexDocs = content.registration.downloads.filter((d) => d.href === KIMEX_2025_FORM_PDF || d.href === KIMEX_2025_LIST_PDF);
   const listDoc = content.registration.downloads.find((d) => d.category === "participants");
   const kimexSeries = calendar.find((item) => item.key === "kimex");
   const pages: ViewerPage[] = kimex2025Halls.map((hall) => ({
@@ -150,7 +150,7 @@ export function PlansPage({ content, calendar }: { content: Content; calendar: C
         />
         <div className="mt-7 grid gap-5 md:grid-cols-2 2xl:grid-cols-4">
           {calendar.map((item) => {
-            const docs = item.key === "kimex" ? kimexDocs : [];
+            const docs = item.documents ?? (item.key === "kimex" ? kimexDocs : []);
             const request = hallPlanRequestDraft(lang, item.name);
             return (
               <article key={item.key} className="industrial-card flex flex-col rounded-[1.8rem] p-5 sm:p-6">

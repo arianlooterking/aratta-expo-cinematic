@@ -258,6 +258,37 @@ tracing background. Sizes the drawing doesn't give default to 60 × 36 m (or
 follow the outline's shape when one side is known) and can be changed later
 in hall settings.
 
+### Ready plan files
+
+A drawn hall plan can arrive complete: the new-exhibition form and "New hall"
+on the map both open a `.json` file with halls, booths, columns and doors in
+metres (`src/lib/portal/hall-plan.ts`). It is read in the browser; a file that
+doesn't fit is refused whole, and a hall whose booths didn't save is removed
+again.
+
+```json
+{
+  "format": "aratta-hall-plan",
+  "version": 1,
+  "note": "shown before the halls are created",
+  "halls": [
+    {
+      "name_fa": "سالن نمونه", "name_en": "Sample hall", "width_m": 20, "depth_m": 12,
+      "booths": [
+        { "code": "1", "x": 0, "y": 0, "width": 8, "depth": 6, "area_m2": 33, "open_sides": 2, "status": "held",
+          "outline": [[0, 0], [8, 0], [8, 3], [3, 3], [3, 6], [0, 6]], "notes": "optional" }
+      ],
+      "features": [{ "kind": "column", "x": 9, "y": 9, "width": 1, "depth": 1 }]
+    }
+  ]
+}
+```
+
+`outline` is only for booths that aren't rectangles; the map draws the shape and
+puts the company name in its widest part. `area_m2` is the area written on the
+drawing and wins over the drawn one. Plan files can hold company names, so they
+belong in the project's files, not in this public repository.
+
 ## Importing the Excel workbook
 
 The importer reads Aratta's "CRM of Exhibitions" workbook: hall drawings

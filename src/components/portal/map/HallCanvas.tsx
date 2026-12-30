@@ -3,7 +3,7 @@
 import { Maximize2, Minus, Plus } from "lucide-react";
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "@/lib/cn";
-import { clampRect, fitLabel, fitView, focusView, rectFromPoints, round, snap, toPlan, wrapLabel, zoomAt, type Rect, type View } from "@/lib/portal/geometry";
+import { clampRect, fitLabel, fitView, focusView, rectFromPoints, roomInShape, round, shapePoints, snap, toPlan, wrapLabel, zoomAt, type Rect, type View } from "@/lib/portal/geometry";
 import type { FeatureKind } from "@/lib/portal/types";
 import { sep } from "@/lib/portal/format";
 import { PeopleLine } from "../people";
@@ -13,6 +13,8 @@ export type CanvasBooth = Rect & {
   id: string;
   code: string;
   rotation: number;
+  /** Stored shape of a booth that isn't a rectangle, as shares of its box. */
+  polygon?: unknown;
   tone: string;
   title?: string;
   subtitle?: string;
@@ -538,20 +540,22 @@ export function HallCanvas(props: HallCanvasProps) {
 }
 
 function BoothShape({ b, scale, selected, lang }: { b: CanvasBooth; scale: number; selected: boolean; lang: "fa" | "en" }) {
-  const wPx = b.width * scale;
-  const dPx = b.depth * scale;
+  const shape = shapePoints(b.polygon, b);
+  // Text goes where there is room: the widest part of an L-shaped booth.
+  const room = shape ? roomInShape(shape, b) : b;
+  const wPx = room.width * scale;
+  const dPx = room.depth * scale;
   const showCode = wPx > 22 && dPx > 14;
-  const codeSize = Math.min(0.75, b.depth * 0.18, b.width * 0.2, 13 / scale);
-  const pad = Math.min(0.3, b.width * 0.06);
-  const cx = b.x + b.width / 2;
-  const cy = b.y + b.depth / 2;
-  const barH = Math.min(0.28, b.depth * 0.07);
+  const codeSize = Math.min(0.75, room.depth * 0.18, room.width * 0.2, 13 / scale);
+  const pad = Math.min(0.3, room.width * 0.06);
+  const cx = room.x + room.width / 2;
+  const barH = Math.min(0.28, room.depth * 0.07);
   const hasBar = b.progress != null && wPx > 30;
   // The full company name, wrapped over as many lines as the booth allows.
-  const boxTop = b.y + pad + (showCode ? codeSize * 1.15 : 0);
-  const boxBottomBase = b.y + b.depth - pad - (hasBar ? barH + pad * 0.6 : 0);
-  const boxWidth = b.width - pad * 2;
-  const subSize = Math.min(0.62, 11 / scale, b.depth * 0.12);
+  const boxTop = room.y + pad + (showCode ? codeSize * 1.15 : 0);
+  const boxBottomBase = room.y + room.depth - pad - (hasBar ? barH + pad * 0.6 : 0);
+  const boxWidth = room.width - pad * 2;
+  const subSize = Math.min(0.62, 11 / scale, room.depth * 0.12);
   let showSub = Boolean(b.subtitle) && wPx > 56 && dPx > 48;
   const titleMax = Math.min(0.9, 15 / scale);
   let title = b.title ? wrapLabel(b.title, boxWidth, boxBottomBase - boxTop - (showSub ? subSize * 1.35 : 0), titleMax) : null;
@@ -560,11 +564,11 @@ function BoothShape({ b, scale, selected, lang }: { b: CanvasBooth; scale: numbe
     title = wrapLabel(b.title!, boxWidth, boxBottomBase - boxTop, titleMax);
   }
   const showTitle = Boolean(title?.lines.length) && title!.size * scale >= 4.5 && wPx > 30 && dPx > 22;
-  const sub = showSub && b.subtitle ? fitLabel(b.subtitle, b.width, b.depth, subSize) : null;
+  const sub = showSub && b.subtitle ? fitLabel(b.subtitle, room.width, room.depth, subSize) : null;
   const lineH = title ? title.size * 1.18 : 0;
   const blockH = (showTitle ? title!.lines.length * lineH : 0) + (sub ? sub.size * 1.35 : 0);
   const blockTop = boxTop + Math.max(0, (boxBottomBase - boxTop - blockH) / 2);
-  const transform = b.rotation ? `rotate(${b.rotation} ${cx} ${cy})` : undefined;
+  const transform = b.rotation ? `rotate(${b.rotation} ${b.x + b.width / 2} ${b.y + b.depth / 2})` : undefined;
   return (
     <g
       className="booth cursor-pointer"
@@ -575,12 +579,16 @@ function BoothShape({ b, scale, selected, lang }: { b: CanvasBooth; scale: numbe
       data-dim={b.dim ? "true" : "false"}
       transform={transform}
     >
-      <rect className="booth-shape" x={b.x + 0.04} y={b.y + 0.04} width={Math.max(0, b.width - 0.08)} height={Math.max(0, b.depth - 0.08)} rx={Math.min(0.25, b.width * 0.05)} />
+      {shape ? (
+        <polygon className="booth-shape" points={shape.map((p) => p.join(",")).join(" ")} strokeLinejoin="round" />
+      ) : (
+        <rect className="booth-shape" x={b.x + 0.04} y={b.y + 0.04} width={Math.max(0, b.width - 0.08)} height={Math.max(0, b.depth - 0.08)} rx={Math.min(0.25, b.width * 0.05)} />
+      )}
       {b.flagged ? (
         <rect x={b.x + 0.04} y={b.y + 0.04} width={Math.max(0, b.width - 0.08)} height={Math.max(0, b.depth - 0.08)} fill="none" stroke="var(--p-danger)" strokeWidth={0.12} strokeDasharray="0.4 0.25" rx={0.2} />
       ) : null}
       {showCode ? (
-        <text className="booth-text" x={b.x + pad} y={b.y + pad + codeSize * 0.85} fontSize={codeSize} fontWeight={700} direction="ltr" textAnchor="start">
+        <text className="booth-text" x={room.x + pad} y={room.y + pad + codeSize * 0.85} fontSize={codeSize} fontWeight={700} direction="ltr" textAnchor="start">
           {b.code}
         </text>
       ) : null}
@@ -608,11 +616,11 @@ function BoothShape({ b, scale, selected, lang }: { b: CanvasBooth; scale: numbe
       ) : null}
       {b.badge && wPx > 30 && dPx > 24 ? (
         <g>
-          <circle cx={b.x + b.width - pad - codeSize * 0.7} cy={b.y + pad + codeSize * 0.6} r={codeSize * 0.75} fill="var(--tone-stroke)" />
+          <circle cx={room.x + room.width - pad - codeSize * 0.7} cy={room.y + pad + codeSize * 0.6} r={codeSize * 0.75} fill="var(--tone-stroke)" />
           <text
             className="booth-text"
-            x={b.x + b.width - pad - codeSize * 0.7}
-            y={b.y + pad + codeSize * 0.6}
+            x={room.x + room.width - pad - codeSize * 0.7}
+            y={room.y + pad + codeSize * 0.6}
             fontSize={codeSize * 0.82}
             fontWeight={700}
             textAnchor="middle"
@@ -626,11 +634,11 @@ function BoothShape({ b, scale, selected, lang }: { b: CanvasBooth; scale: numbe
       ) : null}
       {hasBar ? (
         <g style={{ pointerEvents: "none" }}>
-          <rect x={b.x + pad} y={b.y + b.depth - pad - barH} width={b.width - pad * 2} height={barH} rx={0.1} fill="var(--tone-stroke)" opacity={0.25} />
+          <rect x={room.x + pad} y={room.y + room.depth - pad - barH} width={room.width - pad * 2} height={barH} rx={0.1} fill="var(--tone-stroke)" opacity={0.25} />
           <rect
-            x={b.x + pad}
-            y={b.y + b.depth - pad - barH}
-            width={Math.max(0, (b.width - pad * 2) * (b.progress ?? 0))}
+            x={room.x + pad}
+            y={room.y + room.depth - pad - barH}
+            width={Math.max(0, (room.width - pad * 2) * (b.progress ?? 0))}
             height={barH}
             rx={0.1}
             fill="var(--tone-text)"

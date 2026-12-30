@@ -86,7 +86,7 @@ export function BoothPanel({
             <TonePill tone={booth.status}>{boothStatusLabel[booth.status][lang]}</TonePill>
           </div>
           <p className="mt-1 truncate text-[13px] text-p-ink-3">
-            {hall ? pick(lang, hall.name_fa, hall.name_en) : ""}{sep(lang)}{area(lang, booth.area_m2)}{sep(lang)}{num(lang, booth.width, 1)}×{num(lang, booth.depth, 1)}
+            {hall ? pick(lang, hall.name_fa, hall.name_en) : ""}{sep(lang)}{area(lang, booth.area_m2)}{sep(lang)}{num(lang, booth.width, 1)}×{num(lang, booth.depth, 1)}{booth.polygon ? (fa ? " گوشه ای" : " L-shaped") : ""}
             {booth.open_sides ? `${sep(lang)}${fa ? `${num(lang, booth.open_sides)} بر باز` : `${booth.open_sides} open sides`}` : ""}
           </p>
           {company ? <p className="mt-1 truncate text-sm font-semibold text-p-ink">{pick(lang, company.name_fa, company.name_en)}</p> : null}
@@ -212,7 +212,24 @@ function SalesTab({
     return (
       <div className="grid gap-4">
         <div className="rounded-2xl border border-dashed border-p-line-strong bg-p-surface-2 p-4 text-center">
-          <p className="text-sm font-semibold">{booth.status === "blocked" ? (fa ? "این غرفه برای فروش بسته است" : "This booth is not for sale") : fa ? "این غرفه آزاد است" : "This booth is free"}</p>
+          <p className="text-sm font-semibold">
+            {booth.status === "blocked"
+              ? fa
+                ? "این غرفه برای فروش بسته است"
+                : "This booth is not for sale"
+              : booth.status === "held"
+                ? fa
+                  ? "این غرفه نگه داشته شده است"
+                  : "This booth is on hold"
+                : fa
+                  ? "این غرفه آزاد است"
+                  : "This booth is free"}
+          </p>
+          {booth.notes ? (
+            <p className="mt-1 text-[13px] leading-6 text-p-ink-2" dir="auto">
+              {booth.notes}
+            </p>
+          ) : null}
           {listPrice != null ? (
             <p className="mt-1 text-[13px] text-p-ink-3">
               {fa ? "قیمت فهرست:" : "List price:"} <span className="tabular font-semibold text-p-ink">{money(lang, listPrice, exhibition.currency)}</span>
@@ -701,7 +718,7 @@ function DetailsTab({ booth, onUpdate, onDelete }: { booth: Booth; onUpdate: (pa
       >
         <div className="flex gap-2">
           <Input type="number" step="0.5" min="0.5" defaultValue={booth.area_m2} disabled={disabled} dir="ltr" onBlur={commitNumber("area_m2")} />
-          {booth.area_is_manual ? (
+          {booth.area_is_manual && !booth.polygon ? (
             <Button tone="quiet" disabled={disabled} onClick={() => onUpdate({ area_is_manual: false })}>
               {fa ? "از نقشه" : "Use drawing"}
             </Button>

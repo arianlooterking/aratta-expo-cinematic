@@ -51,6 +51,7 @@ import { telHref } from "@/data/site-nav";
 import { ArchiveOverview, ArchiveDownloads, ArchiveGalleryLinks, ExhibitionNotice } from "@/components/ArchiveSections";
 import { localizeSourceLink } from "@/lib/legacy-archive";
 import { getContent } from "@/data/aratta-content";
+import { KIMEX_2025_FORM_PDF } from "@/data/plans";
 import { getBrandAssets } from "@/lib/brand-assets";
 import { getBoothFrameForPage } from "@/lib/booth-scenes";
 import { isLang, languages, type Lang } from "@/lib/lang";
@@ -328,6 +329,9 @@ function renderPage(content: ReturnType<typeof getContent>, page: PageSlug, cale
   }
 }
 
+/** The archived KIMEX event links its own form, not the newest one. */
+const kimexForm = (content: Content) => content.registration.downloads.find((d) => d.href === KIMEX_2025_FORM_PDF);
+
 function getPageData(content: Content) {
   const fa = content.lang === "fa";
   const officialSource = "https://arattaexpo.ir";
@@ -397,7 +401,7 @@ function getPageData(content: Content) {
       event,
       image: images[index] ?? event.image,
       sourceHref: localizeSourceLink(index === 2 ? eventSourceLinks.sirjan : event.href,content.lang),
-      downloadHref: index === 0 ? content.registration.downloads[0]?.href : undefined,
+      downloadHref: index === 0 ? kimexForm(content)?.href : undefined,
       officialStatus: fa ? "آرشیو رسمی" : "Official archive",
       details: details[index] ?? [event.summary],
       highlights: highlights[index] ?? [],
@@ -701,7 +705,7 @@ function ExhibitionsPage({ content, calendar }: { content: Content; calendar: Ca
                 {fa ? "صفحه رسمی" : "Official page"}
               </a>
               {data.deepEvents[0].downloadHref ? (
-                <a href={data.deepEvents[0].downloadHref} download={content.registration.downloads[0]?.fileName} className="inline-flex items-center gap-2 rounded-2xl border border-ink/14 bg-ink/[0.055] px-5 py-3 font-black text-ink">
+                <a href={data.deepEvents[0].downloadHref} download={kimexForm(content)?.fileName} className="inline-flex items-center gap-2 rounded-2xl border border-ink/14 bg-ink/[0.055] px-5 py-3 font-black text-ink">
                   <Download size={18} />
                   {fa ? "فرم PDF" : "PDF form"}
                 </a>
@@ -879,8 +883,8 @@ function DownloadsPage({
       icon: FileText,
       title: fa ? "فرم‌ها و فایل‌های رسمی" : "Official forms and files",
       body: fa
-        ? "فرم شرکت در نمایشگاه، کاتالوگ‌ها و فهرست‌ها را دانلود کنید، تکمیل کنید و برای دفتر اَرَتَ بفرستید. هر فایل به نسخه سایت رسمی هم لینک دارد."
-        : "Download the exhibition form, catalogues and lists, fill them in and send them to the Aratta office. Each file also links to its copy on the official site.",
+        ? "فرم شرکت در نمایشگاه، کاتالوگ‌ها و فهرست‌ها را دانلود کنید، تکمیل کنید و برای دفتر اَرَتَ بفرستید. فایل‌هایی که در سایت قبلی منتشر شده‌اند به همان نسخه هم لینک دارند."
+        : "Download the exhibition form, catalogues and lists, fill them in and send them to the Aratta office. Files published on the earlier site also link to that copy.",
       helpTitle: fa ? "برای تکمیل فرم‌ها کمک لازم دارید؟" : "Need help with the forms?",
       help: fa
         ? "فرم تکمیل‌شده را به info@arattaexpo.ir بفرستید یا با دفتر کرمان تماس بگیرید."
@@ -1072,15 +1076,17 @@ function DownloadsPage({
                 <Download size={18} />
                 {fa ? "دانلود مستقیم فایل" : "Download file"}
               </a>
-              <a
-                href={item.sourceHref}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-ink/12 bg-ink/[0.04] px-5 py-3 font-bold text-ink-72 transition hover:border-gilt-200/30 hover:text-ink"
-              >
-                <ExternalLink size={17} />
-                {fa ? "مشاهده منبع رسمی" : "Open official source"}
-              </a>
+              {item.sourceHref ? (
+                <a
+                  href={item.sourceHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-ink/12 bg-ink/[0.04] px-5 py-3 font-bold text-ink-72 transition hover:border-gilt-200/30 hover:text-ink"
+                >
+                  <ExternalLink size={17} />
+                  {fa ? "مشاهده منبع رسمی" : "Open official source"}
+                </a>
+              ) : null}
             </div>
           </article>
         ))}
@@ -1102,15 +1108,17 @@ function DownloadActions({ item, fa }: { item: Content["registration"]["download
         {fa ? "دانلود فایل" : "Download"}
         <span className="font-latin text-xs font-bold text-ink-60">{item.size}</span>
       </a>
-      <a
-        href={item.sourceHref}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-ink/12 bg-ink/[0.04] px-5 font-bold text-ink-72 transition hover:border-gilt-200/30 hover:text-ink"
-      >
-        <ExternalLink size={17} />
-        {fa ? "نسخه سایت رسمی" : "On the official site"}
-      </a>
+      {item.sourceHref ? (
+        <a
+          href={item.sourceHref}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-ink/12 bg-ink/[0.04] px-5 font-bold text-ink-72 transition hover:border-gilt-200/30 hover:text-ink"
+        >
+          <ExternalLink size={17} />
+          {fa ? "نسخه سایت رسمی" : "On the official site"}
+        </a>
+      ) : null}
     </div>
   );
 }

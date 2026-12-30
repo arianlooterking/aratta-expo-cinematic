@@ -11,6 +11,8 @@ export type CalendarLang = "fa" | "en";
 
 export type CalendarStatus = "postponed" | "dates-tba" | "scheduled" | "registration-open" | "live" | "past";
 
+export type ExhibitionDocument = { label: string; href: string; fileName: string; type: string; size: string };
+
 export type PublicExhibition = {
   key: string;
   source: "live" | "series";
@@ -31,6 +33,11 @@ export type PublicExhibition = {
   notice?: string;
   postponed?: boolean;
   sourceHref?: string;
+  /** Files published for this edition, e.g. its registration form. */
+  documents?: ExhibitionDocument[];
+  poster?: { src: string; width: number; height: number };
+  /** Key of the edition kept in the code that a portal listing replaced. */
+  seriesKey?: string;
 };
 
 /** A row of the public.website_exhibitions view. */
@@ -129,8 +136,18 @@ function sameEdition(a: PublicExhibition, b: PublicExhibition) {
 export function mergeCalendar(live: readonly PublicExhibition[], series: readonly PublicExhibition[]) {
   const listed = live.map((l) => {
     const known = series.find((s) => sameEdition(l, s));
-    // The portal has no picture, sectors or announcement link; keep the known ones.
-    return known ? { ...l, image: known.image, sectors: l.sectors.length ? l.sectors : known.sectors, sourceHref: l.sourceHref ?? known.sourceHref } : l;
+    // The portal has no picture, sectors, files or announcement link; keep the known ones.
+    return known
+      ? {
+          ...l,
+          image: known.image,
+          sectors: l.sectors.length ? l.sectors : known.sectors,
+          sourceHref: l.sourceHref ?? known.sourceHref,
+          documents: known.documents,
+          poster: known.poster,
+          seriesKey: known.key,
+        }
+      : l;
   });
   const all = [...listed, ...series.filter((s) => !live.some((l) => sameEdition(l, s)))];
   const byDay = (a: PublicExhibition, b: PublicExhibition) => (a.startsOn ?? "9999").localeCompare(b.startsOn ?? "9999");

@@ -30,7 +30,7 @@ test("official posts are complete in both languages and their pictures exist", (
 
 test("the Jiroft post is pinned until the show is over", () => {
   const before = fromOfficialPosts(officialPosts, "fa", new Date("2026-12-30T10:00:00Z")).find((p) => p.slug === "jimex-1405");
-  const after = fromOfficialPosts(officialPosts, "fa", new Date("2027-01-28T10:00:00Z")).find((p) => p.slug === "jimex-1405");
+  const after = fromOfficialPosts(officialPosts, "fa", new Date("2027-02-09T10:00:00Z")).find((p) => p.slug === "jimex-1405");
   assert.equal(before.pinned, true);
   assert.equal(after.pinned, false);
   assert.equal(postDate("fa", before.publishedAt), "۱ دی ۱۴۰۵");
