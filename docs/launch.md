@@ -12,7 +12,12 @@ Two updates are waiting for the hosted database, in this order:
 2. `supabase/migrations/20261230150000_website_inbox_and_news.sql` (requests from
    the website, news published from the portal, pictures for news)
 
-They add tables, functions and a public picture folder, and the first one also replaces the
+A third one waits for its own approval:
+`supabase/migrations/20261230190000_service_alerts.sql` (the people responsible are told
+when a booth is sold, needs furniture or needs another service). It changes no table and
+does not depend on the other two.
+
+The first two add tables, functions and a public picture folder, and the first one also replaces the
 functions that hand out a starting password and connect a new account to its colleague. If a
 confirmed account already exists for a colleague's email, it is connected to that colleague.
 Nothing is deleted. Until they run, the website's forms work by email and the portal's
@@ -27,10 +32,11 @@ Website page says that it isn't connected yet.
 
 `NEXT_PUBLIC_SITE_URL` is read while building, so publish once more after changing it.
 
-## 3. Domain in Vercel
+## 3. Domain at the host
 
-Project settings, Domains: add `arattaexpo.ir`, then `www.arattaexpo.ir` set to
-redirect to `arattaexpo.ir`.
+The host is not decided yet (Liara is the preferred one). Add `arattaexpo.ir` and
+`www.arattaexpo.ir` there first, with `www` redirecting to the plain address, and write
+down the address records the host asks for. In Vercel that is Project settings, Domains.
 
 ## 4. Address records at the domain's DNS provider
 
@@ -38,23 +44,47 @@ The domain uses the name servers `dns1/dns2/dns3.mrservers.net`, so the records 
 edited in the MrServers panel. NIC.ir only has to be opened if the name servers
 themselves change, and they should stay as they are.
 
-**First write down every record that is there now**, above all `MX`, `TXT` (SPF, DKIM,
-DMARC) and `mail`, `webmail`, `autodiscover`. They carry info@arattaexpo.ir and must
-stay exactly the same. If `MX` points to `arattaexpo.ir` itself, give the mail server
-its own name first (`mail.arattaexpo.ir` with the old address `65.109.241.227`) and
-point `MX` there, otherwise mail stops when the website moves.
+**Mail comes first.** Read from public DNS on 30 December 2026:
 
-| Type | Name | Now | New |
+| Type | Name | Value | What it means |
 | --- | --- | --- | --- |
-| A | `@` | `65.109.241.227` | `216.150.1.1` |
-| A | `@` | | `216.150.16.1` |
-| CNAME | `www` | look it up | `ba5cca0feca79fb0.vercel-dns-017.com.` |
+| A | `@` | `65.109.241.227` | old website and mail server, the same machine |
+| MX | `@` | `0 arattaexpo.ir.` | mail follows the website's address |
+| CNAME | `mail`, `www` | `arattaexpo.ir.` | both follow it too |
+| TXT | `@` | `v=spf1 ip4:65.109.200.149 ip4:138.201.141.102 +a +mx ~all` | allowed senders |
+| TXT | `default._domainkey` | present | DKIM signature, stays as it is |
 
-Vercel shows the values it expects next to the domain; if they differ from this table,
-Vercel's are right. Lower the TTL to 300 an hour before, and raise it again after a day.
-Remove any `AAAA` record on `@` and `www`, or some visitors keep reaching the old site.
+Moving `@` today would take info@arattaexpo.ir down with it. Every record lives four hours
+in other servers' memory (TTL 14400), so each step below needs that long to settle.
 
-To go back: put `65.109.241.227` on `@` again.
+**Step A, at least a day before the move. The website does not change.**
+
+1. Export or photograph the whole zone. The table above holds only what public DNS answers.
+2. Lower the TTL of `@`, `www`, `mail` and `MX` to 300. Wait four hours.
+3. Replace the `mail` CNAME with an A record: `mail` to `65.109.241.227`. A mail server's
+   name may not be a CNAME, so this has to come before the next line.
+4. Change `MX` to `0 mail.arattaexpo.ir.`
+5. In SPF, add `ip4:65.109.241.227` and leave the rest.
+6. Send a mail in and a mail out from two other providers. Check that phones and computers
+   with a mail app use `mail.arattaexpo.ir`, not `arattaexpo.ir`, and accept its certificate.
+
+To go back from step A: put `MX` and the `mail` CNAME back as in the table.
+
+**Step B, the move.** Only after step A has worked for a day.
+
+| Type | Name | Now | New, if the host is Vercel |
+| --- | --- | --- | --- |
+| A | `@` | `65.109.241.227` | `216.150.1.1` and `216.150.16.1` |
+| CNAME | `www` | `arattaexpo.ir.` | `ba5cca0feca79fb0.vercel-dns-017.com.` |
+
+For another host, use the values it shows next to the domain; they win over this table.
+Remove any `AAAA` record on `@` and `www`. Leave `mail`, `MX` and every `TXT` alone.
+
+To go back from step B: put `65.109.241.227` on `@` and `arattaexpo.ir.` on `www` again.
+With the TTL at 300 that takes minutes. Raise the TTL again after a quiet week.
+
+**Keep the old hosting account paid.** The mailboxes live on that machine even after the
+website has left it.
 
 ## 5. Sign-in addresses in Supabase
 

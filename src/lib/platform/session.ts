@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { isUnreachable, withinPatience } from "@/lib/supabase/patience";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { Tables } from "./database.types";
 
@@ -10,6 +11,8 @@ export type StaffSession =
   /** Supabase env vars are missing: the portal runs as a local demo. */
   | { state: "unconfigured" }
   | { state: "signed-out" }
+  /** The database is not answering, so nobody can say who this is right now. */
+  | { state: "unreachable" }
   /** Signed in, but not active staff: someone asking for access, or suspended. */
   | {
       state: "pending";
@@ -36,16 +39,17 @@ export const getStaffSession = cache(async (): Promise<StaffSession> => {
   const supabase = await createServerSupabase();
   if (!supabase) return { state: "unconfigured" };
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data, error } = await withinPatience(supabase.auth.getUser()).catch((reason: unknown) => ({ data: { user: null }, error: reason }));
+  if (isUnreachable(error)) return { state: "unreachable" };
+  const { user } = data;
   if (!user) return { state: "signed-out" };
 
-  const { data: staff } = await supabase
+  const { data: staff, error: staffError } = await supabase
     .from("staff_members")
     .select("*")
     .eq("user_id", user.id)
     .maybeSingle();
+  if (isUnreachable(staffError)) return { state: "unreachable" };
 
   if (!staff || staff.status !== "active") {
     const { data: request } = await supabase.from("access_requests").select("*").eq("user_id", user.id).maybeSingle();

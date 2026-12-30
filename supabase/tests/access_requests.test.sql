@@ -113,7 +113,11 @@ select ar_test.expect(
 
 -- Self-registration: input checks -------------------------------------------
 select ar_test.as_anon();
-select ar_test.expect(public.access_requests_open(), 'requests start open');
+select ar_test.expect(not public.access_requests_open(), 'requests start closed');
+select ar_test.expect_error($$select public.access_request_sign_up('early@example.test', 'a-long-password', 'X', '09123456789')$$, 'nobody can ask before an owner opens requests', 'access_request:closed');
+reset role;
+update public.access_settings set requests_open = true;
+select ar_test.as_anon();
 select ar_test.expect_error($$select public.access_request_sign_up('not-an-email', 'a-long-password', 'X', '09123456789')$$, 'bad email', 'access_request:email');
 select ar_test.expect_error(format($$select public.access_request_sign_up(%L, 'a-long-password', 'X', '09123456789')$$, repeat('a', 250) || '@x.test'), 'long email', 'access_request:email');
 select ar_test.expect_error($$select public.access_request_sign_up('a@example.test', 'nine-char', 'X', '09123456789')$$, 'short password', 'access_request:password_short');

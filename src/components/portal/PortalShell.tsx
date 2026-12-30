@@ -629,6 +629,15 @@ function notificationKind(lang: "fa" | "en", kind: string) {
   if (kind === "task.assigned" || kind === "task_assigned") return fa ? "کار تازه برای شما" : "New task for you";
   if (kind === "task.status") return fa ? "تغییر وضعیت کار" : "Task status changed";
   if (kind === "task.comment") return fa ? "نظر تازه" : "New comment";
+  if (kind === "booth.sold") return fa ? "غرفه فروخته شد" : "Booth sold";
+  if (kind === "booth.reserved") return fa ? "غرفه رزرو شد" : "Booth reserved";
+  if (kind === "booth.freed") return fa ? "غرفه آزاد شد" : "Booth given back";
+  if (kind === "booth.assigned") return fa ? "غرفه تازه برای شما" : "New booth for you";
+  if (kind === "furniture.requested") return fa ? "تجهیزات غرفه" : "Booth furniture";
+  if (kind === "furniture.confirmed") return fa ? "فهرست تجهیزات نهایی شد" : "Furniture list confirmed";
+  if (kind === "service.requested") return fa ? "درخواست خدمات" : "Service request";
+  if (kind === "problem.raised" || kind === "problem.assigned") return fa ? "مشکل" : "Problem";
+  if (kind === "problem.resolved") return fa ? "مشکل حل شد" : "Problem solved";
   if (kind.includes("payment")) return fa ? "پرداخت" : "Payment";
   if (kind === "website.inquiry") return fa ? "درخواست از سایت" : "Request from the website";
   if (kind.startsWith("access.")) return fa ? "درخواست دسترسی" : "Access request";

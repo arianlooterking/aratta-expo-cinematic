@@ -7,6 +7,8 @@ const official = {
   /** The logo cropped to its own bounds, transparent field. */
   logo: "/brand-v3/aratta-logo-official-tight.png",
   logoLight: "/brand-v3/aratta-logo-official-tight.png",
+  /** The same artwork at 256 px (11 KB instead of 117) for tiles in headers and footers. */
+  mark: "/brand-v3/aratta-logo-official-256.webp",
   /** Square, on black, as the company supplied it. */
   fullLogo: "/brand-v3/aratta-logo-official.png",
   /** App and browser icons: the logo on black. */

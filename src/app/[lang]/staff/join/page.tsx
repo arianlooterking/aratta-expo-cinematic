@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { JoinPanel } from "@/components/platform/AccessRequestPanels";
+import { DatabaseSilent } from "@/components/platform/DatabaseSilent";
 import { isLang } from "@/lib/lang";
 import { getSignInProviders } from "@/lib/platform/providers";
 import { getStaffSession } from "@/lib/platform/session";
@@ -21,6 +22,8 @@ export default async function JoinPage({ params }: { params: Promise<{ lang: str
   const session = await getStaffSession();
   if (session.state === "active") redirect(`/${lang}/staff`);
   if (session.state === "pending") redirect(`/${lang}/staff/request`);
+
+  if (session.state === "unreachable") return <DatabaseSilent lang={lang} />;
 
   let open = true;
   if (session.state === "signed-out") {

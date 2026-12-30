@@ -1,15 +1,15 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, FileDown, Images, UserRoundPlus } from "lucide-react";
+import { ArrowDown, Box, FileDown, Images, UserRoundPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { SiteContent } from "@/data/aratta-content";
 import type { BoothQuality, BoothScene } from "@/components/booth3d/booth-scene";
 import { CHAPTER_STARTS, chapterAt } from "@/components/booth3d/timeline";
-import { getTheme, subscribeTheme } from "@/lib/theme";
+import { heroMode, isSoftwareRenderer, stillForChapter, stillPath, STILL_COUNT } from "@/lib/hero-mode";
+import { getTheme, subscribeTheme, useTheme } from "@/lib/theme";
 
 type BoothBuildHeroProps = {
   content: SiteContent;
@@ -24,6 +24,46 @@ const faDigits = (value: string) => value.replace(/\d/g, (d) => "۰۱۲۳۴۵۶�
 const BUILD_SHARE = 0.92;
 /** While the build catches up with a fast scroll, a chapter's copy stays at least this long (ms). */
 const CHAPTER_DWELL = 650;
+/** The note about the 3D hall leaves after this long, even if the hall is still loading (ms). */
+const NOTE_MS = 12_000;
+
+/**
+ * "loading" and "stills" show rendered pictures of the same scene, "3d" the real-time hall.
+ * The page is complete and usable in all three; nothing waits for the 3D.
+ */
+type HeroView = "loading" | "3d" | "stills";
+
+type NavigatorHints = Navigator & {
+  deviceMemory?: number;
+  connection?: { saveData?: boolean; effectiveType?: string };
+};
+
+/** What this device can do, read once on the client. */
+function readDevice() {
+  let webgl = false;
+  let softwareGl = false;
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    if (gl) {
+      webgl = true;
+      const info = gl.getExtension("WEBGL_debug_renderer_info");
+      softwareGl = isSoftwareRenderer(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : null);
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    }
+  } catch {
+    // No WebGL: the pictures tell the story.
+  }
+  const hints = navigator as NavigatorHints;
+  return {
+    webgl,
+    softwareGl,
+    reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    saveData: hints.connection?.saveData,
+    effectiveType: hints.connection?.effectiveType,
+    memory: hints.deviceMemory,
+    cores: hints.hardwareConcurrency,
+  };
+}
 
 /**
  * Landing hero: a real 3D exhibition booth is built piece by piece while the
@@ -31,6 +71,10 @@ const CHAPTER_DWELL = 650;
  * structure, walls and glass, power and light, brand and media, hosting.
  * GSAP ScrollTrigger owns the scroll; the scene follows it in slow motion (speed
  * limited), and the copy, rail and phone card follow the progress the scene shows.
+ *
+ * The first thing on screen is a rendered picture of the hall with the headline, in
+ * the page itself. The 3D is fetched after that and fades in over the picture. Slow
+ * devices and connections keep the pictures, one per chapter.
  */
 export function BoothBuildHero({ content }: BoothBuildHeroProps) {
   const rootRef = useRef<HTMLElement | null>(null);
@@ -40,8 +84,16 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
   const copyRef = useRef<HTMLDivElement | null>(null);
   const chapterRef = useRef(-1);
   const [chapter, setChapter] = useState(-1);
-  const [ready, setReady] = useState(false);
-  const [fallback, setFallback] = useState(false);
+  const [view, setView] = useState<HeroView>("loading");
+  const [note, setNote] = useState(true);
+  // Whether the visitor can switch from the pictures to the 3D hall.
+  const [offer3d, setOffer3d] = useState(false);
+  const startRef = useRef<() => void>(() => {});
+  const theme = useTheme();
+  // Pictures by "theme-number": the one on screen, the one it fades in over, and those that have been downloaded.
+  const [shown, setShown] = useState("dark-0");
+  const [under, setUnder] = useState("dark-0");
+  const [arrived, setArrived] = useState<string[]>([]);
 
   const fa = content.lang === "fa";
   const stages = content.hero.stages.slice(0, CHAPTER_STARTS.length);
@@ -53,7 +105,8 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
   const mobileCtas = fa
     ? { registration: "درخواست غرفه", exhibitions: "نمایشگاه‌ها", forms: "فرم‌ها", continue: "ادامه" }
     : { registration: "Book a booth", exhibitions: "Exhibitions", forms: "Forms", continue: "Continue" };
-  const loaderLabel = fa ? "در حال آماده‌سازی سالن نمایشگاه" : "Preparing the exhibition hall";
+  const loaderLabel = fa ? "سالن سه‌بعدی در حال آماده‌سازی است" : "Preparing the 3D hall";
+  const start3dLabel = fa ? "نمایش سه‌بعدی" : "Show in 3D";
 
   // The scene is built once per language; it reads the reel text from the latest content.
   const contentRef = useRef(content);
@@ -70,7 +123,8 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
     let scene: BoothScene | null = null;
     let disposed = false;
     let progress = 0;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const device = readDevice();
+    const reduced = device.reducedMotion;
     const compact = window.matchMedia("(max-width: 767px), (pointer: coarse) and (max-width: 1100px)").matches;
     // ?booth=high|low pins a rendering tier (for reviews and captures); default is automatic.
     const requested = new URLSearchParams(window.location.search).get("booth");
@@ -110,22 +164,22 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
       paint(1);
     }
 
-    const supportsWebGL = (() => {
-      try {
-        const probe = document.createElement("canvas");
-        return Boolean(probe.getContext("webgl2") || probe.getContext("webgl"));
-      } catch {
-        return false;
-      }
-    })();
+    let started = false;
+    let noteTimer = 0;
+    const toStills = () => {
+      scene?.dispose();
+      scene = null;
+      setView("stills");
+      setNote(false);
+    };
 
-    const fallbackTimer = window.setTimeout(() => setReady(true), 6_000);
-    if (!supportsWebGL) {
-      requestAnimationFrame(() => {
-        setFallback(true);
-        setReady(true);
-      });
-    } else {
+    const start = (asked: boolean) => {
+      if (started || disposed) return;
+      started = true;
+      setView("loading");
+      setNote(true);
+      setOffer3d(false);
+      noteTimer = window.setTimeout(() => setNote(false), NOTE_MS);
       import("@/components/booth3d/booth-scene")
         .then(({ createBoothScene }) =>
           createBoothScene(canvas, {
@@ -135,6 +189,9 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
             theme: getTheme(),
             fontFamily: getComputedStyle(document.body).fontFamily || "sans-serif",
             onFrame: paint,
+            isCancelled: () => disposed,
+            // Too slow even at the lightest setting: back to the pictures, unless the visitor asked for 3D.
+            onTooSlow: asked ? undefined : toStills,
             // The LED wall's reel shows only the site's own text: event names and hero copy.
             reel: {
               heading: contentRef.current.exhibitions.title,
@@ -185,12 +242,28 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
           scene.setTheme(getTheme());
           scene.resize();
           scene.setTarget(progress, true);
-          setReady(true);
+          setView("3d");
+          setNote(false);
         })
         .catch(() => {
-          setFallback(true);
-          setReady(true);
+          if (!disposed) toStills();
         });
+    };
+    startRef.current = () => start(true);
+
+    // The pictures and the page's own scripts come first; the 3D follows when the browser is free.
+    let idle = 0;
+    let idleTimer = 0;
+    if (quality !== "auto" || heroMode(device) === "3d") {
+      const begin = () => start(quality !== "auto");
+      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(begin, { timeout: 1500 });
+      else idleTimer = window.setTimeout(begin, 300);
+    } else {
+      idleTimer = window.setTimeout(() => {
+        setView("stills");
+        setNote(false);
+        setOffer3d(device.webgl && !device.softwareGl && !reduced);
+      }, 0);
     }
 
     const visibility = new IntersectionObserver(([entry]) => scene?.setActive(entry.isIntersecting), { rootMargin: "120px" });
@@ -215,7 +288,9 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
 
     return () => {
       disposed = true;
-      window.clearTimeout(fallbackTimer);
+      window.clearTimeout(noteTimer);
+      window.clearTimeout(idleTimer);
+      if (idle) window.cancelIdleCallback(idle);
       trigger?.kill();
       visibility.disconnect();
       relayout?.disconnect();
@@ -228,17 +303,38 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
 
   const inChapter = chapter >= 0 && chapter < total;
   const finale = chapter >= total;
+  // The picture for this chapter, and the next one so it is there in time. The picture on
+  // screen stays until the wanted one has arrived: a fast jump never shows an empty hall.
+  const still = stillForChapter(chapter);
+  const wanted = `${theme}-${still}`;
+  if (shown !== wanted && (still === 0 || arrived.includes(wanted))) {
+    setUnder(shown);
+    setShown(wanted);
+  }
+  const stills = view === "3d" ? [] : [...new Set([under, shown, wanted, `${theme}-${Math.min(STILL_COUNT - 1, still + 1)}`])].filter((key) => !key.endsWith("-0"));
 
   return (
-    <section id="home" ref={rootRef} className={`booth3d relative h-[1000svh] bg-[var(--booth-bg)] ${fallback ? "on-photo" : ""}`} aria-label={content.hero.title}>
+    <section id="home" ref={rootRef} data-view={view} className="booth3d relative h-[1000svh] bg-[var(--booth-bg)]" aria-label={content.hero.title}>
       <div className="sticky top-0 h-[100svh] overflow-hidden bg-[var(--booth-bg)]">
-        <canvas ref={canvasRef} className="booth3d__canvas absolute inset-0 h-full w-full" aria-hidden="true" />
-        {fallback ? (
-          <>
-            <Image src="/hero-v6/desktop/stage-06.webp" alt="" fill unoptimized priority sizes="100vw" className="absolute inset-0 hidden object-cover md:block" />
-            <Image src="/hero-v6/mobile/stage-06.webp" alt="" fill unoptimized priority sizes="100vw" className="absolute inset-0 object-cover md:hidden" />
-          </>
-        ) : null}
+        {/* Rendered pictures of the same scene: on screen from the first moment, and all there is on slow
+            devices. The opening picture is in the page itself; the light one loads only in the light theme. */}
+        <div className="booth3d__stills absolute inset-0" aria-hidden="true">
+          {(["dark", "light"] as const).map((tone) => (
+            <HeroStill key={tone} lang={content.lang} theme={tone} index={0} on={shown.endsWith("-0")} under={under.endsWith("-0")} opening />
+          ))}
+          {stills.map((key) => (
+            <HeroStill
+              key={key}
+              lang={content.lang}
+              theme={key.startsWith("light") ? "light" : "dark"}
+              index={Number(key.split("-")[1])}
+              on={shown === key}
+              under={under === key}
+              onArrive={() => setArrived((list) => (list.includes(key) ? list : [...list, key]))}
+            />
+          ))}
+        </div>
+        <canvas ref={canvasRef} className={`booth3d__canvas absolute inset-0 h-full w-full ${view === "3d" ? "is-on" : ""}`} aria-hidden="true" />
         <div className={`booth3d__vignette pointer-events-none absolute inset-0 ${finale ? "is-on" : ""}`} aria-hidden="true" />
         <div className="hero-copy-scrim booth3d__scrim pointer-events-none absolute inset-0" aria-hidden="true" />
 
@@ -394,24 +490,36 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
           ))}
         </ol>
 
-        <div
-          data-hero-loader
-          role="status"
-          aria-live="polite"
-          aria-label={loaderLabel}
-          className={`hero-loader absolute inset-0 z-30 grid place-items-center bg-[var(--booth-bg)] ${ready ? "hero-loader--ready pointer-events-none" : ""}`}
-        >
-          <div className="hero-loader__content text-center text-ink">
-            <span className="hero-loader__mark mx-auto block w-[5.5rem] rounded-[0.6rem] bg-white p-1.5 sm:w-24">
-              <Image src="/brand-v3/aratta-logo-official-tight.png" alt="" width={2008} height={1914} unoptimized priority className="block h-auto w-full" />
-            </span>
-            <p className="mt-5 text-sm font-bold text-ink-72">{loaderLabel}</p>
-            <div className="hero-loader__track mx-auto mt-4 h-px w-40 overflow-hidden bg-ink/15">
-              <span className="hero-loader__bar block h-full bg-gradient-to-r from-[var(--cyan)] to-[var(--gold)]" />
-            </div>
-          </div>
+        {/* A small note while the 3D hall loads. It covers nothing and blocks nothing. */}
+        <div data-hero-loader role="status" dir={content.dir} className={`hero-note absolute z-20 ${note && view === "loading" ? "is-on" : ""}`}>
+          {note && view === "loading" ? (
+            <>
+              <span className="hero-note__track" aria-hidden="true">
+                <span className="hero-note__bar" />
+              </span>
+              {loaderLabel}
+            </>
+          ) : null}
         </div>
+        {offer3d && view === "stills" ? (
+          <button type="button" dir={content.dir} onClick={() => startRef.current()} className="hero-note hero-note--button is-on absolute z-20">
+            <Box size={15} aria-hidden="true" />
+            {start3dLabel}
+          </button>
+        ) : null}
       </div>
     </section>
+  );
+}
+
+/** One rendered picture of the scene, upright for phones and wide for landscape screens. */
+function HeroStill({ lang, theme, index, on, under, opening = false, onArrive }: { lang: "fa" | "en"; theme: "dark" | "light"; index: number; on: boolean; under: boolean; opening?: boolean; onArrive?: () => void }) {
+  // The opening picture is the first thing visitors see: fetched at once in the default theme.
+  const first = opening && theme === "dark";
+  return (
+    <picture className={`booth3d__still ${opening ? `booth3d__still--${theme}` : ""} ${on ? "is-on" : under ? "is-under" : ""}`}>
+      <source media="(max-aspect-ratio: 1/1)" srcSet={stillPath(lang, theme, "mobile", index)} width={624} height={1350} />
+      <img src={stillPath(lang, theme, "desktop", index)} alt="" width={1600} height={900} decoding="async" loading={opening && !first ? "lazy" : "eager"} fetchPriority={first ? "high" : "auto"} onLoad={onArrive} />
+    </picture>
   );
 }

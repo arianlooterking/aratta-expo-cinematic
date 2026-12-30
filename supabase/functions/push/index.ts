@@ -38,6 +38,13 @@ const kindTitles: Record<string, { fa: string; en: string }> = {
   "task.assigned": { fa: "کار تازه برای شما", en: "New task for you" },
   "task.status": { fa: "وضعیت کار تغییر کرد", en: "Task status changed" },
   "task.comment": { fa: "نظر تازه روی کار", en: "New comment on a task" },
+  "booth.sold": { fa: "غرفه فروخته شد", en: "Booth sold" },
+  "booth.reserved": { fa: "غرفه رزرو شد", en: "Booth reserved" },
+  "booth.freed": { fa: "غرفه آزاد شد", en: "Booth given back" },
+  "booth.assigned": { fa: "غرفه تازه برای شما", en: "New booth for you" },
+  "furniture.requested": { fa: "تجهیزات غرفه", en: "Booth furniture" },
+  "furniture.confirmed": { fa: "فهرست تجهیزات نهایی شد", en: "Furniture list confirmed" },
+  "service.requested": { fa: "درخواست خدمات", en: "Service request" },
 };
 
 const statusLabels: Record<string, { fa: string; en: string }> = {

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ExhibitionProvider } from "@/components/portal/ExhibitionProvider";
 import { PortalProvider } from "@/components/portal/PortalProvider";
 import { PortalShell } from "@/components/portal/PortalShell";
+import { DatabaseSilent } from "@/components/platform/DatabaseSilent";
 import { isLang } from "@/lib/lang";
 import { getStaffSession } from "@/lib/platform/session";
 import { demoUser, type PortalUser } from "@/lib/portal/user";
@@ -28,6 +29,7 @@ export default async function PortalLayout({
   // Without Supabase settings the portal runs as an in-browser demo with
   // sample data. Once connected, only active staff members get in.
   const session = await getStaffSession();
+  if (session.state === "unreachable") return <DatabaseSilent lang={lang} />;
   if (session.state === "signed-out") redirect(`/${lang}/staff/sign-in`);
   // Signed in without staff access: the access request (profile step or status).
   if (session.state === "pending") redirect(`/${lang}/staff/request`);

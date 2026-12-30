@@ -13,7 +13,10 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
   async headers() {
+    // Pictures that change only with a new file name: repeat visits on slow lines skip them.
+    const keep = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
     return [
+      ...["hero-stills", "booth-reel", "brand-v3", "archive-covers", "gallery"].map((dir) => ({ source: `/${dir}/:path*`, headers: keep })),
       {
         // The browser must always see the newest worker.
         source: "/staff-sw.js",

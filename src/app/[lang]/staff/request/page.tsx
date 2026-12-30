@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { RequestPanel } from "@/components/platform/AccessRequestPanels";
+import { DatabaseSilent } from "@/components/platform/DatabaseSilent";
 import { isLang } from "@/lib/lang";
 import { getStaffSession } from "@/lib/platform/session";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -22,6 +23,7 @@ export default async function RequestPage({ params }: { params: Promise<{ lang: 
   if (!isLang(lang)) notFound();
 
   const session = await getStaffSession();
+  if (session.state === "unreachable") return <DatabaseSilent lang={lang} />;
   if (session.state === "unconfigured") redirect(`/${lang}/staff`);
   if (session.state === "signed-out") redirect(`/${lang}/staff/sign-in`);
   if (session.state === "active") redirect(session.mustChangePassword ? `/${lang}/staff/password` : `/${lang}/staff`);

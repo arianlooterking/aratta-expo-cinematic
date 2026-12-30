@@ -83,7 +83,7 @@ export function SiteFooter({ content }: { content: SiteContent }) {
           <div className="col-span-2 lg:col-span-1">
             <Link href={`/${lang}`} className="inline-flex items-center gap-3">
               <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[1.05rem] border border-ink/10 bg-black">
-                <Image src={brand.logo} alt={brandLogoAlt[lang]} fill unoptimized sizes="56px" className="object-contain p-2" />
+                <Image src={brand.mark} alt={brandLogoAlt[lang]} fill unoptimized sizes="56px" className="object-contain p-2" />
               </span>
               <span className="leading-tight">
                 <span className="font-latin block text-sm font-black text-ink">Aratta Expo</span>

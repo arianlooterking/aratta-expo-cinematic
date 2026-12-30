@@ -46,7 +46,7 @@ export function GoogleMapPanel({ content, compact = false }: GoogleMapPanelProps
               <div className="flex items-start gap-3">
                 <span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-ink/10 bg-black shadow-lg shadow-umbra/25 sm:h-12 sm:w-12 sm:rounded-2xl">
                   <Image
-                    src={brand.logo}
+                    src={brand.mark}
                     alt=""
                     fill
                     unoptimized
@@ -83,7 +83,7 @@ export function GoogleMapPanel({ content, compact = false }: GoogleMapPanelProps
         <div className="mt-3 grid gap-3 rounded-[1.35rem] border border-ink/14 bg-shade/38 p-3 backdrop-blur-xl sm:grid-cols-[1fr_auto_auto] sm:items-center sm:p-4">
           <div className="flex min-w-0 items-start gap-3">
             <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-ink/10 bg-black shadow-lg shadow-umbra/25">
-              <Image src={brand.logo} alt="" fill unoptimized sizes="48px" className="object-contain p-1.5" />
+              <Image src={brand.mark} alt="" fill unoptimized sizes="48px" className="object-contain p-1.5" />
             </span>
             <div className="min-w-0">
               <div className="section-kicker">{content.contact.mapLabel}</div>

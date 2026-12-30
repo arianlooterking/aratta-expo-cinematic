@@ -13,7 +13,8 @@ function answer(body: unknown, status = 200, cache = "no-store") {
   return Response.json(body, { status, headers: { "Cache-Control": cache } });
 }
 
-async function callInbox(args: Record<string, unknown>) {
+/** A visitor pressing Send gets more patience than the quiet check when a page opens. */
+async function callInbox(args: Record<string, unknown>, patience = 8000) {
   const config = getSupabaseConfig();
   if (!config) return null;
   const res = await fetch(`${config.url}/rest/v1/rpc/submit_website_inquiry`, {
@@ -21,7 +22,7 @@ async function callInbox(args: Record<string, unknown>) {
     headers: { apikey: config.publishableKey, "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(args),
     cache: "no-store",
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(patience),
   });
   const body: unknown = await res.json().catch(() => null);
   return { status: res.status, ok: res.ok, body };
@@ -33,7 +34,7 @@ export async function GET() {
     let available = false;
     try {
       // An impossible kind is refused by name when the inbox exists, and files nothing.
-      const res = await callInbox({ p_kind: "probe", p_full_name: "-", p_message: "-" });
+      const res = await callInbox({ p_kind: "probe", p_full_name: "-", p_message: "-" }, 3000);
       available = (res?.body as { message?: unknown } | null)?.message === "inquiry:kind";
     } catch {
       available = false;

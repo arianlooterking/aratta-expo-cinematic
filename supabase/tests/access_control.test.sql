@@ -243,7 +243,11 @@ select test_helpers.as_user('10000000-0000-0000-0000-0000000000a3');
 insert into public.tasks (id, exhibition_id, title, assignee_id, booth_id)
 values ('70000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001',
         'Deliver TVs to B1', '00000000-0000-0000-0000-0000000000a5', '30000000-0000-0000-0000-000000000001');
-select test_helpers.expect((select count(*) from public.notifications) = 0, 'manager does not see the assignee inbox');
+-- Service alerts from the booth changes above may sit in either inbox; each person sees only their own.
+select test_helpers.expect((select count(*) from public.notifications where kind = 'task.assigned') = 0, 'manager does not see the assignee inbox');
+select test_helpers.expect(
+  (select count(*) from public.notifications where recipient_id <> '00000000-0000-0000-0000-0000000000a3') = 0,
+  'manager sees no inbox but their own');
 
 select test_helpers.as_user('10000000-0000-0000-0000-0000000000a5');
 select test_helpers.expect(
@@ -253,7 +257,8 @@ insert into public.task_comments (task_id, body) values ('70000000-0000-0000-000
 select test_helpers.expect(
   (select completed_at is not null from public.tasks where id = '70000000-0000-0000-0000-000000000001'),
   'completion time stamped');
-select test_helpers.expect(public.mark_notifications_read() = 1, 'marking inbox read');
+select test_helpers.expect(public.mark_notifications_read() >= 1, 'marking inbox read');
+select test_helpers.expect((select count(*) from public.notifications where read_at is null) = 0, 'nothing is left unread');
 select test_helpers.expect_error(
   $$insert into public.notifications (recipient_id, kind, title) values ('00000000-0000-0000-0000-0000000000a1', 'x', 'spoof')$$,
   'cannot forge notifications');

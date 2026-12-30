@@ -52,10 +52,13 @@ revoke execute on function public.account_email_verified(uuid) from public, anon
 -- ---------------------------------------------------------------------------
 -- The owner's switch: are new requests accepted?
 -- ---------------------------------------------------------------------------
+-- Starts closed: nobody outside the team can ask for access until an owner
+-- turns it on in the portal. Google and Apple sign-in work for invited
+-- colleagues either way.
 create table public.access_settings (
   id uuid primary key default gen_random_uuid(),
   singleton boolean not null default true unique check (singleton),
-  requests_open boolean not null default true,
+  requests_open boolean not null default false,
   updated_at timestamptz not null default now()
 );
 
@@ -83,7 +86,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select coalesce((select requests_open from public.access_settings limit 1), true);
+  select coalesce((select requests_open from public.access_settings limit 1), false);
 $$;
 
 revoke execute on function public.access_requests_open() from public, anon, authenticated, service_role;

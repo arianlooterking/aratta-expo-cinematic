@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PasswordPanel } from "@/components/platform/PasswordPanel";
+import { DatabaseSilent } from "@/components/platform/DatabaseSilent";
 import { isLang } from "@/lib/lang";
 import { getStaffSession, safeNextPath } from "@/lib/platform/session";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -29,6 +30,7 @@ export default async function PasswordPage({ params, searchParams }: PasswordPag
 
   const session = await getStaffSession();
   // The demo has no accounts, so there is no password to change.
+  if (session.state === "unreachable") return <DatabaseSilent lang={lang} />;
   if (session.state === "unconfigured") redirect(`/${lang}/staff`);
   if (session.state !== "active") redirect(`/${lang}/staff/sign-in`);
 

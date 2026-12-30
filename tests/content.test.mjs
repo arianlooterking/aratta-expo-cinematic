@@ -78,7 +78,9 @@ test("bilingual navigation preserves all current public tabs", () => {
 test("root route opens Persian by default", () => {
   assert.match(rootPage, /redirect\("\/fa"\)/);
   assert.doesNotMatch(rootPage, /redirect\("\/en"\)/);
-  assert.match(rootLayout, /Vazirmatn/);
+  // Vazirmatn ships with the project: Persian script and Latin letters, joined in the stylesheet.
+  assert.match(rootLayout, /import \{ geistSans, persianLatin, persianScript \} from "@\/fonts"/);
+  assert.match(globalStyles, /--font-persian: var\(--font-persian-script\), var\(--font-persian-latin\)/);
 });
 
 test("language routes own the document language and direction", () => {
@@ -194,9 +196,11 @@ test("landing hero builds a real 3D booth while the visitor scrolls", async () =
   // The production minifier breaks a destructuring assignment onto existing fields
   // ("[a.x, a.y] = [1, 2]") and the whole 3D chunk then fails to load. Assign plainly.
   assert.doesNotMatch(scene, /^\s*(?:if \(.*\)\s*)?\[[\w.,\s]+\]\s*=\s*\[/m);
-  // The 3D code loads on demand, and the hero keeps a still image when WebGL is missing.
+  // The 3D code loads on demand. Rendered stills stand in for it from the first moment, and stay without WebGL.
   assert.match(boothHero, /import\("@\/components\/booth3d\/booth-scene"\)/);
-  assert.match(boothHero, /hero-v6\/desktop\/stage-06\.webp/);
+  assert.match(boothHero, /<HeroStill key=\{tone\}[^>]*index=\{0\}[^>]*opening/);
+  assert.match(boothHero, /fetchPriority=\{first \? "high" : "auto"\}/);
+  assert.match(boothHero, /heroMode\(device\) === "3d"/);
   assert.match(boothHero, /ScrollTrigger\.create/);
   assert.match(boothHero, /sticky top-0 h-\[100svh\]/);
   assert.match(boothHero, /h-\[1000svh\]/);
@@ -299,7 +303,10 @@ test("hero sequence ships responsive 4K assets and keeps generated masters outsi
     { limitInputPixels: false },
   ).metadata();
 
-  assert.match(boothHero, /unoptimized/);
+  // The hero's own pictures are plain files too, one shape for phones and one for wide screens.
+  assert.match(boothHero, /srcSet=\{stillPath\(lang, theme, "mobile", index\)\}/);
+  assert.match(boothHero, /src=\{stillPath\(lang, theme, "desktop", index\)\}/);
+  assert.doesNotMatch(boothHero, /next\/image/);
   assert.match(animatedTabs, /unoptimized/);
   assert.match(aboutExperience, /unoptimized/);
   assert.match(routedPage, /unoptimized/);
@@ -322,7 +329,8 @@ test("both languages use the supplied official Aratta logo system", async () => 
   assert.doesNotMatch(brandAssets, /brand-v2\//);
   assert.match(brandAssets, /fa: official,\s*en: official/);
   assert.match(siteChrome, />\s*Aratta Expo\s*</);
-  assert.match(boothHero, /brand-v3\/aratta-logo-official-tight\.png/);
+  assert.match(brandAssets, /logo: "\/brand-v3\/aratta-logo-official-tight\.png"/);
+  assert.match(siteChrome, /getBrandAssets|brandAssets/);
   assert.doesNotMatch(boothHero, /brand-v2\/aratta-logo-en-horizontal\.png/);
 });
 

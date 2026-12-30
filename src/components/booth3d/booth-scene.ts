@@ -38,6 +38,10 @@ export type BoothSceneOptions = {
   fontFamily: string;
   /** Every drawn frame: the progress shown, and whether the build is catching up with a fast scroll. */
   onFrame?: (progress: number, catchingUp: boolean) => void;
+  /** Asked between build steps: true stops the work (the visitor has left the page). */
+  isCancelled?: () => boolean;
+  /** The lightest rendering is still too slow on this device. Called at most once. */
+  onTooSlow?: () => void;
   /** Text for the LED wall's brand reel, from the site content. */
   reel?: ReelText;
   /** The free band for the closing elevation (fractions of the canvas height, 0 = top). */
@@ -128,6 +132,12 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
     // fonts API missing: canvas falls back to system fonts
   }
   await logo;
+  // The build runs in short steps, so the page keeps scrolling and answering taps meanwhile.
+  const step = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    if (options.isCancelled?.()) throw new Error("booth build cancelled");
+  };
+  await step();
 
   // Desktop builds the rich stand (bigger maps, more leaves, real shadows);
   // phones build the light one. The runtime tier can then only step down.
@@ -220,17 +230,30 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
   ctx.decals.kind("ledglow", edge.texture, new THREE.Color(1.0, 0.78, 0.5), true);
 
   // ---- build the stand in its real order.
-  buildHall(ctx);
-  buildHallArchitecture(ctx);
-  buildNeighbours(ctx);
-  buildSite(ctx);
-  buildRigging(ctx);
-  buildFloor(ctx);
-  buildStructure(ctx);
-  buildWalls(ctx);
-  const light = buildLight(ctx, { realSpots: rich });
-  buildIdentity(ctx);
-  buildFurniture(ctx);
+  let light: ReturnType<typeof buildLight> | null = null;
+  const steps: Array<() => void> = [
+    () => buildHall(ctx),
+    () => buildHallArchitecture(ctx),
+    () => buildNeighbours(ctx),
+    () => buildSite(ctx),
+    () => buildRigging(ctx),
+    () => buildFloor(ctx),
+    () => buildStructure(ctx),
+    () => buildWalls(ctx),
+    () => void (light = buildLight(ctx, { realSpots: rich })),
+    () => buildIdentity(ctx),
+    () => buildFurniture(ctx),
+  ];
+  try {
+    for (const build of steps) {
+      build();
+      await step();
+    }
+  } catch (error) {
+    for (const item of disposables) item.dispose();
+    renderer.dispose();
+    throw error;
+  }
   applyTheme(ctx, initialTheme(options.theme));
   ctx.parts.finalize();
   ctx.decals.finalize();
@@ -285,7 +308,7 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
     } else if (tier === "mid") {
       tier = "low";
       renderer.shadowMap.enabled = false;
-      light.setShadows(false);
+      light?.setShadows(false);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
       scene.traverse((o) => {
         if ((o as THREE.Mesh).material) {
@@ -339,7 +362,10 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
   let probeTime = 0;
   let probeSkip = 8;
   const PROBE_DONE = 1e9;
-  const probing = () => quality === "auto" && tier !== "low" && probeFrames < PROBE_DONE;
+  // The lightest tier is probed too when there is something lighter to go back to.
+  const probing = () => quality === "auto" && (tier !== "low" || Boolean(options.onTooSlow)) && probeFrames < PROBE_DONE;
+  /** Below this the lightest tier is not worth watching (ms per frame, about 14 fps). */
+  const TOO_SLOW_MS = 1000 / 14;
 
   const resize = () => {
     const rect = canvas.getBoundingClientRect();
@@ -423,7 +449,10 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
               probeFrames = 0;
               probeTime = 0;
               probeSkip = 4;
-            } else probeFrames = PROBE_DONE;
+            } else {
+              probeFrames = PROBE_DONE;
+              if (tier === "low" && avg > TOO_SLOW_MS) options.onTooSlow?.();
+            }
           }
         }
       }
@@ -458,7 +487,12 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
       if (uniforms) for (const u of Object.values(uniforms)) if (u.value instanceof THREE.Texture) textures.add(u.value);
     }
   });
-  for (const t of textures) renderer.initTexture(t);
+  let uploaded = 0;
+  for (const t of textures) {
+    renderer.initTexture(t);
+    uploaded += 1;
+    if (uploaded % 8 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+  }
   try {
     await Promise.race([renderer.compileAsync(scene, camera), new Promise((resolve) => setTimeout(resolve, 4000))]);
   } catch {

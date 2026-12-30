@@ -147,7 +147,7 @@ export function SiteChrome({ content }: SiteChromeProps) {
           >
             <span className="relative flex h-12 w-12 shrink-0 overflow-hidden rounded-[0.9rem] border border-ink/10 bg-black shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_14px_34px_rgba(0,0,0,0.35)] sm:h-14 sm:w-14 sm:rounded-[1.05rem]">
               <Image
-                src={brand.logo}
+                src={brand.mark}
                 alt={brandLogoAlt[lang]}
                 fill
                 unoptimized

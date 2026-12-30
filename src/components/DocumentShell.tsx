@@ -1,21 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Vazirmatn } from "next/font/google";
 import type { ReactNode } from "react";
+import { geistSans, persianLatin, persianScript } from "@/fonts";
 import { getBrandAssets } from "@/lib/brand-assets";
 import type { Lang } from "@/lib/lang";
 import { getLanguageSeo, siteName, siteUrl, socialPreviewImage } from "@/lib/seo";
 import { themeInitScript } from "@/lib/theme-script";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const persianSans = Vazirmatn({
-  variable: "--font-persian",
-  subsets: ["arabic", "latin"],
-  display: "swap",
-});
 
 export function getRootMetadata(lang: Lang): Metadata {
   const seo = getLanguageSeo(lang);
@@ -67,7 +56,7 @@ export function DocumentShell({
     <html
       lang={lang}
       dir={lang === "fa" ? "rtl" : "ltr"}
-      className={`${geistSans.variable} ${persianSans.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${persianScript.variable} ${persianLatin.variable} h-full antialiased`}
       // The inline script at the top of <body> sets data-theme before first
       // paint and before React hydrates; the server markup is the same for both.
       suppressHydrationWarning

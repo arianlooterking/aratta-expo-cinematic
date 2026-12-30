@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SignInPanel } from "@/components/platform/SignInPanel";
+import { DatabaseSilent } from "@/components/platform/DatabaseSilent";
 import { isLang } from "@/lib/lang";
 import { getStaffSession, safeNextPath } from "@/lib/platform/session";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -26,6 +27,8 @@ export default async function SignInPage({ params, searchParams }: SignInPagePro
   if (session.state === "active") redirect(destination);
   // Signed in but not on the staff list yet: their access request.
   if (session.state === "pending") redirect(`/${lang}/staff/request`);
+
+  if (session.state === "unreachable") return <DatabaseSilent lang={lang} />;
 
   // Google, Apple and "request access" all end in an access request, so they
   // appear only once the database has those tables and the owner allows them.
