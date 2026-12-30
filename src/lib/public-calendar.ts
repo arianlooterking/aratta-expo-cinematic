@@ -11,7 +11,16 @@ export type CalendarLang = "fa" | "en";
 
 export type CalendarStatus = "postponed" | "dates-tba" | "scheduled" | "registration-open" | "live" | "past";
 
-export type ExhibitionDocument = { label: string; href: string; fileName: string; type: string; size: string };
+export type ExhibitionDocument = {
+  label: string;
+  href: string;
+  fileName: string;
+  type: string;
+  size: string;
+  /** A small picture of the first page and the page count, for the document card that opens the home page. */
+  preview?: string;
+  pages?: number;
+};
 
 export type PublicExhibition = {
   key: string;
@@ -35,7 +44,14 @@ export type PublicExhibition = {
   sourceHref?: string;
   /** Files published for this edition, e.g. its registration form. */
   documents?: ExhibitionDocument[];
-  poster?: { src: string; width: number; height: number };
+  /** `web` is the path of its WebP copies, without "-640.webp" and "-1240.webp". */
+  poster?: { src: string; width: number; height: number; web?: string };
+  /** The name people use for it, e.g. "JIMEX 1405". */
+  shortName?: string;
+  /** Smallest stand and where stands are, as printed on the form. */
+  stand?: { size: string; note: string };
+  /** Numbers the poster gives for registration and stands. */
+  phones?: string[];
   /** Key of the edition kept in the code that a portal listing replaced. */
   seriesKey?: string;
 };
@@ -145,6 +161,9 @@ export function mergeCalendar(live: readonly PublicExhibition[], series: readonl
           sourceHref: l.sourceHref ?? known.sourceHref,
           documents: known.documents,
           poster: known.poster,
+          shortName: known.shortName,
+          stand: known.stand,
+          phones: known.phones,
           seriesKey: known.key,
         }
       : l;
@@ -277,4 +296,21 @@ export function toCards(items: readonly PublicExhibition[], lang: CalendarLang, 
       };
     })
     .filter((c) => keepPast || c.status !== "past");
+}
+
+/**
+ * The exhibition that opens the home page: the first one that is on or ahead, has its dates and has
+ * an official poster. When it ends, the next one takes its place, and without one the page opens
+ * with the hall.
+ */
+export function openingExhibition(cards: readonly CalendarCard[]) {
+  return cards.find((c) => c.poster && c.startsOn && (c.status === "live" || c.status === "registration-open" || c.status === "scheduled")) ?? null;
+}
+
+/** "Saturday to Monday" for the days of an exhibition. */
+export function weekdayRange(lang: CalendarLang, startsOn: string, endsOn: string | null) {
+  const f = fmt(lang, { weekday: "long" });
+  const first = f.format(new Date(dayStart(startsOn)));
+  if (!endsOn || endsOn === startsOn) return first;
+  return `${first} ${lang === "fa" ? "تا" : "to"} ${f.format(new Date(dayStart(endsOn)))}`;
 }

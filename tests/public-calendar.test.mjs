@@ -10,9 +10,11 @@ import {
   googleCalendarHref,
   interestMailto,
   mergeCalendar,
+  openingExhibition,
   recentlyHeld,
   toCards,
   toIcs,
+  weekdayRange,
 } from "../src/lib/public-calendar.ts";
 import { getExhibitionSeries } from "../src/data/exhibition-series.ts";
 import { boothRequestDraft, equipmentRequestDraft, validateContact } from "../src/lib/public-requests.ts";
@@ -79,6 +81,18 @@ test("the Jiroft edition carries its poster and form, with true file sizes", asy
   }
 });
 
+test("the next dated exhibition with a poster opens the home page, and leaves when it is over", () => {
+  const at = (day) => openingExhibition(toCards(getExhibitionSeries("fa"), "fa", "https://example.test/fa/exhibitions", new Date(`${day}T08:00:00Z`)));
+  assert.equal(at("2026-12-30").key, "jimex-1405");
+  assert.equal(at("2026-12-30").shortName, "جیمکس ۱۴۰۵");
+  assert.equal(at("2026-12-30").daysToOpen, 38);
+  assert.equal(at("2027-02-07").status, "live");
+  assert.equal(at("2027-02-10"), null);
+  assert.equal(weekdayRange("fa", "2027-02-06", "2027-02-08"), "شنبه تا دوشنبه");
+  assert.equal(weekdayRange("en", "2027-02-06", "2027-02-08"), "Saturday to Monday");
+  assert.equal(weekdayRange("en", "2027-02-06", null), "Saturday");
+});
+
 test("a portal listing replaces the same edition kept in the code", () => {
   const portal = fromWebsiteRows([row({ slug: "jimex-2", city_fa: "جیرفت", city_en: "Jiroft", starts_on: "2027-02-06", ends_on: "2027-02-08" })], "en", now);
   const merged = mergeCalendar(portal, getExhibitionSeries("en"));
@@ -90,6 +104,9 @@ test("a portal listing replaces the same edition kept in the code", () => {
   assert.equal(listed.seriesKey, "jimex-1405");
   assert.equal(listed.documents.length, 2);
   assert.ok(listed.poster);
+  assert.equal(listed.shortName, "JIMEX 1405");
+  assert.equal(listed.phones.length, 2);
+  assert.ok(listed.stand);
 });
 
 test("calendar status follows the dates and the inquiry switch", () => {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { test } from "node:test";
 
-import { askForHeroMotion, heroStaysStill } from "../src/lib/hero-motion.ts";
+import { heroStaysStill, prefersLessMotion, setHeroStill } from "../src/lib/hero-motion.ts";
 import { heroMode, isSoftwareRenderer, STILL_COUNT, stillForChapter, stillPath } from "../src/lib/hero-mode.ts";
 
 const good = { webgl: true, softwareGl: false, reducedMotion: false, effectiveType: "4g", memory: 8, cores: 8 };
@@ -17,20 +17,25 @@ test("the 3D hall goes to devices that can draw it, pictures to the rest", () =>
   }
 });
 
-test("a visitor whose system asks for less motion can still ask for the build, for this visit", () => {
+test("the build plays for everyone, and the still picture is a choice the device remembers", () => {
   const kept = new Map();
-  let less = false;
+  let less = true;
   globalThis.window = {
     matchMedia: () => ({ matches: less }),
-    sessionStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v) },
+    localStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => void kept.set(k, v), removeItem: (k) => void kept.delete(k) },
   };
   try {
+    // It moves only while the visitor scrolls, so a system that asks for less motion gets it too.
+    assert.equal(prefersLessMotion(), true);
     assert.equal(heroStaysStill(), false);
-    less = true;
+    setHeroStill(true);
     assert.equal(heroStaysStill(), true);
-    askForHeroMotion();
-    assert.equal(heroStaysStill(), false);
     assert.equal(kept.size, 1);
+    setHeroStill(false);
+    assert.equal(heroStaysStill(), false);
+    assert.equal(kept.size, 0);
+    less = false;
+    assert.equal(prefersLessMotion(), false);
   } finally {
     delete globalThis.window;
   }

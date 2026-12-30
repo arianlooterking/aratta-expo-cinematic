@@ -1,27 +1,33 @@
-// People who ask their system for less motion get the finished stand as a picture.
-// They can still ask to see the build itself; that holds for this visit only, so a
-// new visit starts calm again.
+// The booth builds itself only as far as the visitor scrolls, so it also plays for people whose
+// system asks for less motion: nothing moves on its own for them (no parallax, no entrances), and
+// one press keeps the hero a still picture from then on.
 
-const KEY = "aratta-hero-motion";
-let asked = false;
+const KEY = "aratta-hero-still";
+let chosen: boolean | null = null;
 
-/** The visitor pressed the button that plays the build. */
-export function askForHeroMotion() {
-  asked = true;
+/** The system asks for less motion. */
+export function prefersLessMotion() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** The visitor chose the still picture, or went back to the build. Remembered on this device. */
+export function setHeroStill(still: boolean) {
+  chosen = still;
   try {
-    window.sessionStorage.setItem(KEY, "1");
+    if (still) window.localStorage.setItem(KEY, "1");
+    else window.localStorage.removeItem(KEY);
   } catch {
     // Storage blocked: it holds until the page is closed.
   }
 }
 
-/** Whether the hero has to stay still: the system asks for less motion and the visitor didn't ask for the build. */
+/** Whether the hero has to stay a still picture. */
 export function heroStaysStill() {
-  if (typeof window === "undefined" || !window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-  if (asked) return false;
+  if (typeof window === "undefined") return false;
+  if (chosen !== null) return chosen;
   try {
-    return window.sessionStorage.getItem(KEY) !== "1";
+    return window.localStorage.getItem(KEY) === "1";
   } catch {
-    return true;
+    return false;
   }
 }

@@ -1,0 +1,756 @@
+/* The next exhibition as the first screen of the home page: its poster as a backlit panel
+   standing in the hall, and the facts, the form and the booth request beside it.
+   Component: src/components/ExhibitionOpening.tsx */
+
+.xo {
+  --aluminium: linear-gradient(100deg, #8d949a 0%, #eef1f3 18%, #b9c0c5 42%, #f7f8f9 58%, #a3abb1 82%, #dfe3e6 100%);
+  --card: linear-gradient(165deg, rgba(24, 29, 35, 0.9), rgba(10, 13, 17, 0.92));
+  --card-line: rgba(255, 255, 255, 0.13);
+  --card-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.85);
+  --title: linear-gradient(176deg, #fff3d6 4%, #edcf93 34%, #c99a4f 66%, #f0d7a3 100%);
+  --facing: -1;
+  position: relative;
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 6.4rem) 0 6rem;
+  color: var(--ink);
+  pointer-events: auto;
+}
+
+.xo[dir="rtl"] {
+  --facing: 1;
+}
+
+:root[data-theme="light"] .xo {
+  --card: linear-gradient(165deg, rgba(255, 255, 255, 0.96), rgba(255, 252, 246, 0.9));
+  --card-line: rgba(29, 24, 18, 0.12);
+  --card-shadow: 0 40px 80px -44px rgba(70, 48, 20, 0.5);
+  --title: linear-gradient(176deg, #a9771f 0%, #7a520f 48%, #93661a 100%);
+}
+
+.xo__grid {
+  display: grid;
+  width: min(1360px, calc(100% - 2 * clamp(1.25rem, 4vw, 3.5rem)));
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+  gap: clamp(2rem, 5vw, 6.5rem);
+  align-items: center;
+}
+
+/* ---- Entrance: one calm rise, in reading order. */
+.xo__rise {
+  animation: xo-rise 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(120ms + var(--i, 0) * 85ms);
+}
+
+@keyframes xo-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+}
+
+/* ---- Words */
+.xo__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1.1rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.xo__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--success) 42%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  padding: 0.42rem 1rem;
+  color: var(--success);
+}
+
+.xo__dot {
+  position: relative;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.xo__dot::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  content: "";
+  animation: xo-ping 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes xo-ping {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+.xo__days {
+  color: color-mix(in oklab, var(--ink) 86%, transparent);
+}
+
+.xo__days strong {
+  margin-inline-end: 0.15rem;
+  color: var(--gold);
+  font-size: 1.5em;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.xo__title {
+  margin-top: clamp(0.7rem, 1.6svh, 1.2rem);
+  font-size: clamp(3rem, min(7.4vw, 13.2svh), 7.6rem);
+  font-weight: 900;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+}
+
+.xo[dir="ltr"] .xo__title {
+  font-size: clamp(2.9rem, min(6.6vw, 12svh), 6.9rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.xo__gold {
+  background: var(--title);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.xo__name {
+  max-width: 40rem;
+  margin-top: clamp(0.3rem, 1svh, 0.8rem);
+  color: color-mix(in oklab, var(--ink) 90%, transparent);
+  font-size: clamp(1rem, 1.36vw, 1.42rem);
+  font-weight: 600;
+  line-height: 1.75;
+  text-wrap: balance;
+}
+
+.xo[dir="ltr"] .xo__name {
+  line-height: 1.5;
+}
+
+/* ---- The card: dates, place, stands and the form */
+.xo__card {
+  margin-top: clamp(1.1rem, 3svh, 2.1rem);
+  overflow: hidden;
+  border: 1px solid var(--card-line);
+  border-radius: 1.5rem;
+  background: var(--card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), var(--card-shadow);
+}
+
+.xo__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.xo__facts > div {
+  padding: clamp(0.95rem, 2.2svh, 1.4rem) clamp(1rem, 1.5vw, 1.5rem);
+}
+
+.xo__facts > div + div {
+  border-inline-start: 1px solid var(--card-line);
+}
+
+.xo__facts dt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--gold);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.xo__facts dd {
+  margin-top: 0.5rem;
+  font-size: clamp(1rem, 1.15vw, 1.2rem);
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+.xo__facts dd.xo__sub {
+  margin-top: 0.1rem;
+}
+
+.xo__sub,
+.xo__facts dd.xo__sub {
+  color: color-mix(in oklab, var(--ink) 72%, transparent);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.7;
+}
+
+.xo__form {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border-top: 1px solid var(--card-line);
+  padding: 0.85rem clamp(1rem, 1.5vw, 1.5rem);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  transition: background-color 300ms ease;
+}
+
+.xo__form:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+/* The first page of the form, as a sheet of paper lying on two more. */
+.xo__sheet {
+  position: relative;
+  width: 2.9rem;
+  flex: none;
+  aspect-ratio: 320 / 452;
+}
+
+.xo__sheet::before,
+.xo__sheet img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 18px -8px rgba(0, 0, 0, 0.6);
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.xo__sheet::before {
+  content: "";
+  transform: rotate(5deg) translate(3px, 1px);
+}
+
+.xo__form:hover .xo__sheet::before {
+  transform: rotate(9deg) translate(5px, 1px);
+}
+
+.xo__form:hover .xo__sheet img {
+  transform: rotate(-3deg) translateY(-2px);
+}
+
+.xo__form-name {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+.xo__form-get {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--gold);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+/* ---- Actions */
+.xo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: clamp(1rem, 2.6svh, 1.8rem);
+}
+
+.xo__button {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 999px;
+  padding: 0 1.35rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.xo__button--main {
+  padding-inline: 2rem;
+  font-size: 1.05rem;
+}
+
+.xo__button--quiet {
+  border: 1px solid var(--card-line);
+  background: color-mix(in srgb, var(--shade) 34%, transparent);
+  color: var(--ink);
+  transition: background-color 250ms ease, border-color 250ms ease;
+}
+
+.xo__button--quiet:hover {
+  border-color: color-mix(in srgb, var(--gold) 60%, transparent);
+  background: color-mix(in srgb, var(--shade) 58%, transparent);
+}
+
+.xo__phones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.1rem;
+  margin-top: clamp(0.8rem, 1.9svh, 1.25rem);
+  color: color-mix(in oklab, var(--ink) 74%, transparent);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.xo__phones-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.xo__phones a {
+  padding-block: 0.35rem;
+  color: var(--ink);
+  font-weight: 800;
+  text-underline-offset: 0.35em;
+}
+
+.xo__phones a:hover {
+  color: var(--gold);
+  text-decoration: underline;
+}
+
+/* ---- The poster: a backlit panel in an aluminium frame */
+.xo__stand {
+  display: grid;
+  justify-items: center;
+}
+
+.xo__scene {
+  position: relative;
+  width: min(100%, calc((100svh - 14.8rem) * 0.7073));
+  perspective: 1700px;
+  animation: xo-stand 1500ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+@keyframes xo-stand {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 34px, 0) scale(0.97);
+  }
+}
+
+.xo__halo {
+  position: absolute;
+  inset: 2% -7%;
+  width: 114%;
+  max-width: none;
+  height: 98%;
+  border-radius: 20%;
+  filter: blur(58px) saturate(1.5) brightness(1.25);
+  opacity: 0.5;
+}
+
+:root[data-theme="light"] .xo__halo {
+  opacity: 0.3;
+}
+
+.xo__tilt {
+  position: relative;
+  transform: rotateX(var(--turn-x, 0deg)) rotateY(calc(var(--facing) * 9deg + var(--turn-y, 0deg)));
+  transform-style: preserve-3d;
+}
+
+.xo__panel {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: 3px;
+  background: var(--aluminium);
+  padding: 0.42rem;
+  cursor: zoom-in;
+  transform-style: preserve-3d;
+  box-shadow:
+    0 0 0 1px rgba(20, 24, 28, 0.5),
+    0 0 70px -6px rgba(255, 214, 150, 0.32),
+    0 70px 90px -46px rgba(0, 0, 0, 0.9);
+}
+
+.xo__print {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 1px;
+  background: #0b0e12;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.75);
+}
+
+.xo__print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Lit from behind: a touch brighter than paper. */
+  filter: brightness(1.07) saturate(1.05);
+}
+
+.xo__print::after {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  content: "";
+}
+
+.xo__glare {
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(104deg, transparent 38%, rgba(255, 255, 255, 0.07) 45%, rgba(255, 255, 255, 0.19) 50%, rgba(255, 255, 255, 0.05) 55%, transparent 62%);
+  transform: translate3d(calc(-22% + var(--glare, 0%)), 0, 0);
+  animation: xo-sweep 2600ms cubic-bezier(0.4, 0, 0.2, 1) 700ms backwards;
+}
+
+@keyframes xo-sweep {
+  from {
+    transform: translate3d(60%, 0, 0);
+  }
+}
+
+.xo__zoom {
+  position: absolute;
+  right: 1.1rem;
+  bottom: 1.1rem;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(8, 10, 13, 0.72);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.xo__panel:hover .xo__zoom,
+.xo__panel:focus-visible .xo__zoom {
+  opacity: 1;
+}
+
+/* The polished floor under it. */
+.xo__tilt::after {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.75), transparent);
+  content: "";
+}
+
+.xo__mirror {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 24%;
+  overflow: hidden;
+  opacity: 0.34;
+  filter: blur(2.5px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 82%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 82%);
+  pointer-events: none;
+}
+
+.xo__mirror img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: scaleY(-1);
+}
+
+:root[data-theme="light"] .xo__mirror {
+  opacity: 0.22;
+}
+
+/* ---- On to the build */
+.xo__next {
+  position: absolute;
+  bottom: 1.35rem;
+  left: 50%;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.7rem;
+  border: 1px solid var(--card-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--shade) 34%, transparent);
+  padding: 0 1.1rem 0 1.1rem;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition: color 250ms ease;
+}
+
+.xo__next:hover {
+  color: var(--gold);
+}
+
+.xo__play {
+  display: grid;
+  width: 1.7rem;
+  height: 1.7rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gold-fill);
+  color: #17120a;
+}
+
+.xo__play svg {
+  transform: translateX(1px);
+}
+
+.xo__next > svg {
+  animation: xo-nudge 2.6s ease-in-out infinite;
+}
+
+@keyframes xo-nudge {
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+/* ---- Full-size poster */
+.xo__viewer {
+  width: min(64rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 1.25rem;
+  background: #0b0e12;
+  padding: 0;
+}
+
+.xo__viewer::backdrop {
+  background: rgba(3, 5, 7, 0.86);
+}
+
+.xo__viewer > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.xo__viewer-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: rgba(11, 14, 18, 0.9);
+  padding: 0.7rem;
+}
+
+.xo__viewer-bar .xo__button {
+  min-height: 2.75rem;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+/* ---- Upright tablets and phones: the poster right under the name, then the card */
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .xo {
+    justify-content: flex-start;
+    padding: calc(env(safe-area-inset-top) + 7.4rem) 0 6.5rem;
+  }
+
+  .xo__grid {
+    display: flex;
+    width: min(42rem, calc(100% - 2.5rem));
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .xo__copy {
+    display: contents;
+  }
+
+  .xo__copy > * {
+    order: 3;
+  }
+
+  .xo__copy > .xo__status {
+    order: 0;
+    justify-content: space-between;
+    font-size: 0.84rem;
+  }
+
+  .xo__copy > .xo__title,
+  .xo__copy > .xo__name {
+    order: 1;
+  }
+
+  .xo__title,
+  .xo[dir="ltr"] .xo__title {
+    margin-top: 0.6rem;
+    font-size: clamp(2.7rem, 14vw, 5.6rem);
+  }
+
+  .xo__name {
+    font-size: clamp(0.95rem, 3.9vw, 1.3rem);
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+
+  .xo__stand {
+    order: 2;
+    margin-block: 1.6rem 4.2rem;
+  }
+
+  .xo__scene {
+    width: min(82%, 27rem);
+    perspective: 1200px;
+  }
+
+  .xo__tilt {
+    transform: rotateY(calc(var(--facing) * 6deg));
+  }
+
+  .xo__zoom {
+    opacity: 1;
+  }
+
+  .xo__card {
+    margin-top: 0;
+  }
+
+  .xo__actions .xo__button {
+    flex: 1 1 calc(50% - 0.4rem);
+  }
+
+  .xo__actions .xo__button--main {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .xo {
+    padding-top: calc(env(safe-area-inset-top) + 5.9rem);
+  }
+
+  .xo__phones-label {
+    flex-basis: 100%;
+  }
+
+  .xo__facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .xo__facts > div {
+    display: grid;
+    grid-template-columns: 5.2rem minmax(0, 1fr);
+    column-gap: 0.5rem;
+    align-items: baseline;
+    padding: 0.9rem 1.1rem;
+  }
+
+  .xo__facts > div + div {
+    border-inline-start: 0;
+    border-top: 1px solid var(--card-line);
+  }
+
+  .xo__facts dt {
+    grid-row: span 2;
+  }
+
+  .xo__facts dd {
+    margin-top: 0;
+  }
+
+  .xo__facts dd.xo__sub {
+    grid-column: 2;
+  }
+
+  .xo__form {
+    padding-inline: 1.1rem;
+  }
+
+  .xo__button--quiet {
+    gap: 0.45rem;
+    padding-inline: 0.4rem;
+    font-size: 0.84rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .xo[dir="ltr"] .xo__status {
+    font-size: 0.78rem;
+  }
+
+  .xo[dir="ltr"] .xo__live {
+    padding-inline: 0.8rem;
+  }
+
+  .xo__form-get span {
+    display: none;
+  }
+}
+
+/* Low landscape screens (small laptops, phones on their side): everything still fits or scrolls. */
+@media (max-height: 820px) and (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .xo {
+    padding-top: calc(env(safe-area-inset-top) + 6.4rem);
+    padding-bottom: 4.3rem;
+  }
+
+  .xo__title,
+  .xo[dir="ltr"] .xo__title {
+    margin-top: 0.35rem;
+    font-size: clamp(2.6rem, 9.6svh, 5rem);
+  }
+
+  .xo__facts > div {
+    padding-block: 0.75rem;
+  }
+
+  .xo__facts dd {
+    margin-top: 0.25rem;
+  }
+
+  .xo__form {
+    padding-block: 0.6rem;
+  }
+
+  .xo__name {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .xo__scene {
+    width: min(100%, max(17rem, calc((100svh - 12rem) * 0.7073)));
+  }
+
+  .xo__button {
+    min-height: 2.9rem;
+  }
+
+  .xo__next {
+    bottom: 0.7rem;
+  }
+}

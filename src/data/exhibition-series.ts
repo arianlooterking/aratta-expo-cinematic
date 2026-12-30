@@ -7,7 +7,18 @@ import type { CalendarLang, ExhibitionDocument, PublicExhibition } from "../lib/
 // When a manager lists the same edition from the staff portal, the portal's
 // entry replaces the one here.
 
-type SeriesText = { name: string; summary: string; city: string; venue: string; sectors: string[]; lastEdition?: string; notice?: string };
+type SeriesText = {
+  name: string;
+  summary: string;
+  city: string;
+  venue: string;
+  sectors: string[];
+  lastEdition?: string;
+  notice?: string;
+  shortName?: string;
+  /** Smallest stand and where stands are, as printed on the edition's form. */
+  stand?: PublicExhibition["stand"];
+};
 
 type SeriesSpec = {
   key: string;
@@ -25,6 +36,8 @@ type SeriesSpec = {
   spaceRateRial?: number;
   documents?: Array<Omit<ExhibitionDocument, "label"> & { fa: string; en: string }>;
   poster?: PublicExhibition["poster"];
+  /** Numbers on the poster for registration and stands. */
+  phones?: string[];
   fa: SeriesText;
   en: SeriesText;
 };
@@ -45,11 +58,14 @@ const SERIES: SeriesSpec[] = [
     // 4,500,000 toman a square metre, page 2 of the form.
     spaceRateRial: 45_000_000,
     documents: [
-      { fa: "فرم ثبت‌نام جیمکس ۱۴۰۵", en: "JIMEX 1405 registration form", href: "/downloads/jimex-1405-registration-form.pdf", fileName: "jimex-1405-registration-form.pdf", type: "PDF", size: "1.3 MB" },
+      { fa: "فرم ثبت‌نام جیمکس ۱۴۰۵", en: "JIMEX 1405 registration form", href: "/downloads/jimex-1405-registration-form.pdf", fileName: "jimex-1405-registration-form.pdf", type: "PDF", size: "1.3 MB", preview: "/next-exhibition/jimex-1405-form-320.webp", pages: 7 },
       { fa: "پوستر رسمی نمایشگاه", en: "Official poster", href: "/downloads/jimex-1405-poster.jpg", fileName: "jimex-1405-poster.jpg", type: "JPG", size: "230 KB" },
     ],
-    poster: { src: "/downloads/jimex-1405-poster.jpg", width: 904, height: 1280 },
+    poster: { src: "/downloads/jimex-1405-poster.jpg", width: 904, height: 1280, web: "/next-exhibition/jimex-1405-poster" },
+    phones: ["09010142781", "09138401621"],
     fa: {
+      shortName: "جیمکس ۱۴۰۵",
+      stand: { size: "از ۱۵ متر مربع", note: "سالن سرپوشیده و فضای باز" },
       name: "دومین نمایشگاه تخصصی اکتشاف، معدن، صنایع معدنی و ماشین‌آلات راه‌سازی جنوب استان کرمان (جیمکس ۱۴۰۵)",
       summary: "اکتشاف، معدن، صنایع معدنی و ماشین‌آلات راه‌سازی. فرم رسمی ثبت‌نام منتشر شده و جانمایی غرفه‌ها آغاز شده است.",
       city: "جیرفت",
@@ -57,6 +73,8 @@ const SERIES: SeriesSpec[] = [
       sectors: ["اکتشاف", "معدن", "راه‌سازی"],
     },
     en: {
+      shortName: "JIMEX 1405",
+      stand: { size: "From 15 m²", note: "Covered hall and open air" },
       name: "2nd Specialised Exhibition of Exploration, Mining, Mineral Industries and Road-building Machinery of Southern Kerman (JIMEX 1405)",
       summary: "Exploration, mining, mineral industries and road-building machinery. The official registration form is out and stand placement is under way.",
       city: "Jiroft",
@@ -157,6 +175,9 @@ export function getExhibitionSeries(lang: CalendarLang): PublicExhibition[] {
       sourceHref: s.sourceHref.startsWith("/") ? `/${lang}${s.sourceHref}` : s.sourceHref,
       documents: s.documents?.map(({ fa, en, ...file }) => ({ ...file, label: lang === "fa" ? fa : en })),
       poster: s.poster,
+      shortName: s[lang].shortName,
+      stand: s[lang].stand,
+      phones: s.phones,
     };
   });
 }

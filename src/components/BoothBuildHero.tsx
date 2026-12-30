@@ -1,19 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, Box, FileDown, Images, UserRoundPlus } from "lucide-react";
+import { ArrowDown, Box, FileDown, Images, Pause, UserRoundPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { SiteContent } from "@/data/aratta-content";
 import type { BoothQuality, BoothScene } from "@/components/booth3d/booth-scene";
+import { ExhibitionOpening } from "@/components/ExhibitionOpening";
 import { CHAPTER_STARTS, chapterAt } from "@/components/booth3d/timeline";
 import { heroMode, isSoftwareRenderer, stillForChapter, stillPath, STILL_COUNT } from "@/lib/hero-mode";
-import { askForHeroMotion, heroStaysStill } from "@/lib/hero-motion";
+import { heroStaysStill, prefersLessMotion, setHeroStill } from "@/lib/hero-motion";
+import type { CalendarCard } from "@/lib/public-calendar";
 import { getTheme, subscribeTheme, useTheme } from "@/lib/theme";
 
 type BoothBuildHeroProps = {
   content: SiteContent;
+  /** The exhibition that opens the page, in front of the hall. Without one the hall opens it. */
+  next?: CalendarCard | null;
 };
 
 const faDigits = (value: string) => value.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
@@ -27,6 +31,10 @@ const BUILD_SHARE = 0.92;
 const CHAPTER_DWELL = 650;
 /** The note about the 3D hall leaves after this long, even if the hall is still loading (ms). */
 const NOTE_MS = 12_000;
+/** "Watch a stand being built" scrolls through the build in this time (s), a little under the scene's own speed limit. */
+const PLAY_SECONDS = 27;
+/** The hall comes into focus while the last part of the exhibition opening (as a share of the screen) scrolls away. */
+const FOCUS_FROM = 0.62;
 
 /**
  * "loading" and "stills" show rendered pictures of the same scene, "3d" the real-time hall.
@@ -76,9 +84,16 @@ function readDevice() {
  * The first thing on screen is a rendered picture of the hall with the headline, in
  * the page itself. The 3D is fetched after that and fades in over the picture. Slow
  * devices and connections keep the pictures, one per chapter.
+ *
+ * When an exhibition is ahead, its poster, facts, form and booth request come first, standing in
+ * front of the same hall out of focus; as they scroll away the hall comes into focus and the build
+ * begins.
  */
-export function BoothBuildHero({ content }: BoothBuildHeroProps) {
+export function BoothBuildHero({ content, next = null }: BoothBuildHeroProps) {
   const rootRef = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const veilRef = useRef<HTMLDivElement | null>(null);
+  const playRef = useRef<gsap.core.Timeline | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const barRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const finaleRef = useRef<HTMLDivElement | null>(null);
@@ -89,9 +104,14 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
   const [note, setNote] = useState(true);
   // Whether the visitor can switch from the pictures to the 3D hall.
   const [offer3d, setOffer3d] = useState(false);
+  // Whether to offer the still picture: to visitors whose system asks for less motion.
+  const [offerStill, setOfferStill] = useState(false);
   const startRef = useRef<() => void>(() => {});
-  // Goes up when a visitor whose system asks for less motion asks for the build anyway.
-  const [played, setPlayed] = useState(0);
+  // Changes when the visitor switches between the build and the still picture.
+  const [run, setRun] = useState<{ count: number; build: boolean }>({ count: 0, build: false });
+  // The exhibition opening still covers the hall: the hall's own copy and buttons wait.
+  const hasOpening = next !== null;
+  const [covered, setCovered] = useState(hasOpening);
   const theme = useTheme();
   // Pictures by "theme-number": the one on screen, the one it fades in over, and those that have been downloaded.
   const [shown, setShown] = useState("dark-0");
@@ -110,6 +130,7 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
     : { registration: "Book a booth", exhibitions: "Exhibitions", forms: "Forms", continue: "Continue" };
   const loaderLabel = fa ? "سالن سه‌بعدی در حال آماده‌سازی است" : "Preparing the 3D hall";
   const start3dLabel = fa ? "نمایش سه‌بعدی" : "Show in 3D";
+  const stillLabel = fa ? "تصویر ثابت" : "Still picture";
 
   // The scene is built once per language; it reads the reel text from the latest content.
   const contentRef = useRef(content);
@@ -120,7 +141,8 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
   useEffect(() => {
     const root = rootRef.current;
     const canvas = canvasRef.current;
-    if (!root || !canvas) return;
+    const track = trackRef.current;
+    if (!root || !canvas || !track) return;
     gsap.registerPlugin(ScrollTrigger);
 
     let scene: BoothScene | null = null;
@@ -128,8 +150,13 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
     let progress = 0;
     const device = readDevice();
     const reduced = device.reducedMotion;
-    // The styles give a still hero one screen; the build needs its whole scroll length back.
-    root.toggleAttribute("data-plays", !reduced);
+    const switched = run.count > 0;
+    // The styles give a still hero one screen instead of the build's whole scroll length.
+    root.toggleAttribute("data-still", reduced);
+    if (switched) {
+      ScrollTrigger.refresh();
+      window.scrollTo(0, track.getBoundingClientRect().top + window.scrollY);
+    }
     const compact = window.matchMedia("(max-width: 767px), (pointer: coarse) and (max-width: 1100px)").matches;
     // ?booth=high|low pins a rendering tier (for reviews and captures); default is automatic.
     const requested = new URLSearchParams(window.location.search).get("booth");
@@ -153,7 +180,7 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
     const trigger = reduced
       ? null
       : ScrollTrigger.create({
-          trigger: root,
+          trigger: track,
           start: "top top",
           end: "bottom bottom",
           invalidateOnRefresh: true,
@@ -166,7 +193,27 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
         });
     if (reduced) progress = 1;
     else if (trigger) progress = Math.min(1, trigger.progress / BUILD_SHARE);
-    if (reduced || played > 0) paint(progress);
+    if (reduced || switched) paint(progress);
+
+    // The hall behind the opening comes into focus while the opening's last part leaves the screen.
+    const veil = veilRef.current;
+    const focus = (share: number) => {
+      if (veil) {
+        veil.style.opacity = String(1 - share);
+        veil.style.transform = `scale(${1.06 - share * 0.06})`;
+        veil.style.visibility = share >= 1 ? "hidden" : "visible";
+      }
+      setCovered(share < 0.72);
+    };
+    const focusTrigger = veil
+      ? ScrollTrigger.create({
+          trigger: track,
+          start: () => `top ${Math.round(FOCUS_FROM * 100)}%`,
+          end: "top 6%",
+          onUpdate: (self) => focus(self.progress),
+          onRefresh: (self) => focus(self.progress),
+        })
+      : null;
 
     let started = false;
     let noteTimer = 0;
@@ -248,6 +295,9 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
           scene.setTarget(progress, true);
           setView("3d");
           setNote(false);
+          setOfferStill(prefersLessMotion());
+          // Behind the opening the hall draws its first frames, then rests until it is about to be seen.
+          if (!visible) restTimer = window.setTimeout(() => scene?.setActive(visible), 1500);
         })
         .catch(() => {
           if (!disposed) toStills();
@@ -255,28 +305,37 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
     };
     startRef.current = () => {
       if (!reduced) return start(true);
-      askForHeroMotion();
+      setHeroStill(false);
       setOffer3d(false);
-      setPlayed((n) => n + 1);
+      setRun((last) => ({ count: last.count + 1, build: true }));
     };
 
     // The pictures and the page's own scripts come first; the 3D follows when the browser is free.
     let idle = 0;
     let idleTimer = 0;
-    if (quality !== "auto" || played > 0 || heroMode(device) === "3d") {
-      const begin = () => start(quality !== "auto" || played > 0);
+    if ((quality !== "auto" && !reduced) || run.build || heroMode(device) === "3d") {
+      const begin = () => start(quality !== "auto" || run.build);
       if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(begin, { timeout: 1500 });
       else idleTimer = window.setTimeout(begin, 300);
     } else {
       idleTimer = window.setTimeout(() => {
         setView("stills");
         setNote(false);
-        setOffer3d(device.webgl && !device.softwareGl);
+        setOffer3d(device.webgl && (!device.softwareGl || quality !== "auto"));
       }, 0);
     }
 
-    const visibility = new IntersectionObserver(([entry]) => scene?.setActive(entry.isIntersecting), { rootMargin: "120px" });
-    visibility.observe(root);
+    let visible = !hasOpening;
+    let restTimer = 0;
+    const visibility = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        window.clearTimeout(restTimer);
+        scene?.setActive(visible);
+      },
+      { rootMargin: hasOpening ? "120px 0px -8% 0px" : "120px" },
+    );
+    visibility.observe(track);
     // The hall follows the site theme: red carpet and daylight in the light theme.
     const unsubscribeTheme = subscribeTheme((theme) => scene?.setTheme(theme));
 
@@ -293,14 +352,17 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
     const onPointer = (event: PointerEvent) => {
       scene?.setPointer((event.clientX / window.innerWidth - 0.5) * 2, (event.clientY / window.innerHeight - 0.5) * -2);
     };
-    if (finePointer) window.addEventListener("pointermove", onPointer, { passive: true });
+    if (finePointer && !prefersLessMotion()) window.addEventListener("pointermove", onPointer, { passive: true });
 
     return () => {
       disposed = true;
       window.clearTimeout(noteTimer);
       window.clearTimeout(idleTimer);
+      window.clearTimeout(restTimer);
       if (idle) window.cancelIdleCallback(idle);
       trigger?.kill();
+      focusTrigger?.kill();
+      playRef.current?.kill();
       visibility.disconnect();
       relayout?.disconnect();
       unsubscribeTheme();
@@ -308,7 +370,36 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
       window.removeEventListener("pointermove", onPointer);
       scene?.dispose();
     };
-  }, [content.lang, played]);
+  }, [content.lang, run, hasOpening]);
+
+  const showStill = () => {
+    setHeroStill(true);
+    setOfferStill(false);
+    setRun((last) => ({ count: last.count + 1, build: false }));
+  };
+
+  /** Takes the visitor to the hall and scrolls slowly through the whole build; any touch, wheel or key stops it. */
+  const playBuild = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    playRef.current?.kill();
+    const from = window.scrollY;
+    const top = Math.round(track.getBoundingClientRect().top + from);
+    const length = (track.offsetHeight - window.innerHeight) * BUILD_SHARE;
+    const at = { y: from };
+    const move = () => window.scrollTo(0, at.y);
+    const stops = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    const stop = () => {
+      playRef.current?.kill();
+      playRef.current = null;
+      for (const name of stops) window.removeEventListener(name, stop);
+    };
+    for (const name of stops) window.addEventListener(name, stop, { passive: true });
+    const show = gsap.timeline({ onUpdate: move, onComplete: stop });
+    show.to(at, { y: top, duration: prefersLessMotion() ? 0.01 : 1.6, ease: "power2.inOut" });
+    if (length > 1) show.to(at, { y: top + length, duration: PLAY_SECONDS, ease: "sine.inOut" }, "+=1.2");
+    playRef.current = show;
+  };
 
   const inChapter = chapter >= 0 && chapter < total;
   const finale = chapter >= total;
@@ -323,13 +414,13 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
   const stills = view === "3d" ? [] : [...new Set([under, shown, wanted, `${theme}-${Math.min(STILL_COUNT - 1, still + 1)}`])].filter((key) => !key.endsWith("-0"));
 
   return (
-    <section id="home" ref={rootRef} data-view={view} className="booth3d relative h-[1000svh] bg-[var(--booth-bg)]" aria-label={content.hero.title}>
+    <section id="home" ref={rootRef} data-view={view} className="booth3d relative bg-[var(--booth-bg)]" aria-label={next?.shortName ?? content.hero.title}>
       <div className="sticky top-0 h-[100svh] overflow-hidden bg-[var(--booth-bg)]">
         {/* Rendered pictures of the same scene: on screen from the first moment, and all there is on slow
             devices. The opening picture is in the page itself; the light one loads only in the light theme. */}
         <div className="booth3d__stills absolute inset-0" aria-hidden="true">
           {(["dark", "light"] as const).map((tone) => (
-            <HeroStill key={tone} lang={content.lang} theme={tone} index={0} on={shown.endsWith("-0")} under={under.endsWith("-0")} opening />
+            <HeroStill key={tone} lang={content.lang} theme={tone} index={0} on={shown.endsWith("-0")} under={under.endsWith("-0")} opening lead={!next} />
           ))}
           {stills.map((key) => (
             <HeroStill
@@ -346,7 +437,20 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
         <canvas ref={canvasRef} className={`booth3d__canvas absolute inset-0 h-full w-full ${view === "3d" ? "is-on" : ""}`} aria-hidden="true" />
         <div className={`booth3d__vignette pointer-events-none absolute inset-0 ${finale ? "is-on" : ""}`} aria-hidden="true" />
         <div className="hero-copy-scrim booth3d__scrim pointer-events-none absolute inset-0" aria-hidden="true" />
+        {/* The finished hall out of focus: the backdrop of the exhibition opening. */}
+        {next ? (
+          <div ref={veilRef} className="booth3d__veil pointer-events-none absolute inset-0 z-[5]" aria-hidden="true">
+            {(["dark", "light"] as const).map((tone) => (
+              <picture key={tone} className={`booth3d__veil-${tone}`}>
+                <source media="(max-aspect-ratio: 1/1)" srcSet={`/next-exhibition/hall-${tone}-mobile.webp`} />
+                <img src={`/next-exhibition/hall-${tone}-desktop.webp`} alt="" decoding="async" />
+              </picture>
+            ))}
+          </div>
+        ) : null}
 
+        {/* The hall's own copy and buttons wait until the opening has scrolled away. */}
+        <div className={`booth3d__copy ${covered ? "is-covered" : ""}`}>
         {/* Intro: the promise, before anything is built. */}
         <div dir={content.dir} className={`booth3d__intro pointer-events-none absolute inset-x-0 z-10 ${chapter === -1 ? "is-on" : ""}`}>
           <div className="section-shell text-center text-ink">
@@ -490,6 +594,8 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
           </div>
         </div>
 
+        </div>
+
         {/* Every chapter in plain text for screen readers and search engines. */}
         <ol className="sr-only">
           {stages.map((item) => (
@@ -500,8 +606,8 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
         </ol>
 
         {/* A small note while the 3D hall loads. It covers nothing and blocks nothing. */}
-        <div data-hero-loader role="status" dir={content.dir} className={`hero-note absolute z-20 ${note && view === "loading" ? "is-on" : ""}`}>
-          {note && view === "loading" ? (
+        <div data-hero-loader role="status" dir={content.dir} className={`hero-note absolute z-20 ${note && !covered && view === "loading" ? "is-on" : ""}`}>
+          {note && !covered && view === "loading" ? (
             <>
               <span className="hero-note__track" aria-hidden="true">
                 <span className="hero-note__bar" />
@@ -510,25 +616,36 @@ export function BoothBuildHero({ content }: BoothBuildHeroProps) {
             </>
           ) : null}
         </div>
-        {offer3d && view === "stills" ? (
+        {offer3d && !covered && view === "stills" ? (
           <button type="button" dir={content.dir} onClick={() => startRef.current()} className="hero-note hero-note--button is-on absolute z-20">
             <Box size={15} aria-hidden="true" />
             {start3dLabel}
           </button>
         ) : null}
+        {offerStill && !covered && view === "3d" ? (
+          <button type="button" dir={content.dir} onClick={showStill} className="hero-note hero-note--button is-on absolute z-20">
+            <Pause size={14} aria-hidden="true" />
+            {stillLabel}
+          </button>
+        ) : null}
+      </div>
+      {/* In the page's own flow, over the pinned hall: the exhibition first, then the build's scroll length. */}
+      <div className="pointer-events-none relative z-10 -mt-[100svh]">
+        {next ? <ExhibitionOpening item={next} lang={content.lang} onContinue={playBuild} /> : null}
+        <div ref={trackRef} className="booth3d__track h-[1000svh]" />
       </div>
     </section>
   );
 }
 
 /** One rendered picture of the scene, upright for phones and wide for landscape screens. */
-function HeroStill({ lang, theme, index, on, under, opening = false, onArrive }: { lang: "fa" | "en"; theme: "dark" | "light"; index: number; on: boolean; under: boolean; opening?: boolean; onArrive?: () => void }) {
-  // The opening picture is the first thing visitors see: fetched at once in the default theme.
-  const first = opening && theme === "dark";
+function HeroStill({ lang, theme, index, on, under, opening = false, lead = true, onArrive }: { lang: "fa" | "en"; theme: "dark" | "light"; index: number; on: boolean; under: boolean; opening?: boolean; lead?: boolean; onArrive?: () => void }) {
+  // The opening picture is the first thing visitors see (unless an exhibition's poster is): fetched at once in the default theme.
+  const first = opening && lead && theme === "dark";
   return (
     <picture className={`booth3d__still ${opening ? `booth3d__still--${theme}` : ""} ${on ? "is-on" : under ? "is-under" : ""}`}>
       <source media="(max-aspect-ratio: 1/1)" srcSet={stillPath(lang, theme, "mobile", index)} width={624} height={1350} />
-      <img src={stillPath(lang, theme, "desktop", index)} alt="" width={1600} height={900} decoding="async" loading={opening && !first ? "lazy" : "eager"} fetchPriority={first ? "high" : "auto"} onLoad={onArrive} />
+      <img src={stillPath(lang, theme, "desktop", index)} alt="" width={1600} height={900} decoding="async" loading={opening && theme !== "dark" ? "lazy" : "eager"} fetchPriority={first ? "high" : "auto"} onLoad={onArrive} />
     </picture>
   );
 }

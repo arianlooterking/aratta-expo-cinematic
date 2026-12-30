@@ -11,7 +11,6 @@
 // its ring. The tower's backlit fabric face is installed with the cladding.
 
 import * as THREE from "three";
-import { heroStaysStill } from "@/lib/hero-motion";
 import { canvasTexture, drawLogo, merge, type Ctx } from "./core";
 import { REEL_GLSL, buildReel, type ReelText } from "./reel";
 import { LOGO_BAND, LOGO_COLORS, LOGO_HEIGHT, LOGO_LETTERING, LOGO_RECTS } from "./brand-logo";
@@ -134,8 +133,6 @@ export function buildIdentity(ctx: Ctx) {
   const reel = buildReel(ctx, ctx.hooks.reel as ReelText | undefined);
   /** The scene calls this after its first frame, so the photos never slow the hero start. */
   ctx.hooks.loadReel = reel.loadPhotos;
-  // Reduced motion holds the first slide (the logo) still, unless the visitor asked for the build.
-  const still = heroStaysStill();
   let reelOverride: number | null = null;
   /** Debug: pin the reel to a time in seconds (null lets it run). */
   ctx.hooks.setReel = (t: number | null) => {
@@ -416,7 +413,7 @@ export function buildIdentity(ctx: Ctx) {
     screenMat.uniforms.uP.value = p;
     bannerMat.emissiveIntensity = 0.12 + lb * 1.05;
     // Only uniforms change per frame: the reel's slides were drawn once at load.
-    const reelTime = reelOverride ?? (still ? 1.5 : time);
+    const reelTime = reelOverride ?? time;
     reel.uniforms.uTime.value = reelTime;
     for (const m of screens) m.uniforms.uTime.value = reelTime;
     spillMat.uniforms.uTime.value = reelTime;

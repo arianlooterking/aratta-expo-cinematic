@@ -8,7 +8,7 @@ import { getContent } from "@/data/aratta-content";
 import { getBrandAssets } from "@/lib/brand-assets";
 import { isLang, languages, type Lang } from "@/lib/lang";
 import { getLanguageSeo, siteName, siteUrl, socialPreviewImage } from "@/lib/seo";
-import { toCards } from "@/lib/public-calendar";
+import { openingExhibition, toCards } from "@/lib/public-calendar";
 import { getSitePosts } from "@/lib/site-news-source";
 import { getUpcomingExhibitions } from "@/lib/public-calendar-source";
 
@@ -104,7 +104,7 @@ export default async function LangPage({ params }: PageProps) {
       />
       <SiteChrome content={content} />
       <main id="main-content" dir={content.dir} lang={content.lang}>
-        <BoothBuildHero content={content} />
+        <BoothBuildHero content={content} next={openingExhibition(upcoming.items)} />
         <HomeSections content={content} upcoming={upcoming} posts={posts} />
       </main>
     </>

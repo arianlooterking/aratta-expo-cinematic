@@ -804,6 +804,72 @@ dt {
   object-fit: cover;
 }
 
+/* The visitor chose the still picture: one screen, without the build's scroll length. */
+#home[data-still] .booth3d__track {
+  height: 100svh;
+}
+
+/* While the next exhibition opens the page, the hall stands behind it out of focus. */
+.booth3d__veil {
+  background: var(--booth-bg);
+  transform: scale(1.06);
+  will-change: opacity, transform;
+}
+
+.booth3d__veil img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.booth3d__veil::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background:
+    radial-gradient(120% 90% at 50% 40%, rgba(4, 6, 8, 0.3) 0%, rgba(4, 6, 8, 0.72) 100%),
+    linear-gradient(180deg, rgba(4, 6, 8, 0.55) 0%, transparent 30%, transparent 62%, rgba(4, 6, 8, 0.6) 100%);
+}
+
+:root[data-theme="light"] .booth3d__veil::after {
+  background:
+    radial-gradient(120% 90% at 50% 40%, rgba(248, 244, 237, 0.74) 0%, rgba(244, 239, 230, 0.86) 100%),
+    linear-gradient(180deg, rgba(244, 239, 230, 0.6) 0%, transparent 30%);
+}
+
+.booth3d__veil-light,
+:root[data-theme="light"] .booth3d__veil-dark {
+  display: none;
+}
+
+:root[data-theme="light"] .booth3d__veil-light {
+  display: block;
+}
+
+.booth3d__copy {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  transition: opacity 600ms ease, visibility 0s;
+}
+
+.booth3d__copy .booth3d__card-wrap {
+  pointer-events: auto;
+}
+
+.booth3d__copy.is-covered {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 300ms ease, visibility 0s linear 300ms;
+}
+
+.booth3d__copy.is-covered * {
+  pointer-events: none;
+}
+
 /* The opening picture is in the page for both themes; only the one in use is loaded. */
 .booth3d__still--light,
 :root[data-theme="light"] .booth3d__still--dark {
@@ -1365,7 +1431,6 @@ html[lang="fa"] .site-copy {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #home:not([data-plays]) { height: 100svh; }
   .hero-intro-layer,
   .hero-note,
   .hero-note__bar,

@@ -240,7 +240,9 @@ test("landing hero builds a real 3D booth while the visitor scrolls", async () =
   assert.match(boothHero, /grid-cols-8/);
   assert.match(boothHero, /data-mobile-hero-card/);
   assert.match(boothHero, /data-hero-loader/);
-  // Less motion asked for: a still picture, with a button for those who want the build.
+  // Nothing moves on its own for visitors whose system asks for less motion, and a button keeps the hero still.
+  assert.match(boothHero, /finePointer && !prefersLessMotion\(\)/);
+  assert.match(boothHero, /setHeroStill\(true\)/);
   assert.match(boothHero, /reducedMotion: heroStaysStill\(\)/);
   assert.match(await readFile(new URL("../src/lib/hero-motion.ts", import.meta.url), "utf8"), /prefers-reduced-motion: reduce/);
   assert.match(boothHero, /hero-stage-copy/);
@@ -249,6 +251,23 @@ test("landing hero builds a real 3D booth while the visitor scrolls", async () =
   assert.match(globalStyles, /@keyframes hero-stage-copy-in/);
   assert.match(globalStyles, /\.booth3d__chapter/);
   assert.match(globalStyles, /@media \(prefers-reduced-motion: reduce\)/);
+});
+
+test("the next exhibition opens the home page, before the build", async () => {
+  const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+  const [hero, opening, page] = await Promise.all([read("src/components/BoothBuildHero.tsx"), read("src/components/ExhibitionOpening.tsx"), read("src/app/[lang]/page.tsx")]);
+  assert.match(page, /next=\{openingExhibition\(upcoming\.items\)\}/);
+  // The poster comes first in the page, then the build's scroll length.
+  assert.ok(hero.indexOf("<ExhibitionOpening item={next}") < hero.indexOf("booth3d__track h-[1000svh]"));
+  // Poster, form, booth request and news are real links; nothing is typed into the component.
+  assert.match(opening, /href=\{form\.href\} download=\{form\.fileName\}/);
+  assert.match(opening, /registration\?for=\$\{encodeURIComponent\(item\.key\)\}#booth-request/);
+  assert.match(opening, /item\.phones\.map/);
+  assert.doesNotMatch(opening, /جیمکس|JIMEX 1405|\b09\d{9}/);
+  for (const name of ["jimex-1405-poster-640", "jimex-1405-poster-1240", "jimex-1405-form-320", "hall-dark-desktop", "hall-dark-mobile", "hall-light-desktop", "hall-light-mobile"]) {
+    const file = await stat(new URL(`../public/next-exhibition/${name}.webp`, import.meta.url));
+    assert.ok(file.size > 2_000 && file.size < 320_000, `${name}: ${file.size}`);
+  }
 });
 
 test("hero sequence ships responsive 4K assets and keeps generated masters outside public", async () => {
