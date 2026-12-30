@@ -3,9 +3,15 @@
 The order matters: changing the name servers is the only step visitors notice, and it can
 be undone.
 
+**State on 30 December 2026, 22:35 UTC:** steps 1 to 4 are done. `https://arattaexpo.ir`
+opens the new site with a valid certificate and `www` leads to it. Of step 5 only the Site
+URL is left. Some connections keep the old address for a few hours after the move and show
+the old website until then.
+
 ## 1. Database update (once)
 
-Four updates are waiting for the hosted database. They depend on each other's order:
+Run on the hosted database on 30 December 2026, 22:27 UTC. A new database needs these four
+as well, in this order:
 
 1. `supabase/migrations/20261112140000_access_requests.sql` (sign-in with Google or
    Apple, access requests and their approval)
@@ -21,7 +27,7 @@ They add tables, functions and two public picture folders, and replace the funct
 hand out a starting password and connect a new account to its colleague. If a confirmed
 account already exists for a colleague's email, it is connected to that colleague. Nothing
 is deleted. Run them as one transaction in Supabase's SQL editor, so that either all of it
-is saved or none of it. Until they run, the website's forms work by email, nobody outside
+is saved or none of it. Without them the website's forms work by email, nobody outside
 the company can ask to join and the portal's Website page says that it isn't connected yet.
 
 ## 2. The app at Liara
@@ -101,6 +107,11 @@ website has left it.
 Liara, the app, Domains: add `arattaexpo.ir` and `www.arattaexpo.ir`, turn on the free
 certificate for both and let `www` redirect to the plain address. The certificate is issued
 once the name servers have changed.
+
+The list of domains can keep saying that it waits for the DNS change. Open the domain's own
+page and press the button that checks the records ("بررسی وضعیت رکوردها"), then the one that
+requests the certificate ("تهیه‌ی گواهی SSL"). It took under a minute per name, and the
+certificate renews itself.
 
 ## 5. Sign-in addresses in Supabase
 
