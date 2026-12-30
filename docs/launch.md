@@ -34,11 +34,12 @@ job, and `deploy/liara.env` the public settings that the build needs.
   `npm run build` build only the small Next.js server. Secrets go there too, entered by the
   owner and never in a file: `SUPABASE_SERVICE_ROLE_KEY` for AI agents and
   `ASSISTANT_URL`, `ASSISTANT_MODEL`, `ASSISTANT_KEY` for the assistant (`docs/assistant.md`).
-  `NPM_CONFIG_OMIT` = `dev` (not a secret) makes the installation there about half as big.
+  `NPM_CONFIG_OMIT` = `dev` (not a secret) asks for an installation without the tools of the
+  other builds, 0.8 GB instead of 1.4 GB.
 - **The 15 minute limit:** Liara stops a deployment that takes longer, sending the finished
   package from Germany to Iran included. The old version then simply keeps running. That is
-  why the build there skips the second type check and leaves out pictures no page shows
-  (`scripts/build.mjs`). Try again first; if it keeps happening, make the package smaller.
+  why the build there skips the second type check, leaves out pictures no page shows and packs
+  the others once (`scripts/build.mjs`). On 30 December 2026 a deployment took 11 min 42 s. Try again first; if it keeps happening, make the package smaller.
 - **Publishing:** the app is connected to this repository. New deployment, GitHub, manual
   deployment publishes the newest commit of the chosen branch. Automatic publishing is off,
   so unfinished work never reaches visitors by itself. The old version keeps answering until
