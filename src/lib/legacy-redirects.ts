@@ -7,7 +7,7 @@ const aliases: Record<string, string> = {
   "/photo-gallery/": "/fa/gallery",
   "/home-registration/": "/fa/registration",
   "/contact-us/": "/fa/contact",
-  "/دهمین-نمایشگاه-بین-المللی-معدن،-صنایع/": "/fa/archive/5807",
+  "/دهمین-نمایشگاه-بین-المللی-معدن،-صنایع/": "/fa/news/kimex-10",
   // Posted on the old site after the archive was imported (22 December 2026).
   "/بزرگان-معدنی-ایران-به-جیرفت-میآیند؛/": "/fa/news/jimex-1405",
   // Older spellings of addresses that WordPress shortened or moved.

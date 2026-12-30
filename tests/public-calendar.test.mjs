@@ -51,8 +51,11 @@ test("only the announced edition has dates; the other series say so", () => {
     assert.equal(recurring(lang).length, 3);
     for (const s of recurring(lang)) assert.ok(s.lastEdition);
     const kimex = series.find((s) => s.key === "kimex");
-    assert.equal(calendarStatus(kimex, now), "postponed");
-    assert.ok(kimex.notice);
+    // KIMEX 10 was held in Rafsanjan in October 2026; the 11th has no dates yet.
+    assert.equal(calendarStatus(kimex, now), "dates-tba");
+    assert.equal(kimex.notice, undefined);
+    assert.match(kimex.lastEdition, lang === "fa" ? /رفسنجان/ : /Rafsanjan/);
+    assert.equal(calendarStatus({ ...kimex, postponed: true }, now), "postponed");
     assert.equal(calendarStatus(recurring(lang)[1], now), "dates-tba");
   }
 });

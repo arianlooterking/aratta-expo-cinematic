@@ -47,4 +47,40 @@ export const officialPosts: SitePostSource[] = [
     pinned_until: "2027-02-08",
     exhibition: "jimex-1405",
   },
+  {
+    // Middle East Metals quoting Tasnim, 14 October 2026 (22 Mehr 1405):
+    // felezatkhavarmianeh.ir/fa/news/406048; dates and place also in the
+    // Ebrahim Co. report. The first schedule is in our own notice of 17 August.
+    slug: "kimex-10",
+    kind: "news",
+    title_fa: "دهمین نمایشگاه معدن کرمان در رفسنجان برگزار شد",
+    title_en: "The 10th Kerman mining exhibition was held in Rafsanjan",
+    summary_fa: "کیمکس ۱۰ از ۲۲ تا ۲۵ مهر ۱۴۰۵ با ۶۶ شرکت در سایت نمایشگاهی تعاونی پستهٔ رفسنجان برپا بود.",
+    summary_en: "KIMEX 10 ran from 14 to 17 October 2026 with 66 companies at the Rafsanjan pistachio cooperative's exhibition site.",
+    body_fa: [
+      "دهمین نمایشگاه بین‌المللی معدن، صنایع معدنی، ماشین‌آلات راه‌سازی و تجهیزات وابستهٔ کرمان (کیمکس ۱۰) از چهارشنبه ۲۲ تا شنبه ۲۵ مهر ۱۴۰۵ در رفسنجان برگزار شد.",
+      "این دوره نخست برای ۲۶ تا ۲۹ مرداد برنامه‌ریزی شده بود. پس از تعویق، سایت نمایشگاهی شرکت تعاونی تولیدکنندگان پستهٔ رفسنجان میزبان آن شد.",
+      [
+        "- ۶۶ شرکت در نمایشگاه حاضر بودند.",
+        "- نمایشگاه هر روز از ساعت ۱۰ تا ۱۶:۳۰ پذیرای بازدیدکنندگان بود.",
+        "- استاندار کرمان و معاون وزیر صنعت، معدن و تجارت در آیین افتتاح حضور داشتند.",
+      ].join("\n"),
+      "ارقام این خبر از گزارش «فلزات خاورمیانه» به نقل از تسنیم (۲۲ مهر ۱۴۰۵) است.",
+      "نمایشگاه بعدی اَرَتَ، جیمکس ۱۴۰۵، از ۱۷ تا ۱۹ بهمن در جیرفت برگزار می‌شود و ثبت‌نام آن باز است.",
+    ].join("\n\n"),
+    body_en: [
+      "The 10th Kerman International Exhibition of Mining, Mineral Industries, Road Machinery and Related Equipment (KIMEX 10) was held in Rafsanjan from Wednesday 14 to Saturday 17 October 2026.",
+      "It was first planned for 17–20 August. After the postponement, the exhibition site of the Rafsanjan Pistachio Producers Cooperative became its venue.",
+      [
+        "- 66 companies took part.",
+        "- The exhibition was open every day from 10:00 to 16:30.",
+        "- The governor of Kerman and the deputy minister of industry, mine and trade attended the opening.",
+      ].join("\n"),
+      "The figures come from a report by Middle East Metals quoting Tasnim, 14 October 2026.",
+      "Aratta's next exhibition, JIMEX 1405, takes place in Jiroft on 6–8 February 2027, and its registration is open.",
+    ].join("\n\n"),
+    image: "/archive-covers/kimex-10.webp",
+    pinned: false,
+    published_at: "2026-12-30T18:00:00Z",
+  },
 ];

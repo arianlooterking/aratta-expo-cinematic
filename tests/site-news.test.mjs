@@ -60,7 +60,7 @@ test("the portal replaces an official post with the same address; pinned comes f
   const portal = fromNewsRows([row({ slug: "jimex-1405", title_fa: "ویرایش تازه" }), row({ slug: "newer", published_at: "2026-12-29T08:00:00Z" })], "fa");
   const official = fromOfficialPosts([...officialPosts, { ...officialPosts[0], slug: "older", published_at: "2025-01-01T00:00:00Z" }], "fa", new Date("2026-12-30T10:00:00Z"));
   const merged = mergePosts(portal, official);
-  assert.deepEqual(merged.map((p) => p.slug), ["older", "newer", "jimex-1405"]);
+  assert.deepEqual(merged.map((p) => p.slug), ["older", "kimex-10", "newer", "jimex-1405"]);
   assert.equal(merged.at(-1).title, "ویرایش تازه");
 });
 
