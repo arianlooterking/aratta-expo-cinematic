@@ -3,7 +3,7 @@
   "build": { "location": "germany" },
   "next": { "nodeVersion": "22", "mirror": false, "modifyConfig": false },
   "healthCheck": {
-    "command": "curl --fail http://localhost:3000/api/version || exit 1",
+    "command": ["curl", "--fail", "--silent", "http://localhost:3000/api/version"],
     "interval": 30,
     "timeout": 15,
     "retries": 3,
