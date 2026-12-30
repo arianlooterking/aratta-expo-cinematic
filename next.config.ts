@@ -6,6 +6,9 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
 const nextConfig: NextConfig = {
   // Liara runs the small server Next writes for hosts of its own (scripts/build.mjs).
   output: process.env.ARATTA_HOST === "liara" ? "standalone" : undefined,
+  // Liara stops a deployment after 15 minutes. Types are checked before every commit and again
+  // by the build on the test address, so this one goes without.
+  typescript: { ignoreBuildErrors: process.env.ARATTA_HOST === "liara" },
   env: {
     // Which build a page came from; open portal pages compare it with the live one.
     NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? (process.env.NEXT_PUBLIC_APP_VERSION || "local"),

@@ -62,7 +62,7 @@ export function createMaterials(track: Track, rich: boolean) {
   const concreteMap = canvasTexture(S, S, (ctx, w, h) => {
     ctx.fillStyle = "#4c4e50";
     ctx.fillRect(0, 0, w, h);
-    blotches(ctx, w, h, 70, 11, "rgba(110,110,108,0.07)", "rgba(28,30,33,0.1)", w * 0.22);
+    blotches(ctx, w, h, 70, 11, "rgba(110,110,108,0.045)", "rgba(28,30,33,0.06)", w * 0.22);
     blotches(ctx, w, h, 260, 12, "rgba(120,118,114,0.06)", "rgba(24,26,28,0.07)", w * 0.05);
     noise(ctx, w, h, 9, 13);
     ctx.fillStyle = "rgba(18,19,21,0.85)";
@@ -176,8 +176,35 @@ export function createMaterials(track: Track, rich: boolean) {
   // Aisle carpet: a neutral pile texture tinted by the theme (the hall's own
   // deep blue, #203650 on screen, in the dark hall; a deep trade-fair red on
   // the light opening day).
-  const aisleMap = carpetDraw("#dcdcdc", 43);
-  const aisle = track(new THREE.MeshStandardMaterial({ color: AISLE.dark, map: tex(repeat(aisleMap.texture, 1, 1)), roughness: 1, metalness: 0, envMapIntensity: 0.2 }));
+  // Needle felt: short fibres in every direction over a fine rib, at true size
+  // (hall.ts lays one tile over 1.6 m), with a relief that catches low light.
+  const felt = (base: number, spread: number, seed: number) => (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    const r = rng(seed);
+    ctx.fillStyle = `rgb(${base},${base},${base})`;
+    ctx.fillRect(0, 0, w, h);
+    ctx.lineWidth = Math.max(1, w / 900);
+    for (let i = 0; i < w * 16; i += 1) {
+      const v = Math.round(base + (r() - 0.5) * spread);
+      const x = r() * w;
+      const y = r() * h;
+      const a = r() * Math.PI * 2;
+      const len = 2 + r() * 6;
+      ctx.strokeStyle = `rgba(${v},${v},${v},0.55)`;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+      ctx.stroke();
+    }
+    const ribs = 128;
+    for (let i = 0; i < ribs; i += 1) {
+      ctx.fillStyle = "rgba(0,0,0,0.07)";
+      ctx.fillRect(0, (i * h) / ribs, w, h / ribs / 2);
+    }
+    noise(ctx, w, h, spread * 0.35, seed + 1);
+  };
+  const aisleMap = canvasTexture(S / 2, S / 2, felt(220, 62, 43));
+  const aisleProps = { color: AISLE.dark, map: tex(repeat(aisleMap.texture, 1, 1)), roughness: 1, metalness: 0, envMapIntensity: 0.25 };
+  const aisle = track(new THREE.MeshStandardMaterial(rich ? { ...aisleProps, bumpMap: tex(repeat(canvasTexture(S / 2, S / 2, felt(128, 190, 47), true).texture, 1, 1)), bumpScale: 1.6 } : aisleProps));
   const rugMap = canvasTexture(S / 2, S / 2, (ctx, w, h) => {
     ctx.fillStyle = "#8a7d6c";
     ctx.fillRect(0, 0, w, h);

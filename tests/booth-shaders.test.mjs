@@ -32,6 +32,28 @@ test("the bloom is fed through the guard pass", () => {
   assert.match(scene, /float safe\(float v\) \{ return v > 0\.0 \? min\(v, 64\.0\) : 0\.0; \}/);
 });
 
+test("contact shadows and floor reflections run before the guard, and are let go with the rest", () => {
+  const scene = sources["booth-scene.ts"];
+  const grounding = scene.indexOf("composer.addPass(grounding)");
+  assert.ok(grounding > 0, "the grounding pass is added to the composer");
+  assert.ok(grounding < scene.indexOf("composer.addPass(guard)"), "the guard still sees every pixel that reaches the bloom");
+  const drop = scene.slice(scene.indexOf("const dropComposer"), scene.indexOf("if (tier === \"high\") buildComposer()"));
+  assert.match(drop, /grounding\?\.dispose\(\)/);
+  // Every texture the pass draws into is released again.
+  const pass = sources["grounding.ts"];
+  const targets = [...pass.matchAll(/(\w+) = (?:new THREE\.WebGLRenderTarget|target\()/g)].map((m) => m[1]).filter((n) => n !== "target");
+  const dispose = pass.slice(pass.indexOf("dispose()"));
+  assert.ok(targets.length > 0);
+  for (const name of targets) assert.match(dispose, new RegExp(`${name}`), `${name} is disposed`);
+});
+
+test("a slow computer loses pixels and reflections before it loses the picture", () => {
+  const scene = sources["booth-scene.ts"];
+  const step = scene.slice(scene.indexOf("const stepDown"), scene.indexOf("const rig = createCameraRig"));
+  const order = ["renderer.setPixelRatio(1.25)", "grounding.enabled = false", 'tier = "mid"', 'tier = "low"'].map((part) => step.indexOf(part));
+  assert.ok(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), order.join(" "));
+});
+
 test("the dark hall keeps its original blue aisle carpet", () => {
   // #27405e over the light grey pile texture (#dcdcdc) gives the original #203650.
   assert.match(sources["materials.ts"], /export const AISLE = \{ dark: "#27405e", light: "#8e1820" \}/);

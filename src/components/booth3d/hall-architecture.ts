@@ -391,7 +391,7 @@ export function buildHallArchitecture(ctx: Ctx) {
       const a = (k / n) * Math.PI * 2;
       sparkles.add([x + Math.sin(a) * r, y - 0.05, z + Math.cos(a) * r], rich ? 0.9 : 1.3, new THREE.Color(1.0, 0.86, 0.64), (p) => ringLevel(p) * (rich ? 0.22 : 0.34));
     }
-    decals.add("hallpool", x, 0.006, z, r * 4.8, r * 4.8, (p) => ringLevel(p) * (z > 5 ? 0.4 : 0.32));
+    decals.add("hallpool", x, 0.006, z, r * 4.8, r * 4.8, (p) => ringLevel(p) * (z > 5 ? 0.07 : 0.24));
     if (z < -12) cones.push({ at: [x, y, z], r });
   }
 

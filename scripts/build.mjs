@@ -3,9 +3,13 @@
 // pages and pictures next to the small server Next writes. Everywhere else it
 // builds the Next site and the Sites worker, as before.
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { parseEnv } from "node:util";
 
+// Pictures of earlier designs that no page shows. Liara sends the finished site from Germany to
+// Iran within 15 minutes, build included, so they stay behind.
+const unused = ["public/hero", "public/brand", "public/concepts"];
 const onLiara = process.env.ARATTA_HOST === "liara";
 const env = { ...process.env };
 
@@ -22,9 +26,11 @@ run("next", ["build", "--webpack"]);
 if (onLiara) {
   const server = ".next/standalone";
   if (existsSync(server)) {
-    cpSync("public", `${server}/public`, { recursive: true });
+    cpSync("public", `${server}/public`, { recursive: true, filter: (from) => !unused.some((dir) => join(from) === join(dir)) });
     cpSync(".next/static", `${server}/.next/static`, { recursive: true });
   }
+  // On Liara's own machine (its copy of the source has no .git) nothing is kept for a next build.
+  if (!existsSync(".git")) for (const dir of [...unused, ".next/cache"]) rmSync(dir, { recursive: true, force: true });
 } else {
   run("vinext", ["build"]);
 }

@@ -14,6 +14,20 @@ import { SURROUNDINGS as S } from "./surroundings-timeline";
 
 export const PLOT = { x0: -6, x1: 6, z0: -4.5, z1: 4.5 };
 
+// The front aisle is the hall's main aisle and runs deeper, so its near edge
+// stays below the closing frame instead of cutting across the closing copy.
+const FRONT = PLOT.z1 + 0.9; // leaves 0.9 m for the ramp and tape
+/** The carpet strips as (x0, z0, x1, z1): main aisle, two side aisles, cross aisle, the aisle between the rear stands. */
+export const AISLES = [
+  [-40, FRONT, 40, FRONT + 9.5],
+  [-11.6, -8.6, -7.6, FRONT],
+  [7.6, -8.6, 11.6, FRONT],
+  [-24, -8.6, 24, -5.8],
+  [1.2, -32, 4.8, -8.6],
+] as const;
+/** Metres of carpet that one tile of the pile texture covers. */
+const PILE = 1.6;
+
 export function buildHall(ctx: Ctx) {
   const { mats, scene, root, decals } = ctx;
   const track = ctx.track;
@@ -31,14 +45,19 @@ export function buildHall(ctx: Ctx) {
   // behind the plot and the long aisle between the rear stands. Each strip has a
   // fine light edge (it joins the tape batch).
   const carpet = (x: number, z: number, w: number, d: number) => {
-    const mesh = new THREE.Mesh(track(new THREE.BoxGeometry(w, 0.008, d)), mats.aisle);
+    const geometry = track(new THREE.BoxGeometry(w, 0.008, d));
+    // The pile keeps its true size on every strip, whatever the strip's length.
+    const at = geometry.attributes.position;
+    const uv = geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i += 1) uv.setXY(i, (at.getX(i) + x) / PILE, (at.getZ(i) + z) / PILE);
+    const mesh = new THREE.Mesh(geometry, mats.aisle);
     mesh.position.set(x, 0.004, z);
     mesh.receiveShadow = ctx.shadows;
     scene.add(mesh);
   };
   const edges = ctx.bars(mats.tape, root, { cast: false });
   const edge = (x: number, z: number, w: number, d: number) => edges.place({ p: [x, 0.0095, z], s: [w, 0.002, d] });
-  const strip = (x0: number, x1: number, z0: number, z1: number, sides: { n?: boolean; s?: boolean; e?: boolean; w?: boolean } = {}) => {
+  const strip = ([x0, z0, x1, z1]: readonly [number, number, number, number], sides: { n?: boolean; s?: boolean; e?: boolean; w?: boolean } = {}) => {
     carpet((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0);
     const lw = 0.035;
     if (sides.n !== false) edge((x0 + x1) / 2, z0 + lw, x1 - x0, lw);
@@ -46,20 +65,15 @@ export function buildHall(ctx: Ctx) {
     if (sides.w !== false) edge(x0 + lw, (z0 + z1) / 2, lw, z1 - z0);
     if (sides.e !== false) edge(x1 - lw, (z0 + z1) / 2, lw, z1 - z0);
   };
-  // The front aisle is the hall's main aisle and runs deeper, so its near edge
-  // stays below the closing frame instead of cutting across the closing copy.
-  const mainAisleW = 9.5;
-  const front = PLOT.z1 + 0.9; // leaves 0.9 m for the ramp and tape
-  strip(-40, 40, front, front + mainAisleW, { w: false, e: false });
-  strip(-11.6, -7.6, -8.6, front, { s: false });
-  strip(7.6, 11.6, -8.6, front, { s: false });
-  strip(-24, 24, -8.6, -5.8, { w: false, e: false });
-  strip(1.2, 4.8, -32, -8.6, { s: false });
-  (mats.aisle.map as THREE.Texture).repeat.set(20, 20);
+  strip(AISLES[0], { w: false, e: false });
+  strip(AISLES[1], { s: false });
+  strip(AISLES[2], { s: false });
+  strip(AISLES[3], { w: false, e: false });
+  strip(AISLES[4], { s: false });
   // Theme: carpet colour, and a lighter power-floated floor on the light opening day.
   onTheme(ctx, (theme) => {
     mats.aisle.color.set(theme === "light" ? AISLE.light : AISLE.dark);
-    mats.concrete.color.setScalar(theme === "light" ? 1.85 : 1.1);
+    mats.concrete.color.setScalar(theme === "light" ? 1.6 : 1.1);
   });
 
   // ---- service duct cover behind the plot (power and data come from here).
@@ -71,9 +85,9 @@ export function buildHall(ctx: Ctx) {
   hallPoolKind(ctx);
   const plotPool = (p: number) => 1 - window01(p, S.plotPool[0], S.plotPool[1]);
   // Softer on phones (no tone-mapped bloom pass) and by day, so the copy over it stays legible.
-  const k = () => (ctx.rich ? 1 : 0.45) * (1 - 0.45 * themeLevel(ctx));
-  decals.add("hallpool", 0, 0.0045, 0, 17, 13.5, (p) => plotPool(p) * 0.36 * k());
-  decals.add("hallpool", 0, 0.005, 0.4, 30, 24, (p) => plotPool(p) * 0.14 * k());
+  const k = () => (ctx.rich ? 1 : 0.45) * (1 - 0.7 * themeLevel(ctx));
+  decals.add("hallpool", 0, 0.0045, 0, 17, 13.5, (p) => plotPool(p) * 0.26 * k());
+  decals.add("hallpool", 0, 0.005, 0.4, 30, 24, (p) => plotPool(p) * 0.1 * k());
 
   buildPlot(ctx);
 }

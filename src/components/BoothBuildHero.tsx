@@ -297,7 +297,7 @@ export function BoothBuildHero({ content, next = null }: BoothBuildHeroProps) {
           setNote(false);
           setOfferStill(prefersLessMotion());
           // Behind the opening the hall draws its first frames, then rests until it is about to be seen.
-          if (!visible) restTimer = window.setTimeout(() => scene?.setActive(visible), 1500);
+          if (!visible) restTimer = window.setTimeout(() => scene?.setActive(visible), 3000);
         })
         .catch(() => {
           if (!disposed) toStills();
@@ -645,7 +645,7 @@ function HeroStill({ lang, theme, index, on, under, opening = false, lead = true
   return (
     <picture className={`booth3d__still ${opening ? `booth3d__still--${theme}` : ""} ${on ? "is-on" : under ? "is-under" : ""}`}>
       <source media="(max-aspect-ratio: 1/1)" srcSet={stillPath(lang, theme, "mobile", index)} width={624} height={1350} />
-      <img src={stillPath(lang, theme, "desktop", index)} alt="" width={1600} height={900} decoding="async" loading={opening && theme !== "dark" ? "lazy" : "eager"} fetchPriority={first ? "high" : "auto"} onLoad={onArrive} />
+      <img src={stillPath(lang, theme, "desktop", index)} alt="" width={1920} height={1080} decoding="async" loading={opening && theme !== "dark" ? "lazy" : "eager"} fetchPriority={first ? "high" : "auto"} onLoad={onArrive} />
     </picture>
   );
 }

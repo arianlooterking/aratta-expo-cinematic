@@ -14,12 +14,13 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { canvasTexture, createCtx, preloadLogo } from "./core";
 import { createMaterials } from "./materials";
-import { buildHall } from "./hall";
+import { AISLES, buildHall, PLOT } from "./hall";
 import { buildHallArchitecture } from "./hall-architecture";
 import { buildNeighbours } from "./neighbours";
-import { applyTheme, initialTheme, type SceneTheme } from "./theme";
+import { applyTheme, initialTheme, onTheme, type SceneTheme } from "./theme";
 import { buildRigging } from "./rigging";
-import { buildFloor } from "./floor";
+import { buildFloor, CARPET, FLOOR_TOP } from "./floor";
+import { GroundingPass } from "./grounding";
 import { buildStructure } from "./structure";
 import { buildWalls } from "./walls";
 import { buildLight } from "./light";
@@ -93,14 +94,37 @@ const GuardShader = {
     }`,
 };
 
+/**
+ * The last pass: tone mapping, then a light print grade (a soft shoulder of contrast, a hint of
+ * vignette) and one step of noise, so the dark gradients of the hall never show bands.
+ */
+function finishing() {
+  const pass = new OutputPass();
+  const source = pass.material.fragmentShader;
+  const end = source.lastIndexOf("}");
+  pass.material.fragmentShader = `${source.slice(0, end)}
+      vec3 graded = clamp(gl_FragColor.rgb, 0.0, 1.0);
+      graded = mix(graded, graded * graded * (3.0 - 2.0 * graded), 0.22);
+      vec2 off = vUv - vec2(0.5, 0.48);
+      graded *= 1.0 - 0.22 * smoothstep(0.3, 0.95, dot(off, off) * 2.0);
+      float speck = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      gl_FragColor = vec4(graded + (speck - 0.5) / 255.0, 1.0);
+    }`;
+  return pass;
+}
+
 /** Rendering tiers: high = composer + bloom + shadows + transmission; mid = shadows; low = phones. */
 export type BoothTier = "high" | "mid" | "low";
 
 // Hall air: lit grey-blue while the stand is built, dimmed (never black) for the show.
 const HALL = new THREE.Color("#3a4148");
 
-/** A grey hall with bright roof strips and a lit floor, for image-based lighting. */
-function hallEnvironment() {
+/**
+ * What the materials reflect: a simple copy of the hall with its roof strips, ring lamps, the big
+ * window (dusk, or a bright day) and the carpet's colour coming up from the floor.
+ */
+function hallEnvironment(theme: SceneTheme) {
+  const day = theme === "light";
   const env = new THREE.Scene();
   const room = new THREE.Mesh(new THREE.BoxGeometry(80, 30, 80), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.16, 0.17, 0.18), side: THREE.BackSide }));
   room.position.y = 14;
@@ -115,7 +139,21 @@ function hallEnvironment() {
   strip(10, 4, -26, 8, 0, new THREE.Color(3.2, 2.6, 1.9), 0, Math.PI / 2);
   strip(10, 4, 26, 9, -4, new THREE.Color(2.0, 2.2, 2.4), 0, -Math.PI / 2);
   strip(18, 3, 0, 7, -30, new THREE.Color(1.6, 1.4, 1.2), 0, 0);
+  // The window wall at the back, from the horizon up.
+  const panes: Array<[number, number, number]> = day
+    ? [[2.2, 2.25, 2.3], [2.5, 2.65, 2.8], [2.3, 2.6, 2.95]]
+    : [[0.62, 0.42, 0.34], [0.3, 0.26, 0.36], [0.14, 0.16, 0.3]];
+  panes.forEach(([r, g, b], i) => strip(64, 4, 0, 11 + i * 4, -34, new THREE.Color(r, g, b), 0, 0));
+  const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 5.4, 4.6), side: THREE.DoubleSide });
+  for (const [x, z] of [[-9, -6], [9, -6], [0, -16], [-9, 9], [9, 9]]) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.8, 40), lamp);
+    ring.position.set(x, 10, z);
+    ring.rotation.x = Math.PI / 2;
+    env.add(ring);
+  }
   strip(60, 60, 0, -0.5, 0, new THREE.Color(0.22, 0.22, 0.21));
+  const carpet = day ? new THREE.Color(0.42, 0.08, 0.09) : new THREE.Color(0.06, 0.1, 0.19);
+  strip(60, 12, 0, -0.4, 12, carpet);
   return env;
 }
 
@@ -166,19 +204,23 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
   scene.fog = new THREE.FogExp2(HALL.clone(), 0.0115);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envScene = hallEnvironment();
-  const envTexture = pmrem.fromScene(envScene, 0.03).texture;
-  envScene.traverse((o) => {
-    if (o instanceof THREE.Mesh) {
-      o.geometry.dispose();
-      (o.material as THREE.Material).dispose();
-    }
-  });
-  scene.environment = envTexture;
+  const bakeEnvironment = (theme: SceneTheme) => {
+    const envScene = hallEnvironment(theme);
+    const baked = pmrem.fromScene(envScene, 0.03);
+    envScene.traverse((o) => {
+      if (o instanceof THREE.Mesh) {
+        o.geometry.dispose();
+        (o.material as THREE.Material).dispose();
+      }
+    });
+    return baked;
+  };
+  const environments = { dark: bakeEnvironment("dark"), light: bakeEnvironment("light") };
+  scene.environment = environments.dark.texture;
   scene.environmentIntensity = 0.42;
 
   const camera = new THREE.PerspectiveCamera(37, 1, 0.1, 240);
-  const disposables: Array<{ dispose(): void }> = [envTexture, pmrem];
+  const disposables: Array<{ dispose(): void }> = [environments.dark, environments.light, pmrem];
   const track = <T extends { dispose(): void }>(item: T) => {
     disposables.push(item);
     return item;
@@ -189,6 +231,7 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
   const mats = createMaterials(track, rich);
   const ctx = createCtx({ scene, root, rich, compact, fa, font, track, mats, shadows: renderer.shadowMap.enabled });
   ctx.hooks.reel = options.reel;
+  onTheme(ctx, (theme) => void (scene.environment = environments[theme].texture));
 
   // Decal masks: soft contact blob, linear wall-foot gradient, light pool.
   const blob = canvasTexture(128, 128, (c, w, h) => {
@@ -277,31 +320,57 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
   let composer: EffectComposer | null = null;
   let bloom: UnrealBloomPass | null = null;
   let guard: ShaderPass | null = null;
+  let grounding: GroundingPass | null = null;
+  let output: OutputPass | null = null;
   const buildComposer = () => {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+    // The contact shadows and the floor reflections read the frame's depth.
+    target.depthTexture = new THREE.DepthTexture(size.x, size.y);
     composer = new EffectComposer(renderer, target);
     composer.addPass(new RenderPass(scene, camera));
+    grounding = new GroundingPass(camera, {
+      matt: AISLES,
+      plot: [PLOT.x0, PLOT.z0, PLOT.x1, PLOT.z1],
+      inlay: [CARPET.x0, CARPET.z0, CARPET.x1, CARPET.z1],
+      deckY: FLOOR_TOP,
+    });
+    composer.addPass(grounding);
     guard = new ShaderPass(GuardShader);
     composer.addPass(guard);
     bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.55, 0.9);
     composer.addPass(bloom);
-    composer.addPass(new OutputPass());
+    output = finishing();
+    composer.addPass(output);
   };
   const dropComposer = () => {
     composer?.renderTarget1.dispose();
     composer?.renderTarget2.dispose();
     bloom?.dispose();
     guard?.dispose();
+    grounding?.dispose();
+    output?.dispose();
     composer?.dispose();
     composer = null;
     bloom = null;
     guard = null;
+    grounding = null;
+    output = null;
   };
   if (tier === "high") buildComposer();
 
-  const stepDown = () => {
-    if (tier === "high") {
+  // A machine that is a little too slow first draws fewer pixels, then goes without the contact
+  // shadows and reflections; only then does it lose the film-like finish.
+  let sharp = true;
+  const stepDown = (ms: number) => {
+    const near = ms < 75;
+    if (tier === "high" && near && sharp && renderer.getPixelRatio() > 1.25) {
+      sharp = false;
+      renderer.setPixelRatio(1.25);
+      resize();
+    } else if (tier === "high" && near && grounding?.enabled) {
+      grounding.enabled = false;
+    } else if (tier === "high") {
       tier = "mid";
       dropComposer();
       setGlass(false);
@@ -362,6 +431,8 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
   let probeTime = 0;
   let probeSkip = 8;
   const PROBE_DONE = 1e9;
+  // The first look is at the empty hall; the furnished stand is measured once more.
+  let probedStand = false;
   // The lightest tier is probed too when there is something lighter to go back to.
   const probing = () => quality === "auto" && (tier !== "low" || Boolean(options.onTooSlow)) && probeFrames < PROBE_DONE;
   /** Below this the lightest tier is not worth watching (ms per frame, about 14 fps). */
@@ -431,6 +502,12 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
     playbackStep(play, target, Math.min(0.25, rawDt / 1000), pathLimit);
     const current = play.current;
     const moving = before !== current || now - pointerAt < 1500;
+    if (!probedStand && current > 0.55 && tier !== "low") {
+      probedStand = true;
+      probeFrames = 0;
+      probeTime = 0;
+      probeSkip = 8;
+    }
     const probe = probing();
     // Settled frames still play the LED reel and the sign, at a capped rate.
     if (probe || moving || now - lastRender > 1000 / IDLE_FPS) {
@@ -445,7 +522,7 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
           if (probeFrames >= 45 || (probeFrames >= 3 && probeTime > 1500)) {
             const avg = probeTime / probeFrames;
             if (avg > 1000 / 36 && tier !== "low") {
-              stepDown();
+              stepDown(avg);
               probeFrames = 0;
               probeTime = 0;
               probeSkip = 4;
@@ -588,6 +665,11 @@ export async function createBoothScene(canvas: HTMLCanvasElement, options: Booth
           mesh.frustumCulled = false;
           scene.add(mesh);
         }
+        draw(play.current, elapsed);
+      },
+      /** Strength of the contact shadows and of the floor reflections (0 switches one off). */
+      grounding(shade: number, mirror: number) {
+        grounding?.level(shade, mirror);
         draw(play.current, elapsed);
       },
       guard(on: boolean) {

@@ -35,7 +35,7 @@ export const finaleLight = (p: number) => {
 };
 
 const WARM = new THREE.Color("#ffd2a1"); // ~3000 K
-const WORK = new THREE.Color("#e8eff5"); // hall work light, ~5000 K
+const WORK = new THREE.Color("#fff4e4"); // hall work light, ~4500 K, warmer than the sky that fills the shadows
 const AIR_BUILD = new THREE.Color("#3d444b");
 const AIR_SHOW = new THREE.Color("#1b222a");
 // The closing frame: the hall falls to a deep blue-grey (never black) around the lit stand.
@@ -154,7 +154,8 @@ export function buildLight(ctx: Ctx, options: { realSpots: boolean }) {
   parts.object(db, [T.power[0] - 0.006, T.power[0]], { from: [0.8, 0, 0], glint: [-5.25, FLOOR_TOP + 0.5, 0.9] });
   const feed = ctx.mesh(track(merge([new THREE.CylinderGeometry(0.016, 0.016, 1.95, 6).rotateZ(Math.PI / 2).translate(-4.4, FLOOR_TOP + 0.02, 1.0)])), mats.cableOrange, false);
   root.add(feed);
-  parts.object(feed, [T.power[0] - 0.004, T.power[0] + 0.002], { scaleFrom: [0.01, 1, 1], from: [0.97, 0, 0], ease: (t) => t });
+  parts.object(feed, [T.power[0] - 0.004, T.power[0] + 0.002], { scaleFrom: [0.01, 1, 1], from: [0.97, 0, 0], ease: (t) => t, out: { win: [0.7, 0.712], to: [0, -0.09, 0] } });
+  // (once the stand is live the feed goes under the floor)
   // Indicator lamps turn teal as the board goes live.
   for (let i = 0; i < 4; i += 1) {
     const z = 0.82 + i * 0.05;
@@ -320,14 +321,15 @@ export function buildLight(ctx: Ctx, options: { realSpots: boolean }) {
     // Work light (cool, generous) hands over to warm show light; the hall dims to a third.
     keyColor.copy(WORK).lerp(WARM, show);
     key.color.copy(keyColor);
-    key.intensity = 0.9 + 1.5 * hall;
     hemi.color.copy(SKY_SHOW).lerp(SKY_BUILD, Math.max(0, (hall - 0.32) / 0.68));
     // Hall and ambient only; the theme lifts the daylight fill (the stand's own show lights are untouched).
     const day = themeLevel(ctx);
-    hemi.intensity = 0.56 + 1.0 * hall + day * (0.1 + 0.55 * (1 - hall));
+    // More lamp than sky: shapes get a lit side and a shaded one. By day the window does part of it.
+    key.intensity = (0.95 + 1.95 * hall) * (1 - 0.34 * day);
+    hemi.intensity = 0.5 + 0.66 * hall + day * (0.02 + 0.42 * (1 - hall));
     rim.intensity = 0.45 + show * 0.15;
-    flood.intensity = fl * 1.3;
-    scene.environmentIntensity = 0.36 + 0.58 * hall + day * 0.3;
+    flood.intensity = fl * 1.3 * (1 - 0.4 * day);
+    scene.environmentIntensity = 0.38 + 0.4 * hall + day * 0.1;
     air.copy(AIR_SHOW).lerp(AIR_BUILD, Math.max(0, (hall - 0.32) / 0.68)).lerp(AIR_FINALE, fin);
     if (day) air.copy(AIR_DAY_SHOW).lerp(AIR_DAY, Math.max(0, (hall - 0.32) / 0.68));
     if (day) hemi.color.copy(SKY_BUILD);
