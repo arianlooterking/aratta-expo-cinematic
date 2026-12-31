@@ -67,7 +67,11 @@ export class LiveStore extends PortalStore {
         const id = (payload.old as Partial<AnyRow>).id;
         if (id) waiting.push({ gone: id });
       } else {
-        waiting.push({ row: payload.new as AnyRow });
+        const row = payload.new as Partial<AnyRow> | null;
+        // Under heavy load a change can arrive without its row, or with only a
+        // part of it. A half row must never reach a screen: read the list again.
+        if (!row?.id || payload.errors?.length) return missed();
+        waiting.push({ row: row as AnyRow });
       }
       flush ??= setTimeout(
         () => {
@@ -79,6 +83,14 @@ export class LiveStore extends PortalStore {
         },
         wait,
       );
+    };
+
+    let recheck: ReturnType<typeof setTimeout> | null = null;
+    const missed = () => {
+      recheck ??= setTimeout(() => {
+        recheck = null;
+        void load();
+      }, 3_000);
     };
 
     let channel = this.sb
@@ -140,6 +152,7 @@ export class LiveStore extends PortalStore {
     return () => {
       cancelled = true;
       if (flush) clearTimeout(flush);
+      if (recheck) clearTimeout(recheck);
       if (timer) clearTimeout(timer);
       stopWatching();
       void this.sb.removeChannel(channel);

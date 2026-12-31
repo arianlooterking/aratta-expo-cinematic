@@ -43,20 +43,17 @@ const row = (over = {}) => ({
 
 const recurring = (lang) => getExhibitionSeries(lang).filter((s) => !s.startsOn);
 
-test("only the announced edition has dates; the other series say so", () => {
+test("ahead are the announced edition and next year's KIMEX, which says it has no dates", () => {
   for (const lang of ["fa", "en"]) {
     const series = getExhibitionSeries(lang);
     assert.deepEqual(series.filter((s) => s.startsOn).map((s) => [s.key, s.startsOn, s.endsOn]), [["jimex-1405", "2027-02-06", "2027-02-08"]]);
     assert.ok(series.every((s) => s.sourceHref?.startsWith(`/${lang}/`)));
-    assert.equal(recurring(lang).length, 3);
-    for (const s of recurring(lang)) assert.ok(s.lastEdition);
-    const kimex = series.find((s) => s.key === "kimex");
+    assert.deepEqual(series.map((s) => s.key), ["jimex-1405", "kimex"]);
+    const [kimex] = recurring(lang);
     // KIMEX 10 was held in Rafsanjan in October 2026; the 11th has no dates yet.
     assert.equal(calendarStatus(kimex, now), "dates-tba");
-    assert.equal(kimex.notice, undefined);
+    assert.match(kimex.expected, lang === "fa" ? /۱۴۰۶.*مشخص نشده/ : /1406.*not set/);
     assert.match(kimex.lastEdition, lang === "fa" ? /رفسنجان/ : /Rafsanjan/);
-    assert.equal(calendarStatus({ ...kimex, postponed: true }, now), "postponed");
-    assert.equal(calendarStatus(recurring(lang)[1], now), "dates-tba");
   }
 });
 
@@ -136,7 +133,7 @@ test("merged calendar puts dated editions first by opening day, then the series"
   const live = fromWebsiteRows([row({ slug: "b", starts_on: "2027-06-01", ends_on: "2027-06-02" }), row({ slug: "a" })], "en", now);
   const merged = mergeCalendar(live, getExhibitionSeries("en"));
   assert.deepEqual(merged.slice(0, 3).map((e) => e.key), ["jimex-1405", "a", "b"]);
-  assert.equal(merged.length, 6);
+  assert.equal(merged.length, 4);
 });
 
 test("calendar files and links are valid all-day events", () => {
@@ -153,7 +150,7 @@ test("calendar files and links are valid all-day events", () => {
 test("interest emails go to the office and depend on the status", () => {
   const [open] = fromWebsiteRows([row()], "en", now);
   assert.match(interestMailto("en", open, now), /^mailto:info@arattaexpo\.ir\?subject=Booth%20inquiry/);
-  const tba = recurring("fa")[1];
+  const [tba] = recurring("fa");
   assert.match(decodeURIComponent(interestMailto("fa", tba, now)), /اطلاع از زمان برگزاری/);
 });
 

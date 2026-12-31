@@ -21,6 +21,18 @@ export type WebsiteNewsRow = {
   updated_at?: string | null;
 };
 
+type PerLang = { fa: string; en: string };
+
+/** A photo of a post that ships with the site; `credit` when it is not Aratta's own. */
+export type SitePhotoSource = {
+  src: string;
+  width: number;
+  height: number;
+  alt_fa: string;
+  alt_en: string;
+  credit?: PerLang & { href: string };
+};
+
 /** A post written in the code, in the same shape plus a picture that ships with the site. */
 export type SitePostSource = Omit<WebsiteNewsRow, "image_path" | "slug" | "title_fa" | "published_at"> & {
   slug: string;
@@ -31,7 +43,16 @@ export type SitePostSource = Omit<WebsiteNewsRow, "image_path" | "slug" | "title
   pinned_until?: string;
   /** Key of the exhibition this post is about, to link to its request form. */
   exhibition?: string;
+  /** Key of the held edition this post reports on (past-editions.ts). */
+  edition?: string;
+  /** Day (ISO) the reported event took place; shown and sorted by instead of the day it was published here. */
+  event_on?: string;
+  photos?: SitePhotoSource[];
+  /** Where the facts come from: press pages, or paths on this site without the language. */
+  sources?: Array<PerLang & { href: string }>;
 };
+
+export type SitePhoto = { src: string; width: number; height: number; alt: string; credit?: { text: string; href: string } };
 
 export type SitePost = {
   slug: string;
@@ -44,7 +65,12 @@ export type SitePost = {
   pinned: boolean;
   publishedAt: string;
   updatedAt: string;
+  /** The date readers see: the day of the event, or else of publication. */
+  date: string;
   exhibition?: string;
+  edition?: string;
+  photos?: SitePhoto[];
+  sources?: Array<{ label: string; href: string }>;
   /** The text is Persian on the English page, because no translation was written. */
   untranslated: boolean;
 };
@@ -87,6 +113,7 @@ function toPost(row: WebsiteNewsRow, lang: CalendarLang, image: string, extra?: 
     pinned: Boolean(row.pinned),
     publishedAt: row.published_at,
     updatedAt: row.updated_at ?? row.published_at,
+    date: row.published_at,
     untranslated: en && (!row.title_en || (!row.body_en && Boolean(row.body_fa))),
     ...extra,
   };
@@ -99,21 +126,37 @@ export function fromNewsRows(rows: readonly WebsiteNewsRow[], lang: CalendarLang
 export function fromOfficialPosts(posts: readonly SitePostSource[], lang: CalendarLang, now = new Date()) {
   const today = now.toISOString().slice(0, 10);
   return posts
-    .map((p) => toPost({ ...p, image_path: null }, lang, p.image, { pinned: Boolean(p.pinned) && (!p.pinned_until || today <= p.pinned_until), exhibition: p.exhibition }))
+    .map((p) =>
+      toPost({ ...p, image_path: null }, lang, p.image, {
+        pinned: Boolean(p.pinned) && (!p.pinned_until || today <= p.pinned_until),
+        date: p.event_on ? `${p.event_on}T08:00:00Z` : p.published_at,
+        exhibition: p.exhibition,
+        edition: p.edition,
+        photos: p.photos?.map(({ src, width, height, credit, ...alt }) => ({
+          src,
+          width,
+          height,
+          alt: alt[`alt_${lang}`],
+          credit: credit && { text: credit[lang], href: credit.href },
+        })),
+        sources: p.sources?.map((s) => ({ label: s[lang], href: s.href.startsWith("/archive/") ? `/${lang}${s.href}` : s.href })),
+      }),
+    )
     .filter((p): p is SitePost => p !== null);
 }
 
 /** Pinned first, then newest; one post per slug, the portal's version first. */
 export function mergePosts(portal: readonly SitePost[], official: readonly SitePost[]) {
   const seen = new Set(portal.map((p) => p.slug));
-  // An edited official post keeps its picture and exhibition unless it got its own.
+  // An edited official post keeps its exhibition, photos and date, and its picture unless it got its own.
   const edited = portal.map((p) => {
     const source = official.find((o) => o.slug === p.slug);
     if (!source) return p;
-    return { ...p, image: p.image === NEWS_FALLBACK_IMAGE ? source.image : p.image, exhibition: source.exhibition };
+    const { date, exhibition, edition, photos, sources } = source;
+    return { ...p, image: p.image === NEWS_FALLBACK_IMAGE ? source.image : p.image, date, exhibition, edition, photos, sources };
   });
   return [...edited, ...official.filter((p) => !seen.has(p.slug))].sort(
-    (a, b) => Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt),
+    (a, b) => Number(b.pinned) - Number(a.pinned) || b.date.localeCompare(a.date),
   );
 }
 

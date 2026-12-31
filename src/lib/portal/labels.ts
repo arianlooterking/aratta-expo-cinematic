@@ -65,6 +65,18 @@ export const unitLabel: Record<"m2" | "unit" | "day" | "set" | "lump", L> = {
   lump: { fa: "مقطوع", en: "lump sum" },
 };
 
+export const equipmentCategoryLabel: Record<"furniture" | "av" | "appliance" | "cooling" | "electrical" | "lighting" | "connectivity" | "signage" | "other", L> = {
+  furniture: { fa: "مبلمان", en: "Furniture" },
+  av: { fa: "صوت و تصویر", en: "Audio & video" },
+  appliance: { fa: "لوازم", en: "Appliances" },
+  cooling: { fa: "سرمایش", en: "Cooling" },
+  electrical: { fa: "برق", en: "Electrical" },
+  lighting: { fa: "نور", en: "Lighting" },
+  connectivity: { fa: "اینترنت", en: "Connectivity" },
+  signage: { fa: "تابلو", en: "Signage" },
+  other: { fa: "سایر", en: "Other" },
+};
+
 export const taskStatusLabel: Record<"todo" | "in_progress" | "blocked" | "done" | "cancelled", L> = {
   todo: { fa: "انجام نشده", en: "To do" },
   in_progress: { fa: "در حال انجام", en: "In progress" },

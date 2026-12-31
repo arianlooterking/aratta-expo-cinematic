@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 
 import { officialPosts } from "../src/data/official-posts.ts";
+import { PAST_EDITIONS } from "../src/data/past-editions.ts";
 import { fromNewsRows, fromOfficialPosts, listItems, mergePosts, NEWS_FALLBACK_IMAGE, paragraphs, postDate, postSlug } from "../src/lib/site-news.ts";
 
 const row = (over = {}) => ({
@@ -24,6 +25,11 @@ test("official posts are complete in both languages and their pictures exist", (
   for (const p of officialPosts) {
     for (const key of ["title_fa", "title_en", "summary_fa", "summary_en", "body_fa", "body_en"]) assert.ok(p[key]?.trim(), `${p.slug} ${key}`);
     assert.ok(existsSync(`public${p.image}`), p.image);
+    for (const photo of p.photos ?? []) {
+      assert.ok(existsSync(`public${photo.src}`), photo.src);
+      assert.ok(photo.alt_fa && photo.alt_en && photo.width > 0 && photo.height > 0, photo.src);
+    }
+    for (const s of p.sources ?? []) assert.match(s.href, /^(https:\/\/|\/archive\/\d+$|\/downloads\/)/, p.slug);
     assert.match(p.slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
   }
 });
@@ -34,6 +40,37 @@ test("the Jiroft post is pinned until the show is over", () => {
   assert.equal(before.pinned, true);
   assert.equal(after.pinned, false);
   assert.equal(postDate("fa", before.publishedAt), "۱ دی ۱۴۰۵");
+});
+
+test("the notice about the new JIMEX dates is first, and gives the reason, both dates and the source", () => {
+  const now = new Date("2026-12-31T10:00:00Z");
+  for (const lang of ["fa", "en"]) {
+    const [first] = mergePosts([], fromOfficialPosts(officialPosts, lang, now));
+    assert.equal(first.slug, "jimex-1405-new-dates");
+    assert.equal(first.kind, "notice");
+    assert.equal(first.pinned, true);
+    const text = first.body.join("\n");
+    for (const part of lang === "fa" ? ["۱۷", "۱۹ بهمن ۱۴۰۵", "۵ تا ۷ بهمن", "برج میلاد"] : ["6 to Monday 8 February 2027", "25–27 January", "Milad Tower"]) assert.ok(text.includes(part), part);
+    assert.ok(first.sources.length);
+  }
+});
+
+test("every held edition with a poster has its news, dated on the day it happened", () => {
+  const posts = fromOfficialPosts(officialPosts, "fa");
+  for (const e of PAST_EDITIONS.filter((x) => x.poster)) {
+    const post = posts.find((p) => p.edition === e.key);
+    assert.ok(post, e.key);
+    const day = post.date.slice(0, 10);
+    assert.ok(day >= e.startsOn && day <= e.endsOn, `${e.key} ${day}`);
+    assert.ok(post.sources.length, e.key);
+  }
+  // The photo that is not Aratta's own names its owner and licence.
+  assert.match(posts.find((p) => p.slug === "kimex-10").photos[0].credit.text, /تسنیم.*CC BY 4\.0/);
+});
+
+test("no text on the website says an exhibition was put off", () => {
+  for (const p of officialPosts) assert.doesNotMatch([p.title_fa, p.summary_fa, p.body_fa].join(" "), /تعویق/, p.slug);
+  for (const p of officialPosts) assert.doesNotMatch([p.title_en, p.summary_en, p.body_en].join(" "), /postpon/i, p.slug);
 });
 
 test("portal rows become posts; broken rows and foreign pictures are refused", () => {
@@ -58,10 +95,16 @@ test("a Persian-only post says so on the English page", () => {
 
 test("the portal replaces an official post with the same address; pinned comes first", () => {
   const portal = fromNewsRows([row({ slug: "jimex-1405", title_fa: "ویرایش تازه" }), row({ slug: "newer", published_at: "2026-12-29T08:00:00Z" })], "fa");
-  const official = fromOfficialPosts([...officialPosts, { ...officialPosts[0], slug: "older", published_at: "2025-01-01T00:00:00Z" }], "fa", new Date("2026-12-30T10:00:00Z"));
+  const code = ["jimex-1405", "kimex-10"].map((slug) => officialPosts.find((p) => p.slug === slug));
+  const official = fromOfficialPosts([...code, { ...code[0], slug: "older", published_at: "2025-01-01T00:00:00Z" }], "fa", new Date("2026-12-30T10:00:00Z"));
   const merged = mergePosts(portal, official);
-  assert.deepEqual(merged.map((p) => p.slug), ["older", "kimex-10", "newer", "jimex-1405"]);
-  assert.equal(merged.at(-1).title, "ویرایش تازه");
+  assert.deepEqual(merged.map((p) => p.slug), ["older", "newer", "jimex-1405", "kimex-10"]);
+  assert.equal(merged[2].title, "ویرایش تازه");
+  // Colleagues can rewrite a report in the portal; its photos, sources and day stay.
+  const [report] = mergePosts(fromNewsRows([row({ slug: "kimex-10", title_fa: "تازه" })], "fa"), official.filter((p) => p.slug === "kimex-10"));
+  assert.equal(report.title, "تازه");
+  assert.equal(report.date.slice(0, 10), "2026-10-14");
+  assert.ok(report.photos.length && report.sources.length && report.edition === "kimex-10");
 });
 
 test("text helpers", () => {

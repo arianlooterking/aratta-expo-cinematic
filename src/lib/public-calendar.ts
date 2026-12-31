@@ -9,7 +9,7 @@
 
 export type CalendarLang = "fa" | "en";
 
-export type CalendarStatus = "postponed" | "dates-tba" | "scheduled" | "registration-open" | "live" | "past";
+export type CalendarStatus = "dates-tba" | "scheduled" | "registration-open" | "live" | "past";
 
 export type ExhibitionDocument = {
   label: string;
@@ -40,9 +40,8 @@ export type PublicExhibition = {
   image: string;
   /** The last published edition, as text, for series without new dates. */
   lastEdition?: string;
-  /** Official notice about the next edition, e.g. a postponement. */
-  notice?: string;
-  postponed?: boolean;
+  /** When the next edition is expected, e.g. a year, while it has no dates. */
+  expected?: string;
   sourceHref?: string;
   /** Files published for this edition, e.g. its registration form. */
   documents?: ExhibitionDocument[];
@@ -92,8 +91,8 @@ function todayUtc(now: Date) {
   return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
 }
 
-export function calendarStatus(e: Pick<PublicExhibition, "startsOn" | "endsOn" | "registrationOpen" | "postponed">, now = new Date()): CalendarStatus {
-  if (!e.startsOn) return e.postponed ? "postponed" : "dates-tba";
+export function calendarStatus(e: Pick<PublicExhibition, "startsOn" | "endsOn" | "registrationOpen">, now = new Date()): CalendarStatus {
+  if (!e.startsOn) return "dates-tba";
   const today = todayUtc(now);
   const start = dayStart(e.startsOn);
   const end = dayStart(e.endsOn ?? e.startsOn);

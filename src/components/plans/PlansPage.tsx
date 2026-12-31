@@ -21,7 +21,6 @@ export function PlansPage({ content, calendar }: { content: Content; calendar: C
   const base = `/${lang}`;
   const kimexDocs = content.registration.downloads.filter((d) => d.href === KIMEX_2025_FORM_PDF || d.href === KIMEX_2025_LIST_PDF);
   const listDoc = content.registration.downloads.find((d) => d.category === "participants");
-  const kimexSeries = calendar.find((item) => item.key === "kimex");
   const pages: ViewerPage[] = kimex2025Halls.map((hall) => ({
     key: hall.key,
     label: hall.name[lang],
@@ -89,10 +88,10 @@ export function PlansPage({ content, calendar }: { content: Content; calendar: C
               ))}
             </div>
             <dl className="grid gap-2 text-sm">
-              <Fact label={fa ? "محل برگزاری" : "Venue"} value={kimexSeries?.venue ?? (fa ? "محل دائمی نمایشگاه‌های بین‌المللی کرمان" : "Kerman International Fairground")} />
+              <Fact label={fa ? "محل برگزاری" : "Venue"} value={fa ? "محل دائمی نمایشگاه‌های بین‌المللی کرمان" : "Kerman International Fairground"} />
               <Fact label={fa ? "کد غرفه" : "Stand codes"} value={fa ? "با حرف سالن شروع می‌شود: \u2066K · B · M · H\u2069" : "Start with the hall's letter: K, B, M and H"} />
               <Fact label={fa ? "شماره سالن و غرفه" : "Hall and stand number"} value={fa ? "برگزارکننده روی فرم مشارکت ثبت می‌کند" : "Filled in by the organiser on the participation form"} />
-              <Fact label={fa ? "وضعیت" : "Status"} value={kimexSeries?.notice ?? (fa ? "آرشیو" : "Archived")} />
+              <Fact label={fa ? "وضعیت" : "Status"} value={fa ? "آرشیو" : "Archived"} />
             </dl>
           </div>
           <PlanViewer
@@ -142,11 +141,11 @@ export function PlansPage({ content, calendar }: { content: Content; calendar: C
                 <h3 className="mt-4 text-xl font-black leading-8 text-ink">{item.name}</h3>
                 <p className="mt-2 flex items-start gap-2 text-sm leading-7 text-ink-62">
                   <MapPin size={15} className="mt-1.5 shrink-0 text-[var(--cyan)]" />
-                  {item.city} · {item.venue}
+                  {[item.city, item.venue].filter(Boolean).join(" · ")}
                 </p>
                 <p className="mt-1 flex items-start gap-2 text-sm leading-7 text-ink-62">
                   <CalendarClock size={15} className="mt-1.5 shrink-0 text-[var(--cyan)]" />
-                  {item.dateText ?? (item.postponed ? (fa ? "به تعویق افتاده؛ تاریخ جدید اعلام نشده" : "Postponed; no new date announced") : fa ? "تاریخ دوره بعد هنوز اعلام نشده" : "Next dates not announced yet")}
+                  {item.dateText ?? item.expected ?? (fa ? "تاریخ دوره بعد هنوز اعلام نشده" : "Next dates not announced yet")}
                 </p>
                 {item.lastEdition ? (
                   <p className="mt-1 text-xs leading-6 text-ink-50">

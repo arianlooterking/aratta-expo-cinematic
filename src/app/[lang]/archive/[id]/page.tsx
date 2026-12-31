@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { SiteChrome } from "@/components/SiteChrome";
 import { SiteFooter } from "@/components/SiteFooter";
 import { GalleryLightbox } from "@/components/GalleryLightbox";
@@ -11,6 +11,7 @@ import {
   archiveDate,
   archiveExcerpt,
   localizeSourceLink,
+  retiredEntries,
 } from "@/lib/legacy-archive";
 import { siteUrl } from "@/lib/seo";
 type Props = { params: Promise<{ lang: string; id: string }> };
@@ -53,6 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArchiveArticle({ params }: Props) {
   const { lang, id } = await params;
   if (!isLang(lang)) notFound();
+  if (id in retiredEntries) permanentRedirect(`/${lang}${retiredEntries[id]}`);
   const entry = archiveEntries.find((e) => e.slug === id);
   if (!entry) notFound();
   const content = getContent(lang);
@@ -103,10 +105,6 @@ export default async function ArchiveArticle({ params }: Props) {
                 ? fa
                   ? "معرفی کتاب از آرشیو رسمی اَرَتَ. فروش و پرداخت آنلاین در این وبسایت فعال نیست؛ برای دسترسی به کتاب و شرایط تهیه آن با دفتر اَرَتَ تماس بگیرید."
                   : "A book listing from the official Aratta archive. Online purchases and payments are not enabled here. Contact the Aratta office for access and current availability. Original Persian descriptions are preserved below."
-                : entry.id === 5807
-                ? fa
-                  ? "این اطلاعیه مربوط به ۲۶ مرداد ۱۴۰۵ است. نمایشگاه پس از آن، از ۲۲ تا ۲۵ مهر ۱۴۰۵ در رفسنجان برگزار شد."
-                  : "This notice is from 17 August 2026. The exhibition was held afterwards, on 14–17 October 2026 in Rafsanjan."
                 : fa
                   ? "این مطلب از آرشیو رسمی اَرَتَ است. تاریخ‌ها، شرایط و اطلاعات آن مربوط به زمان انتشار است و به معنی باز بودن ثبت‌نام یا تأیید برنامه جدید نیست."
                   : "Original Aratta archive. Dates, conditions and details reflect the time of publication and do not indicate open registration or a confirmed new event. The complete original Persian text is preserved below."}

@@ -1,11 +1,42 @@
 import type { SitePostSource } from "../lib/site-news.ts";
+import { heldPosts } from "./held-posts.ts";
 
 /**
  * Official news kept with the code. Colleagues publish everything newer from
  * the staff portal (Website, News); a portal post with the same slug replaces
- * the one here. Facts come only from Aratta's own announcements.
+ * the one here. Facts come only from Aratta's own announcements and, for the
+ * reports of held exhibitions (held-posts.ts), the sources named in each post.
  */
 export const officialPosts: SitePostSource[] = [
+  {
+    // Arian, 31 December 2026: JIMEX moved because its first dates (5 to 7
+    // Bahman) fell on the steel producers' exhibition at Milad Tower. That
+    // exhibition's dates are on its organiser's own page (sources).
+    slug: "jimex-1405-new-dates",
+    kind: "notice",
+    title_fa: "اطلاعیهٔ مهم و فوری: جیمکس ۱۴۰۵ به ۱۷ تا ۱۹ بهمن موکول شد",
+    title_en: "Important notice: JIMEX 1405 moves to 6–8 February 2027",
+    summary_fa: "به علت همزمانی با نمایشگاه ملی فولاد ایران در برج میلاد تهران، نمایشگاه تخصصی معدن جنوب استان کرمان از ۱۷ تا ۱۹ بهمن ۱۴۰۵ در جیرفت برگزار می‌شود.",
+    summary_en: "Because its dates fell on Iran's national steel exhibition at Milad Tower in Tehran, the specialised mining exhibition of southern Kerman will be held in Jiroft on 6–8 February 2027.",
+    body_fa: [
+      "به آگاهی مشارکت‌کنندگان، حامیان، بازدیدکنندگان و فعالان گرامی بخش معدن می‌رساند:",
+      "«هفتمین جشنواره و نمایشگاه ملی فولاد ایران» را انجمن تولیدکنندگان فولاد ایران از ۶ تا ۸ بهمن ۱۴۰۵ در برج میلاد تهران برگزار می‌کند. به علت همزمانی با این رویداد، دومین نمایشگاه تخصصی اکتشاف، معدن، صنایع معدنی و ماشین‌آلات راه‌سازی جنوب استان کرمان (جیمکس ۱۴۰۵) به تاریخ تازه موکول شد.",
+      ["- زمان برگزاری: شنبه ۱۷ تا دوشنبه ۱۹ بهمن ۱۴۰۵", "- زمان اعلام‌شدهٔ پیشین: ۵ تا ۷ بهمن ۱۴۰۵", "- مکان: جیرفت، شرکت نمایشگاه‌های بین‌المللی بهاران جنوب"].join("\n"),
+      "ثبت‌نام و جانمایی غرفه‌ها ادامه دارد. برای هر پرسش با دفتر اَرَتَ تماس بگیرید.",
+    ].join("\n\n"),
+    body_en: [
+      "To exhibitors, sponsors, visitors and everyone in the mining sector:",
+      "The Iranian Steel Producers Association holds the 7th National Steel Festival and Exhibition of Iran at Milad Tower, Tehran, on 26–28 January 2027. Because the dates coincided, the 2nd Specialised Exhibition of Exploration, Mining, Mineral Industries and Road-building Machinery of Southern Kerman (JIMEX 1405) has been moved.",
+      ["- New dates: Saturday 6 to Monday 8 February 2027", "- Dates announced earlier: 25–27 January 2027", "- Place: Jiroft, Baharan Jonoub International Exhibitions Company"].join("\n"),
+      "Registration and stand placement continue. If you have any question, contact the Aratta office.",
+    ].join("\n\n"),
+    image: "/archive-covers/jimex-1405.webp",
+    pinned: true,
+    published_at: "2026-12-31T01:30:00Z",
+    pinned_until: "2027-02-08",
+    exhibition: "jimex-1405",
+    sources: [{ fa: "انجمن تولیدکنندگان فولاد ایران", en: "Iranian Steel Producers Association (Persian)", href: "https://steeliran.org/post/4912/" }],
+  },
   {
     // Aratta's announcement of 22 December 2026 (1 Dey 1405), with the name,
     // dates, place and terms of the official poster and registration form.
@@ -47,40 +78,5 @@ export const officialPosts: SitePostSource[] = [
     pinned_until: "2027-02-08",
     exhibition: "jimex-1405",
   },
-  {
-    // Middle East Metals quoting Tasnim, 14 October 2026 (22 Mehr 1405):
-    // felezatkhavarmianeh.ir/fa/news/406048; dates and place also in the
-    // Ebrahim Co. report. The first schedule is in our own notice of 17 August.
-    slug: "kimex-10",
-    kind: "news",
-    title_fa: "دهمین نمایشگاه معدن کرمان در رفسنجان برگزار شد",
-    title_en: "The 10th Kerman mining exhibition was held in Rafsanjan",
-    summary_fa: "کیمکس ۱۰ از ۲۲ تا ۲۵ مهر ۱۴۰۵ با ۶۶ شرکت در سایت نمایشگاهی تعاونی پستهٔ رفسنجان برپا بود.",
-    summary_en: "KIMEX 10 ran from 14 to 17 October 2026 with 66 companies at the Rafsanjan pistachio cooperative's exhibition site.",
-    body_fa: [
-      "دهمین نمایشگاه بین‌المللی معدن، صنایع معدنی، ماشین‌آلات راه‌سازی و تجهیزات وابستهٔ کرمان (کیمکس ۱۰) از چهارشنبه ۲۲ تا شنبه ۲۵ مهر ۱۴۰۵ در رفسنجان برگزار شد.",
-      "این دوره نخست برای ۲۶ تا ۲۹ مرداد برنامه‌ریزی شده بود. پس از تعویق، سایت نمایشگاهی شرکت تعاونی تولیدکنندگان پستهٔ رفسنجان میزبان آن شد.",
-      [
-        "- ۶۶ شرکت در نمایشگاه حاضر بودند.",
-        "- نمایشگاه هر روز از ساعت ۱۰ تا ۱۶:۳۰ پذیرای بازدیدکنندگان بود.",
-        "- استاندار کرمان و معاون وزیر صنعت، معدن و تجارت در آیین افتتاح حضور داشتند.",
-      ].join("\n"),
-      "ارقام این خبر از گزارش «فلزات خاورمیانه» به نقل از تسنیم (۲۲ مهر ۱۴۰۵) است.",
-      "نمایشگاه بعدی اَرَتَ، جیمکس ۱۴۰۵، از ۱۷ تا ۱۹ بهمن در جیرفت برگزار می‌شود و ثبت‌نام آن باز است.",
-    ].join("\n\n"),
-    body_en: [
-      "The 10th Kerman International Exhibition of Mining, Mineral Industries, Road Machinery and Related Equipment (KIMEX 10) was held in Rafsanjan from Wednesday 14 to Saturday 17 October 2026.",
-      "It was first planned for 17–20 August. After the postponement, the exhibition site of the Rafsanjan Pistachio Producers Cooperative became its venue.",
-      [
-        "- 66 companies took part.",
-        "- The exhibition was open every day from 10:00 to 16:30.",
-        "- The governor of Kerman and the deputy minister of industry, mine and trade attended the opening.",
-      ].join("\n"),
-      "The figures come from a report by Middle East Metals quoting Tasnim, 14 October 2026.",
-      "Aratta's next exhibition, JIMEX 1405, takes place in Jiroft on 6–8 February 2027, and its registration is open.",
-    ].join("\n\n"),
-    image: "/archive-covers/kimex-10.webp",
-    pinned: false,
-    published_at: "2026-12-30T18:00:00Z",
-  },
+  ...heldPosts,
 ];

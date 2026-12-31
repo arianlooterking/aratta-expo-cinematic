@@ -2,8 +2,8 @@ import type { CalendarLang } from "../lib/public-calendar.ts";
 
 // Every exhibition Aratta has held, newest first, with its own official poster.
 // Dates are the days it was really held: they come from the reports on the old
-// website (src/data/legacy-content.json) and, for KIMEX 10, from the press
-// named in `source`. Where a poster still prints an earlier schedule, `printed`
+// website (src/data/legacy-content.json) and from the press named in the post
+// about each edition (held-posts.ts). Where a poster still prints an earlier schedule, `printed`
 // says so. A poster is never redrawn; the only change made to one is removing
 // an office number that is no longer in use.
 
@@ -26,6 +26,8 @@ type EditionSpec = {
   /** What the poster prints differently from what happened. */
   printed?: Text;
   poster?: { file: string; width: number; height: number };
+  /** A wide picture in public/news: a photo of the opening, or the poster when there is none. */
+  cover?: { file: string; photo?: true; credit?: Text };
   /** Report or announcement on this site, without the language prefix. */
   report: string;
   documents?: Array<{ label: Text; href: string; fileName: string }>;
@@ -54,6 +56,7 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
       en: "The poster shows the first schedule (17–20 August). The exhibition was held in Rafsanjan on 14–17 October.",
     },
     poster: { file: "kimex-10", width: 952, height: 1280 },
+    cover: { file: "kimex-10-1", photo: true, credit: { fa: "عکس: تسنیم", en: "Photo: Tasnim" } },
     report: "/news/kimex-10",
   },
   {
@@ -70,7 +73,8 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
     venue: { fa: "نمایشگاه بین‌المللی جنوب شرق", en: "South-East International Fairground" },
     facts: [{ fa: "سه سالن و فضای باز", en: "Three halls and open air" }],
     poster: { file: "kimex-9", width: 1200, height: 1614 },
-    report: "/archive/5734",
+    cover: { file: "kimex-9" },
+    report: "/news/kimex-9",
     documents: [
       { label: { fa: "فرم شرکت", en: "Participation form" }, href: "/downloads/kimex-2025-participation-form.pdf", fileName: "kimex-2025-participation-form.pdf" },
       { label: { fa: "فهرست مشارکت‌کنندگان", en: "Participant list" }, href: "/downloads/kimex-2025-participants-list.pdf", fileName: "kimex-2025-participants-list.pdf" },
@@ -91,7 +95,8 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
     city: { fa: "کرمان", en: "Kerman" },
     venue: { fa: "محل دائمی نمایشگاه‌های بین‌المللی کرمان", en: "Kerman International Fairground" },
     poster: { file: "sice-5", width: 1200, height: 1277 },
-    report: "/archive/5700",
+    cover: { file: "sice-5" },
+    report: "/news/sice-5",
   },
   {
     key: "simex-2024",
@@ -106,7 +111,8 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
     city: { fa: "سیرجان", en: "Sirjan" },
     venue: { fa: "گهرپارک", en: "Gohar Park" },
     poster: { file: "simex-2024", width: 1200, height: 1628 },
-    report: "/archive/5679",
+    cover: { file: "simex-2024" },
+    report: "/news/simex-2024",
   },
   {
     key: "kimex-8",
@@ -120,8 +126,13 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
     },
     city: { fa: "کرمان", en: "Kerman" },
     venue: { fa: "نمایشگاه بین‌المللی جنوب شرق", en: "South-East International Fairground" },
+    facts: [
+      { fa: "حدود ۱۰۰ شرکت", en: "About 100 companies" },
+      { fa: "۱۰ شرکت بزرگ بورسی", en: "10 large listed companies" },
+    ],
     poster: { file: "kimex-8", width: 620, height: 877 },
-    report: "/archive/5588",
+    cover: { file: "kimex-8" },
+    report: "/news/kimex-8",
   },
   {
     key: "sice-4",
@@ -137,7 +148,8 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
     venue: { fa: "محل دائمی نمایشگاه‌های بین‌المللی کرمان", en: "Kerman International Fairground" },
     facts: [{ fa: "۸۰ شرکت", en: "80 companies" }],
     poster: { file: "sice-4", width: 610, height: 1080 },
-    report: "/archive/5566",
+    cover: { file: "sice-4-1", photo: true },
+    report: "/news/sice-4",
   },
   {
     key: "kimex-7",
@@ -151,8 +163,13 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
     },
     city: { fa: "کرمان", en: "Kerman" },
     venue: { fa: "نمایشگاه بین‌المللی جنوب شرق", en: "South-East International Fairground" },
+    facts: [
+      { fa: "۹۸ شرکت", en: "98 companies" },
+      { fa: "۷۰ شرکت از بیرون استان", en: "70 from outside the province" },
+    ],
     poster: { file: "kimex-7", width: 1200, height: 1697 },
-    report: "/archive/5521",
+    cover: { file: "kimex-7" },
+    report: "/news/kimex-7",
   },
   {
     key: "kimex-5",
@@ -166,8 +183,13 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
     },
     city: { fa: "کرمان", en: "Kerman" },
     venue: { fa: "نمایشگاه بین‌المللی جنوب شرق", en: "South-East International Fairground" },
+    facts: [
+      { fa: "۸۵ شرکت", en: "85 companies" },
+      { fa: "بیش از ۷ هزار متر مربع", en: "Over 7,000 m²" },
+    ],
     poster: { file: "kimex-5", width: 762, height: 1080 },
-    report: "/archive/5509",
+    cover: { file: "kimex-5-1", photo: true },
+    report: "/news/kimex-5",
   },
   {
     key: "production-movement-1",
@@ -200,7 +222,8 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
       { fa: "۴٬۵۰۰ متر مربع", en: "4,500 m²" },
     ],
     poster: { file: "caprrex-2020", width: 595, height: 842 },
-    report: "/archive/5253",
+    cover: { file: "caprrex-2020-1", photo: true },
+    report: "/news/caprrex-2020",
   },
   {
     key: "simex-2020",
@@ -219,7 +242,8 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
       { fa: "۸٬۰۰۰ متر مربع", en: "8,000 m²" },
     ],
     poster: { file: "simex-2020", width: 1000, height: 1448 },
-    report: "/archive/5236",
+    cover: { file: "simex-2020-1", photo: true },
+    report: "/news/simex-2020",
   },
   {
     key: "simex-2019",
@@ -234,7 +258,8 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
     city: { fa: "کرمان", en: "Kerman" },
     venue: { fa: "نمایشگاه بین‌المللی جنوب شرق", en: "South-East International Fairground" },
     poster: { file: "simex-2019", width: 1200, height: 1737 },
-    report: "/archive/5207",
+    cover: { file: "simex-2019-1", photo: true },
+    report: "/news/simex-2019",
   },
 ];
 
@@ -257,6 +282,7 @@ export type HeldEdition = {
   facts: string[];
   printed?: string;
   poster?: { small: string; large: string; width: number; height: number };
+  cover?: { src: string; photo: boolean; credit?: string };
   report: string;
   documents: Array<{ label: string; href: string; fileName: string }>;
 };
@@ -283,6 +309,7 @@ export function heldEditions(lang: CalendarLang): HeldEdition[] {
     facts: e.facts?.map((fact) => fact[lang]) ?? [],
     printed: e.printed?.[lang],
     poster: e.poster && { small: `/posters/${e.poster.file}-420.webp`, large: `/posters/${e.poster.file}.webp`, width: e.poster.width, height: e.poster.height },
+    cover: e.cover && { src: `/news/${e.cover.file}.webp`, photo: Boolean(e.cover.photo), credit: e.cover.credit?.[lang] },
     report: `/${lang}${e.report}`,
     documents: e.documents?.map((d) => ({ ...d, label: d.label[lang] })) ?? [],
   }));

@@ -1,15 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowUpRight, BellRing, CalendarCheck2, CalendarClock, CalendarPlus, Clock3, Download, MapPin, Megaphone, Newspaper, PenLine, Send, ShieldCheck } from "lucide-react";
+import { BellRing, CalendarCheck2, CalendarClock, CalendarPlus, Clock3, Download, Images, MapPin, Newspaper, PenLine, Send, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { QuickRequest } from "@/components/requests/QuickRequest";
+import { heldEditions, type HeldEdition } from "@/data/past-editions";
 import type { CalendarCard as UpcomingCard, CalendarStatus } from "@/lib/public-calendar";
 
 const statusCopy: Record<CalendarStatus, { fa: string; en: string; tone: string }> = {
-  postponed: { fa: "به تعویق افتاده", en: "Postponed", tone: "border-blush-200/35 text-blush-200" },
-  "dates-tba": { fa: "تاریخ به زودی اعلام می‌شود", en: "Dates to be announced", tone: "border-gilt-200/30 text-[var(--gold)]" },
+  "dates-tba": { fa: "تاریخ هنوز مشخص نیست", en: "Dates not set yet", tone: "border-gilt-200/30 text-[var(--gold)]" },
   scheduled: { fa: "زمان‌بندی شده", en: "Scheduled", tone: "border-aqua-200/30 text-[var(--cyan)]" },
   "registration-open": { fa: "پذیرش درخواست غرفه باز است", en: "Booth inquiries open", tone: "border-jade-200/35 text-[var(--success)]" },
   live: { fa: "در حال برگزاری", en: "Happening now", tone: "border-jade-200/35 text-[var(--success)]" },
@@ -40,6 +40,12 @@ export function UpcomingExhibitions({
   // The next show with open requests, or the one running now, gets the wide card.
   const featured = visible.find((i) => i.status === "live" || i.status === "registration-open");
   const rest = visible.filter((i) => i !== featured);
+  // Beside the exhibitions ahead: the latest steel and copper show and the latest one in Sirjan.
+  const past = useMemo(() => {
+    const all = heldEditions(lang);
+    return (["steel-copper", "simex"] as const).flatMap((family) => all.find((e) => e.family === family) ?? []);
+  }, [lang]);
+  const filtered = Boolean(city) || datedOnly;
 
   return (
     <section className="industrial-card relative isolate overflow-hidden rounded-[2rem] p-5 sm:p-7" aria-labelledby="upcoming-title">
@@ -61,28 +67,30 @@ export function UpcomingExhibitions({
           <p className="site-copy mt-3 max-w-2xl text-ink-62">
             {datedCount
               ? fa
-                ? "دوره‌هایی که تاریخ رسمی دارند اول آمده‌اند. برای بقیه «خبرم کنید» را بزنید تا به محض اعلام تاریخ، همکاران اَرَتَ خبرتان کنند."
-                : "Editions with official dates come first. For the others, choose “Notify me” and the Aratta team will tell you as soon as dates are announced."
+                ? "نمایشگاهی که تاریخ رسمی دارد اول آمده است. برای نمایشگاه سال آینده «خبرم کنید» را بزنید تا به محض مشخص شدن تاریخ، همکاران اَرَتَ خبرتان کنند."
+                : "The exhibition with official dates comes first. For next year's, choose “Notify me” and the Aratta team will tell you as soon as the dates are set."
               : fa
                 ? "تاریخ دوره‌های بعدی هنوز رسما اعلام نشده است. هر رویداد را دنبال کنید تا به محض اعلام، تیم اَرَتَ با شما تماس بگیرد."
                 : "Dates for the next editions are not officially announced yet. Follow any event and the Aratta team will contact you as soon as they are."}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={fa ? "فیلتر شهر" : "Filter by city"}>
-          <Chip active={!city} onClick={() => setCity("")}>
-            {fa ? "همه شهرها" : "All cities"}
-          </Chip>
-          {cities.map((c) => (
-            <Chip key={c} active={city === c} onClick={() => setCity(c)}>
-              {c}
+        {items.length > 3 ? (
+          <div className="flex flex-wrap gap-2" role="group" aria-label={fa ? "فیلتر شهر" : "Filter by city"}>
+            <Chip active={!city} onClick={() => setCity("")}>
+              {fa ? "همه شهرها" : "All cities"}
             </Chip>
-          ))}
-          {datedCount ? (
-            <Chip active={datedOnly} onClick={() => setDatedOnly((v) => !v)}>
-              {fa ? "فقط با تاریخ" : "Dated only"}
-            </Chip>
-          ) : null}
-        </div>
+            {cities.map((c) => (
+              <Chip key={c} active={city === c} onClick={() => setCity(c)}>
+                {c}
+              </Chip>
+            ))}
+            {datedCount ? (
+              <Chip active={datedOnly} onClick={() => setDatedOnly((v) => !v)}>
+                {fa ? "فقط با تاریخ" : "Dated only"}
+              </Chip>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {featured ? <FeaturedCard item={featured} lang={lang} /> : null}
@@ -92,8 +100,9 @@ export function UpcomingExhibitions({
         {rest.map((item) => (
           <UpcomingCardView key={item.key} item={item} lang={lang} />
         ))}
+        {filtered ? null : past.map((item) => <HeldCardView key={item.key} item={item} lang={lang} />)}
       </div>
-      {rest.length > 1 ? (
+      {rest.length + (filtered ? 0 : past.length) > 1 ? (
         <p className="mt-2 text-center text-xs text-ink-40 lg:hidden">{fa ? "برای دیدن رویدادهای دیگر بکشید" : "Swipe for more events"}</p>
       ) : null}
       {!visible.length ? (
@@ -242,7 +251,7 @@ function UpcomingCardView({ item, lang }: { item: UpcomingCard; lang: "fa" | "en
       <div className="flex flex-1 flex-col p-5">
         <p className="flex items-center gap-2 text-sm font-bold text-[var(--cyan)]">
           <CalendarClock size={16} className="shrink-0" />
-          {item.dateText ?? (fa ? "تاریخ دوره بعد: اعلام نشده" : "Next edition: not announced")}
+          {item.dateText ?? item.expected ?? (fa ? "تاریخ دوره بعد: اعلام نشده" : "Next edition: not announced")}
         </p>
         <h3 className="mt-3 text-lg font-black leading-8 sm:text-xl text-ink">{item.name}</h3>
         {item.summary ? <p className="mt-2 text-sm leading-7 text-ink-62">{item.summary}</p> : null}
@@ -258,12 +267,6 @@ function UpcomingCardView({ item, lang }: { item: UpcomingCard; lang: "fa" | "en
               </span>
             ))}
           </div>
-        ) : null}
-        {item.notice ? (
-          <p className="mt-4 flex items-start gap-2 rounded-xl border border-blush-200/20 bg-blush-200/[0.06] px-3 py-2 text-xs leading-6 text-blush-100/85">
-            <Megaphone size={14} className="mt-1 shrink-0" />
-            {item.notice}
-          </p>
         ) : null}
         {item.lastEdition ? (
           <p className="mt-4 rounded-xl border border-ink/10 bg-ink/[0.03] px-3 py-2 text-xs leading-6 text-ink-55">
@@ -283,10 +286,47 @@ function UpcomingCardView({ item, lang }: { item: UpcomingCard; lang: "fa" | "en
           <CalendarLinks item={item} fa={fa} />
           {item.sourceHref ? (
             <Link href={item.sourceHref} className="inline-flex items-center justify-center gap-2 py-1 text-sm font-bold text-[var(--gold)] hover:text-ink">
-              {item.startsOn ? <Newspaper size={16} /> : <ArrowUpRight size={16} />}
-              {item.startsOn ? (fa ? "خبر کامل نمایشگاه" : "Read the announcement") : item.postponed ? (fa ? "متن اطلاعیه رسمی" : "Read the official notice") : fa ? "دوره‌های قبلی" : "Past editions"}
+              <Newspaper size={16} />
+              {item.startsOn ? (fa ? "خبر کامل نمایشگاه" : "Read the announcement") : fa ? "خبر آخرین دوره" : "News of the last edition"}
             </Link>
           ) : null}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/** An exhibition Aratta has held, beside the ones ahead: when, where and its report. */
+function HeldCardView({ item, lang }: { item: HeldEdition; lang: "fa" | "en" }) {
+  const fa = lang === "fa";
+  return (
+    <article className="group flex w-[84%] max-w-[24rem] shrink-0 snap-start flex-col overflow-hidden rounded-[1.8rem] border border-ink/12 bg-shade/24 sm:w-[46%] lg:w-auto lg:max-w-none">
+      <div className="on-photo relative aspect-[16/10]">
+        {item.cover ? <Image src={item.cover.src} alt="" fill unoptimized sizes="(min-width: 1024px) 33vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105" /> : null}
+        <span className="absolute start-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-jade-200/35 bg-shade/70 px-3 py-1 text-xs font-black text-[var(--success)] backdrop-blur-xl">
+          <CalendarCheck2 size={13} aria-hidden="true" />
+          {statusCopy.past[lang]}
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        <p className="flex items-center gap-2 text-sm font-bold text-[var(--cyan)]">
+          <CalendarClock size={16} className="shrink-0" />
+          {item.dateText}
+        </p>
+        <h3 className="mt-3 text-lg font-black leading-8 text-ink sm:text-xl">{item.name}</h3>
+        <p className="mt-3 flex items-center gap-2 text-sm text-ink-60">
+          <MapPin size={15} className="shrink-0 text-[var(--gold)]" />
+          {[item.venue, item.city].filter((part, i, all) => i === 0 || !all[0].includes(part)).join(fa ? "، " : ", ")}
+        </p>
+        <div className="mt-auto grid gap-2 pt-5">
+          <Link href={item.report} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-ink/16 bg-ink/[0.05] px-4 py-3 text-sm font-black text-ink transition hover:border-ink/30">
+            <Newspaper size={17} />
+            {fa ? "خبر این نمایشگاه" : "News of this exhibition"}
+          </Link>
+          <Link href={`/${lang}/exhibitions#held`} className="inline-flex items-center justify-center gap-2 py-1 text-sm font-bold text-[var(--gold)] hover:text-ink">
+            <Images size={16} />
+            {fa ? "همهٔ نمایشگاه‌های برگزارشده" : "All exhibitions held"}
+          </Link>
         </div>
       </div>
     </article>

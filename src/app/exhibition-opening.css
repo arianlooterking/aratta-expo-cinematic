@@ -53,6 +53,41 @@
 }
 
 /* ---- Words */
+.xo__notice {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: clamp(0.7rem, 1.8svh, 1.2rem);
+  border: 1px solid color-mix(in srgb, var(--gold) 62%, transparent);
+  border-radius: 1.1rem;
+  background: color-mix(in srgb, var(--gold) 17%, color-mix(in srgb, var(--background) 72%, transparent));
+  padding: 0.65rem 1rem;
+  color: var(--ink);
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.8;
+  transition: border-color 0.3s, background-color 0.3s;
+}
+
+.xo__notice > svg {
+  flex: none;
+  color: var(--gold);
+}
+
+.xo__notice-more {
+  flex: none;
+  color: var(--gold);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.xo__notice:hover {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 26%, color-mix(in srgb, var(--background) 72%, transparent));
+}
+
 .xo__status {
   display: flex;
   flex-wrap: wrap;
@@ -618,6 +653,12 @@
 
   .xo__copy > * {
     order: 3;
+  }
+
+  .xo__copy > .xo__notice {
+    order: 0;
+    margin-bottom: 0.9rem;
+    font-size: 0.86rem;
   }
 
   .xo__copy > .xo__status {

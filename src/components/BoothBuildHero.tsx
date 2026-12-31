@@ -18,6 +18,8 @@ type BoothBuildHeroProps = {
   content: SiteContent;
   /** The exhibition that opens the page, in front of the hall. Without one the hall opens it. */
   next?: CalendarCard | null;
+  /** The pinned official notice shown on the opening. */
+  notice?: { title: string; href: string } | null;
 };
 
 const faDigits = (value: string) => value.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
@@ -89,7 +91,7 @@ function readDevice() {
  * front of the same hall out of focus; as they scroll away the hall comes into focus and the build
  * begins.
  */
-export function BoothBuildHero({ content, next = null }: BoothBuildHeroProps) {
+export function BoothBuildHero({ content, next = null, notice = null }: BoothBuildHeroProps) {
   const rootRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const veilRef = useRef<HTMLDivElement | null>(null);
@@ -631,7 +633,7 @@ export function BoothBuildHero({ content, next = null }: BoothBuildHeroProps) {
       </div>
       {/* In the page's own flow, over the pinned hall: the exhibition first, then the build's scroll length. */}
       <div className="pointer-events-none relative z-10 -mt-[100svh]">
-        {next ? <ExhibitionOpening item={next} lang={content.lang} onContinue={playBuild} /> : null}
+        {next ? <ExhibitionOpening item={next} lang={content.lang} notice={notice} onContinue={playBuild} /> : null}
         <div ref={trackRef} className="booth3d__track h-[1000svh]" />
       </div>
     </section>

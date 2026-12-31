@@ -3,17 +3,19 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarClock, ChevronLeft, ChevronRight, Download, MapPin, PenLine, Send } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, Download, Expand, ExternalLink, MapPin, PenLine, Send } from "lucide-react";
 import { original, PostRow } from "@/components/NewsPosts";
+import { PhotoGallery } from "@/components/PhotoGallery";
 import { SiteChrome } from "@/components/SiteChrome";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getContent } from "@/data/aratta-content";
 import { officialPosts } from "@/data/official-posts";
+import { heldEditions, type HeldEdition } from "@/data/past-editions";
 import { getUpcomingExhibitions } from "@/lib/public-calendar-source";
 import { calendarStatus, dateRange, type PublicExhibition } from "@/lib/public-calendar";
 import { isLang, languages } from "@/lib/lang";
 import { siteUrl } from "@/lib/seo";
-import { listItems, postDate } from "@/lib/site-news";
+import { listItems, postDate, type SitePost } from "@/lib/site-news";
 import { getSitePosts } from "@/lib/site-news-source";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
@@ -52,7 +54,8 @@ export default async function NewsPostPage({ params }: Props) {
   const calendar = post.exhibition ? await getUpcomingExhibitions(lang) : null;
   const show = calendar ? [...calendar.items, ...calendar.held].find((e) => e.key === post.exhibition || e.seriesKey === post.exhibition) : undefined;
   const open = show && ["registration-open", "live"].includes(calendarStatus(show));
-  const others = posts.filter((p) => p.slug !== slug).slice(0, 3);
+  const edition = post.edition ? heldEditions(lang).find((e) => e.key === post.edition) : undefined;
+  const others = posts.filter((p) => p.slug !== slug).slice(0, 4);
   const Next = fa ? ChevronLeft : ChevronRight;
   const structured = {
     "@context": "https://schema.org",
@@ -78,8 +81,8 @@ export default async function NewsPostPage({ params }: Props) {
         </nav>
         <article className="mx-auto max-w-4xl">
           <header>
-            <time dateTime={post.publishedAt} className="text-sm font-bold text-[var(--gold)]">
-              {postDate(lang, post.publishedAt)}
+            <time dateTime={post.date} className="text-sm font-bold text-[var(--gold)]">
+              {postDate(lang, post.date)}
             </time>
             <h1 className="mt-4 text-3xl font-black leading-[1.6] text-ink sm:text-4xl sm:leading-[1.55]" {...original(post)}>
               {post.title}
@@ -93,6 +96,7 @@ export default async function NewsPostPage({ params }: Props) {
               <Image src={post.image} alt="" fill priority unoptimized sizes="(min-width: 1024px) 56rem, 100vw" className="object-cover" />
             </div>
           )}
+          {!show?.poster ? <Credit post={post} lang={lang} /> : null}
           {post.summary && post.summary !== post.body[0] ? (
             <p className="mt-8 text-lg font-bold leading-[2] text-ink-85" {...original(post)}>
               {post.summary}
@@ -114,6 +118,30 @@ export default async function NewsPostPage({ params }: Props) {
               );
             })}
           </div>
+          {post.photos && post.photos.length > 1 ? (
+            <section className="mt-12" aria-labelledby="photos">
+              <h2 id="photos" className="mb-5 text-2xl font-black text-ink">{fa ? "عکس‌های این نمایشگاه" : "Photos of this exhibition"}</h2>
+              <PhotoGallery photos={post.photos} lang={lang} />
+            </section>
+          ) : null}
+          {edition ? <EditionFacts edition={edition} lang={lang} /> : null}
+          {post.sources?.length ? (
+            <p className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-8 text-ink-60">
+              <span className="font-bold text-ink-75">{fa ? "منبع:" : "Sources:"}</span>
+              {post.sources.map((source) =>
+                source.href.startsWith("/") ? (
+                  <a key={source.href} href={source.href} className="inline-flex min-h-11 items-center underline decoration-ink/25 underline-offset-4 hover:text-ink">
+                    {source.label}
+                  </a>
+                ) : (
+                  <a key={source.href} href={source.href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 underline decoration-ink/25 underline-offset-4 hover:text-ink">
+                    {source.label}
+                    <ExternalLink size={13} aria-hidden="true" />
+                  </a>
+                ),
+              )}
+            </p>
+          ) : null}
           <div className="mt-10 flex flex-wrap gap-3 rounded-[1.8rem] border border-ink/12 bg-ink/[0.035] p-5">
             <Link
               href={open ? `/${lang}/registration?for=${encodeURIComponent(show.key)}#booth-request` : `/${lang}/registration#booth-request`}
@@ -140,6 +168,58 @@ export default async function NewsPostPage({ params }: Props) {
       </main>
       <SiteFooter content={content} />
     </>
+  );
+}
+
+/** Whose photo opens the post, when it is not Aratta's own. */
+function Credit({ post, lang }: { post: SitePost; lang: "fa" | "en" }) {
+  const credit = post.photos?.find((p) => p.src === post.image)?.credit;
+  if (!credit) return null;
+  return (
+    <p className="mt-2 text-xs leading-6 text-ink-55">
+      {lang === "fa" ? "عکس: " : "Photo: "}
+      <a href={credit.href} target="_blank" rel="noreferrer license" className="underline decoration-ink/25 underline-offset-4 hover:text-ink">
+        {credit.text}
+      </a>
+    </p>
+  );
+}
+
+/** Poster, days, place and files of the held exhibition the news reports on. */
+function EditionFacts({ edition, lang }: { edition: HeldEdition; lang: "fa" | "en" }) {
+  const fa = lang === "fa";
+  const { poster } = edition;
+  return (
+    <section aria-label={fa ? "مشخصات این دوره" : "About this edition"} className="mt-12 grid gap-5 rounded-[1.8rem] border border-ink/12 bg-ink/[0.03] p-4 sm:grid-cols-[13rem_minmax(0,1fr)] sm:p-5">
+      {poster ? (
+        <a href={poster.large} target="_blank" rel="noreferrer" className="group relative block overflow-hidden rounded-2xl border border-ink/12 max-sm:mx-auto max-sm:w-52">
+          <Image src={poster.small} width={poster.width} height={poster.height} alt={fa ? `پوستر رسمی ${edition.name}` : `Official poster of the ${edition.name} (in Persian)`} unoptimized sizes="13rem" className="h-auto w-full" />
+          <span className="absolute bottom-2 end-2 grid h-9 w-9 place-items-center rounded-full bg-black/70 text-white" aria-hidden="true">
+            <Expand size={15} />
+          </span>
+        </a>
+      ) : null}
+      <div className="min-w-0">
+        <p className="text-xl font-black text-[var(--gold)]">{edition.short}</p>
+        <h2 className="mt-1 text-lg font-black leading-9 text-ink">{edition.name}</h2>
+        <dl className="mt-4 grid gap-3">
+          <Fact icon={<CalendarClock size={18} />} label={fa ? "زمان" : "Dates"} value={edition.dateText} />
+          <Fact icon={<MapPin size={18} />} label={fa ? "مکان" : "Place"} value={edition.venue.includes(edition.city) ? edition.venue : `${edition.venue}${fa ? "، " : ", "}${edition.city}`} />
+        </dl>
+        <div className="mt-4 flex flex-wrap gap-3">
+          {edition.documents.map((doc) => (
+            <a key={doc.href} href={doc.href} download={doc.fileName} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--gold)] hover:text-ink">
+              <Download size={16} aria-hidden="true" />
+              {doc.label} (PDF)
+            </a>
+          ))}
+          <Link href={`/${lang}/exhibitions#held`} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--gold)] hover:text-ink">
+            <CalendarClock size={16} aria-hidden="true" />
+            {fa ? "همهٔ نمایشگاه‌های برگزارشده" : "All exhibitions held"}
+          </Link>
+        </div>
+      </div>
+    </section>
   );
 }
 

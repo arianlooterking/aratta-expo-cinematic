@@ -20,8 +20,10 @@ export function HeldEditions({ lang, limit }: { lang: "fa" | "en"; limit?: numbe
 
   const [latest] = all;
   const shown = family ? all.filter((e) => e.family === family) : all;
-  // The latest edition has the large card unless the visitor asked for one kind of exhibition.
-  const wall = shown.filter((e) => e.poster && (family || e !== latest)).slice(0, limit);
+  // On the exhibitions page the latest edition has the large card, unless the visitor asked for one kind.
+  const large = !limit && !family;
+  const wall = shown.filter((e) => e.poster && !(large && e === latest)).slice(0, limit);
+  const openings = all.filter((e) => e.cover?.photo).slice(0, 5);
   const unposted = limit ? [] : shown.filter((e) => !e.poster);
   const pages = shown.filter((e) => e.poster);
   const cities = new Set(all.map((e) => e.city)).size;
@@ -32,13 +34,21 @@ export function HeldEditions({ lang, limit }: { lang: "fa" | "en"; limit?: numbe
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="max-w-3xl">
           <div className="section-kicker">{fa ? "نمایشگاه‌های برگزارشده" : "Exhibitions we have held"}</div>
-          <h2 className="section-display-title mt-4 text-balance font-black text-ink">
-            {fa ? `${digits(all.length, true)} نمایشگاه، از سیمکس ۲۰۱۹ تا کیمکس ۱۰` : `${all.length} exhibitions, from SIMEX 2019 to KIMEX 10`}
+          <h2 className="held__title mt-4 text-balance font-black text-ink">
+            {fa ? (
+              <>
+                <span className="text-[var(--gold)]">{digits(all.length, true)} نمایشگاه</span> برگزار کرده‌ایم
+              </>
+            ) : (
+              <>
+                We have held <span className="text-[var(--gold)]">{all.length} exhibitions</span>
+              </>
+            )}
           </h2>
           <p className="site-copy mt-4 text-ink-62">
             {fa
-              ? `معدن، فولاد، مس و ماشین‌آلات، در ${digits(cities, true)} شهر استان کرمان. روی هر پوستر رسمی بزنید تا بزرگ شود و جزئیات آن دوره را ببینید.`
-              : `Mining, steel, copper and machinery, in ${cities} cities of Kerman Province. Tap an official poster to enlarge it and see that edition's details.`}
+              ? `از سیمکس ۲۰۱۹ تا کیمکس ۱۰: معدن، فولاد، مس و ماشین‌آلات، در ${digits(cities, true)} شهر استان کرمان. خبر و عکس افتتاحیه‌ها را ببینید یا روی هر پوستر رسمی بزنید تا بزرگ شود.`
+              : `From SIMEX 2019 to KIMEX 10: mining, steel, copper and machinery, in ${cities} cities of Kerman Province. See the news and photos of the openings, or tap an official poster to enlarge it.`}
           </p>
         </div>
         {limit ? (
@@ -62,7 +72,8 @@ export function HeldEditions({ lang, limit }: { lang: "fa" | "en"; limit?: numbe
         </div>
       ) : null}
 
-      {!family ? <LatestCard item={latest} lang={lang} onOpen={() => setOpen(latest.key)} /> : null}
+      {!family ? <Openings items={openings} lang={lang} /> : null}
+      {large ? <LatestCard item={latest} lang={lang} onOpen={() => setOpen(latest.key)} /> : null}
 
       <ul className={`held__wall ${limit ? "held__wall--strip" : ""}`}>
         {wall.map((item) => (
@@ -92,6 +103,36 @@ export function HeldEditions({ lang, limit }: { lang: "fa" | "en"; limit?: numbe
 
       <PosterViewer pages={pages} open={open} onOpen={setOpen} lang={lang} />
     </div>
+  );
+}
+
+/** Photos of the opening ceremonies, the latest one large; each leads to that edition's news. */
+function Openings({ items, lang }: { items: HeldEdition[]; lang: "fa" | "en" }) {
+  const fa = lang === "fa";
+  return (
+    <ul className="held__openings" aria-label={fa ? "عکس‌های نمایشگاه‌های برگزارشده" : "Photos of the exhibitions held"}>
+      {items.map((item, i) => (
+        <li key={item.key} className="min-w-0">
+          <Link href={item.report} className="held__opening on-photo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={item.cover!.src} alt="" loading="lazy" decoding="async" />
+            <span className="held__caption">
+              <strong>{item.short}</strong>
+              <span>
+                {item.dateText} · {item.city}
+              </span>
+              {i === 0 ? (
+                <span className="held__more">
+                  <Newspaper size={16} aria-hidden="true" />
+                  {fa ? "خبر و عکس افتتاحیه" : "News and photos of the opening"}
+                </span>
+              ) : null}
+            </span>
+            {item.cover!.credit ? <span className="held__credit">{item.cover!.credit}</span> : null}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useEffect } from "react";
 
 type StaffErrorProps = {
   error: unknown;
   retry: () => void;
 };
 
-export default function StaffError({ retry }: StaffErrorProps) {
+export default function StaffError({ error, retry }: StaffErrorProps) {
+  useEffect(() => {
+    console.error("Staff page error:", error);
+  }, [error]);
+  const reason = error instanceof Error ? error.message : typeof error === "string" ? error : "";
   const params = useParams<{ lang?: string }>();
   const locale = params.lang === "en" ? "en" : "fa";
   const copy =
@@ -19,6 +24,7 @@ export default function StaffError({ retry }: StaffErrorProps) {
           body: "چیزی که ثبت کرده‌اید سر جای خودش است. دوباره تلاش کنید؛ اگر باز هم نشد به مدیر سامانه خبر بدهید.",
           retry: "تلاش دوباره",
           back: "خانه پورتال",
+          detail: "متن خطا برای مدیر سامانه",
         }
       : {
           eyebrow: "Staff portal",
@@ -26,6 +32,7 @@ export default function StaffError({ retry }: StaffErrorProps) {
           body: "What you saved is safe. Try again, and tell the administrator if it keeps happening.",
           retry: "Try again",
           back: "Portal home",
+          detail: "Error text for the administrator",
         };
   return (
     <main
@@ -64,6 +71,14 @@ export default function StaffError({ retry }: StaffErrorProps) {
             {copy.back}
           </Link>
         </div>
+        {reason ? (
+          <details className="mt-6 text-sm text-black/58">
+            <summary className="cursor-pointer">{copy.detail}</summary>
+            <p dir="ltr" className="mt-2 break-words rounded-xl bg-black/[0.04] p-3 text-left font-mono text-xs leading-5">
+              {reason.slice(0, 400)}
+            </p>
+          </details>
+        ) : null}
       </section>
     </main>
   );

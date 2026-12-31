@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, CalendarClock, CalendarPlus, Download, Expand, FileText, MapPin, Newspaper, PenLine, Phone, Play, Ruler, Send, X } from "lucide-react";
+import { ArrowDown, CalendarClock, CalendarPlus, Download, Expand, FileText, MapPin, Megaphone, Newspaper, PenLine, Phone, Play, Ruler, Send, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -13,6 +13,8 @@ import { weekdayRange, type CalendarCard } from "@/lib/public-calendar";
 type Props = {
   item: CalendarCard;
   lang: "fa" | "en";
+  /** The pinned official notice, first thing on the screen while it is pinned. */
+  notice?: { title: string; href: string } | null;
   /** Takes the visitor to the start of the booth build. */
   onContinue: () => void;
 };
@@ -25,7 +27,7 @@ const digits = (value: string | number, fa: boolean) => (fa ? String(value).repl
  * beside it. Everything here comes from the exhibition calendar, so the next edition takes over
  * by itself. The booth hero behind it comes into focus as this scrolls away.
  */
-export function ExhibitionOpening({ item, lang, onContinue }: Props) {
+export function ExhibitionOpening({ item, lang, notice = null, onContinue }: Props) {
   const fa = lang === "fa";
   const rootRef = useRef<HTMLDivElement | null>(null);
   const standRef = useRef<HTMLDivElement | null>(null);
@@ -88,6 +90,13 @@ export function ExhibitionOpening({ item, lang, onContinue }: Props) {
     <div ref={rootRef} dir={fa ? "rtl" : "ltr"} className="xo" aria-labelledby="xo-title" role="region">
       <div className="xo__grid">
         <div className="xo__copy">
+          {notice ? (
+            <Link href={notice.href} className="xo__rise xo__notice" style={{ ["--i" as string]: 0 }}>
+              <Megaphone size={18} aria-hidden="true" />
+              <span>{notice.title}</span>
+              <span className="xo__notice-more">{fa ? "متن اطلاعیه" : "Read it"}</span>
+            </Link>
+          ) : null}
           <p className="xo__rise xo__status" style={{ ["--i" as string]: 0 }}>
             <span className="xo__live">
               <span className="xo__dot" aria-hidden="true" />

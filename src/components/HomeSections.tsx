@@ -24,13 +24,12 @@ import { BlogCards } from "@/components/BlogCards";
 import { GalleryLightbox } from "@/components/GalleryLightbox";
 import { GoogleMapPanel } from "@/components/GoogleMapPanel";
 import { PartnersSection } from "@/components/PartnersSection";
-import { ArchiveOverview } from "@/components/ArchiveSections";
 import { ExhibitorJourney, FaqList, QuickActions } from "@/components/SiteGuides";
 import { SiteFooter } from "@/components/SiteFooter";
 import { UpcomingExhibitions } from "@/components/UpcomingExhibitions";
 import { HeldEditions } from "@/components/HeldEditions";
 import type { CalendarCard } from "@/lib/public-calendar";
-import { LatestPosts } from "@/components/NewsPosts";
+import { LatestPosts, PostCards } from "@/components/NewsPosts";
 import type { SitePost } from "@/lib/site-news";
 
 type HomeSectionsProps = {
@@ -51,7 +50,7 @@ export function HomeSections({ content, upcoming, posts }: HomeProps & { posts: 
       <UpcomingSection content={content} upcoming={upcoming} />
       <section id="held" className="section-pad relative isolate">
         <div className="section-shell">
-          <HeldEditions lang={content.lang} limit={5} />
+          <HeldEditions lang={content.lang} limit={10} />
         </div>
       </section>
       <AboutExperience content={content} />
@@ -161,13 +160,21 @@ function RegistrationSection({ content }: HomeSectionsProps) {
   );
 }
 
+const NEWEST = 4;
+
 function NewsSection({ content, posts }: HomeSectionsProps & { posts: readonly SitePost[] }) {
   const fa = content.lang === "fa";
+  // The openings with photos come before the ones that only have a poster.
+  const reports = posts
+    .slice(NEWEST)
+    .filter((p) => p.edition)
+    .sort((a, b) => Number(Boolean(b.photos)) - Number(Boolean(a.photos)))
+    .slice(0, 6);
   return (
     <section id="news" className="section-pad relative isolate">
       <BuildBackdrop motif="screen" lang={content.lang} className="inset-x-0 top-[-2rem] mx-auto w-[min(640px,125vw)] lg:top-[-3rem]" />
       <div className="section-shell">
-        <div className="mb-14">
+        <div>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="section-kicker">{fa ? "تازه‌های اَرَتَ" : "Latest from Aratta"}</p>
@@ -178,12 +185,20 @@ function NewsSection({ content, posts }: HomeSectionsProps & { posts: readonly S
               <ArrowUpRight size={17} />
             </Link>
           </div>
-          <LatestPosts posts={posts} lang={content.lang} headingLevel="h3" />
+          <LatestPosts posts={posts} lang={content.lang} limit={NEWEST} headingLevel="h3" />
         </div>
-        {/* Six archive entries on wide screens, three on phones. */}
-        <div className="max-md:[&_.grid>a:nth-child(n+4)]:hidden">
-          <ArchiveOverview lang={content.lang} />
-        </div>
+        {reports.length ? (
+          <div className="mt-14">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <h3 className="text-2xl font-bold">{fa ? "خبر و عکس از افتتاحیه‌ها" : "News and photos from the openings"}</h3>
+              <Link href={`/${content.lang}/archive`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/20 px-5 py-2 text-[var(--gold)]">
+                {fa ? "بایگانی کامل" : "Full archive"}
+                <ArrowUpRight size={17} />
+              </Link>
+            </div>
+            <PostCards posts={reports} lang={content.lang} rail />
+          </div>
+        ) : null}
       </div>
     </section>
   );

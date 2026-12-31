@@ -1,5 +1,139 @@
 /* The wall of posters: every exhibition Aratta has held (HeldEditions.tsx). */
 
+.held__title {
+  font-size: clamp(2.3rem, 5.4vw, 4.6rem);
+  line-height: 1.35;
+}
+
+/* Photos of the openings: the latest one large, the others around it. */
+.held__openings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.held__openings > li:first-child {
+  grid-column: 1 / -1;
+}
+
+.held__opening {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-height: 9.5rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 1.3rem;
+  background: #0b0e12;
+}
+
+.held__openings > li:first-child .held__opening {
+  aspect-ratio: 4 / 3;
+  border-radius: 1.7rem;
+}
+
+.held__opening img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.held__opening::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(4, 6, 9, 0.92), rgba(4, 6, 9, 0.35) 42%, transparent 72%);
+  content: "";
+}
+
+.held__caption {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  bottom: 0;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.9rem;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 0.75rem;
+  line-height: 1.75;
+}
+
+.held__caption strong {
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.held__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  color: #f0cd86;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.held__credit {
+  position: absolute;
+  z-index: 1;
+  top: 0.75rem;
+  inset-inline-end: 0.75rem;
+  border-radius: 999px;
+  background: rgba(6, 9, 12, 0.66);
+  padding: 0.1rem 0.65rem;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.68rem;
+}
+
+.held__openings > li:first-child .held__caption {
+  padding: 1.25rem;
+  font-size: 0.95rem;
+}
+
+.held__openings > li:first-child strong {
+  font-size: clamp(1.7rem, 3.4vw, 2.7rem);
+  line-height: 1.5;
+}
+
+@media (hover: hover) {
+  .held__opening:hover img {
+    transform: scale(1.04);
+  }
+}
+
+.held__opening:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (min-width: 1024px) {
+  .held__openings {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(15rem, 1fr));
+    gap: 1rem;
+  }
+
+  .held__openings > li:first-child {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .held__openings > li:first-child .held__opening {
+    aspect-ratio: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .held__opening img {
+    transition: none;
+  }
+}
+
 .held__latest {
   display: grid;
   gap: 1.75rem;

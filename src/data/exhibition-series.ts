@@ -1,6 +1,7 @@
 import type { CalendarLang, ExhibitionDocument, PublicExhibition } from "../lib/public-calendar.ts";
 
-// Aratta's recurring exhibition series, taken from the published archive.
+// The exhibitions ahead: the announced one, and KIMEX, which Aratta holds again
+// next year (Arian, 31 December 2026). Held ones are in past-editions.ts.
 // A date appears only when Aratta has announced it; otherwise startsOn stays
 // null and the website shows "dates to be announced", never a guess. A dated
 // edition moves to "recently held" by itself once its last day has passed.
@@ -14,7 +15,8 @@ type SeriesText = {
   venue: string;
   sectors: string[];
   lastEdition?: string;
-  notice?: string;
+  /** When the next edition is expected, while it has no dates. */
+  expected?: string;
   shortName?: string;
   /** Smallest stand and where stands are, as printed on the edition's form. */
   stand?: PublicExhibition["stand"];
@@ -26,7 +28,6 @@ type SeriesSpec = {
   image: string;
   /** Site path (without the language prefix) or full URL for the latest official page. */
   sourceHref: string;
-  postponed?: boolean;
   /** Announced dates of the next edition (ISO days). */
   startsOn?: string;
   endsOn?: string;
@@ -91,61 +92,19 @@ const SERIES: SeriesSpec[] = [
       name: "نمایشگاه بین‌المللی معدن، صنایع معدنی و ماشین‌آلات (KIMEX)",
       summary: "رویداد اصلی معدن کرمان: معدن و صنایع معدنی، ماشین‌آلات راه‌سازی و معدنی، تجهیزات و خدمات وابسته.",
       city: "کرمان",
-      venue: "محل دائمی نمایشگاه‌های بین‌المللی کرمان",
+      venue: "",
       sectors: ["معدن", "ماشین‌آلات", "تجهیزات"],
+      expected: "سال ۱۴۰۶؛ تاریخ هنوز مشخص نشده است",
       lastEdition: "دهمین دوره، ۲۲ تا ۲۵ مهر ۱۴۰۵ در رفسنجان",
     },
     en: {
       name: "Kerman International Mining, Mineral Industries and Machinery Exhibition (KIMEX)",
       summary: "Kerman's flagship mining event: mining and mineral industries, road and mining machinery, related equipment and services.",
       city: "Kerman",
-      venue: "Kerman International Fairground",
+      venue: "",
       sectors: ["Mining", "Machinery", "Equipment"],
+      expected: "Persian year 1406 (from March 2027); dates not set yet",
       lastEdition: "10th edition, October 14–17, 2026 in Rafsanjan",
-    },
-  },
-  {
-    key: "steel-copper-supply-chain",
-    color: "#5b8def",
-    image: "/archive-covers/steel-copper-energy-archive.webp",
-    sourceHref: "/exhibitions#held",
-    fa: {
-      name: "نمایشگاه زنجیره تامین فولاد، مس، انرژی و تجهیزات",
-      summary: "فولاد و مس، انرژی، فلزات آهنی و غیرآهنی و تامین‌کنندگان تجهیزات صنایع بزرگ استان.",
-      city: "کرمان",
-      venue: "محل دائمی نمایشگاه‌های بین‌المللی کرمان",
-      sectors: ["فولاد", "مس", "انرژی"],
-      lastEdition: "پنجمین دوره، بهمن ۱۴۰۳",
-    },
-    en: {
-      name: "Steel, Copper, Energy and Equipment Supply Chain Exhibition",
-      summary: "Steel and copper, energy, ferrous and non-ferrous metals, and equipment suppliers to the province's major industries.",
-      city: "Kerman",
-      venue: "Kerman International Fairground",
-      sectors: ["Steel", "Copper", "Energy"],
-      lastEdition: "5th edition, January 2025",
-    },
-  },
-  {
-    key: "sirjan-production",
-    color: "#3fa66a",
-    image: "/archive-covers/mineral-production-archive.webp",
-    sourceHref: "/exhibitions#held",
-    fa: {
-      name: "نمایشگاه نهضت تولید در معدن، صنایع معدنی و زنجیره فولاد و مس سیرجان",
-      summary: "رویداد منطقه‌ای سیرجان در پارک گهر، در کنار مجموعه‌های گل گهر و صنایع معدنی و فولادی منطقه.",
-      city: "سیرجان",
-      venue: "پارک گهر",
-      sectors: ["معدن", "فولاد", "زنجیره تولید"],
-      lastEdition: "دومین دوره نهضت تولید، ۱۹ تا ۲۲ آبان ۱۴۰۳",
-    },
-    en: {
-      name: "Sirjan Production Movement in Mining, Mineral Industries and the Steel and Copper Chain",
-      summary: "Sirjan's regional event at Gohar Park, alongside Gol Gohar and the region's mining and steel operators.",
-      city: "Sirjan",
-      venue: "Gohar Park",
-      sectors: ["Mining", "Steel", "Production chain"],
-      lastEdition: "2nd Production Movement edition, November 9–12, 2024",
     },
   },
 ];
@@ -167,8 +126,7 @@ export function getExhibitionSeries(lang: CalendarLang): PublicExhibition[] {
       color: s.color,
       image: s.image,
       lastEdition: t.lastEdition,
-      notice: t.notice,
-      postponed: Boolean(s.postponed),
+      expected: t.expected,
       sourceHref: s.sourceHref.startsWith("/") ? `/${lang}${s.sourceHref}` : s.sourceHref,
       documents: s.documents?.map(({ fa, en, ...file }) => ({ ...file, ...(file.fillHref ? { fillHref: `/${lang}${file.fillHref}` } : null), label: lang === "fa" ? fa : en })),
       poster: s.poster,

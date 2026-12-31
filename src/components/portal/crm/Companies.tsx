@@ -64,10 +64,16 @@ export function Companies() {
     }
     const people = new Map<string, string>();
     for (const c of contacts.rows) people.set(c.company_id, `${people.get(c.company_id) ?? ""} ${c.full_name} ${c.phone ?? ""}`);
+    // One deal per company: the first that is not lost, otherwise the first.
+    const dealOf = new Map<string, Deal>();
+    for (const d of x.deals) {
+      const held = dealOf.get(d.company_id);
+      if (!held || (held.stage === "lost" && d.stage !== "lost")) dealOf.set(d.company_id, d);
+    }
     return x.companies
       .filter((c) => !c.archived_at)
       .map((company) => {
-        const deal = x.deals.find((d) => d.company_id === company.id && d.stage !== "lost") ?? x.deals.find((d) => d.company_id === company.id) ?? null;
+        const deal = dealOf.get(company.id) ?? null;
         const booths = deal ? (x.boothsByDeal.get(deal.id) ?? []).map((b) => b.code) : [];
         const balance = deal ? (x.balanceByDeal.get(deal.id) ?? ZERO_BALANCE).balance : 0;
         return {

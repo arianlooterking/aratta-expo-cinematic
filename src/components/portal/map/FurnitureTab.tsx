@@ -31,6 +31,7 @@ import {
   type KitLine,
 } from "@/lib/portal/furniture";
 import { equipmentStageLabel } from "@/lib/portal/i18n";
+import { equipmentCategoryLabel } from "@/lib/portal/labels";
 import { newId } from "@/lib/portal/store";
 import type { Booth, Deal, EquipmentOrder, InventoryItem } from "@/lib/portal/types";
 import { summariseEquipment } from "@/lib/portal/metrics";
@@ -42,18 +43,6 @@ import { normalizeSearch } from "../SearchPalette";
 import { Button, Combobox, IconButton, Input, Pill } from "../ui";
 import { equipmentPatch, nextEquipmentStep } from "@/lib/portal/furniture";
 import { CrewBar, HandoverStamp, useCrew } from "../crew";
-
-const CATEGORY: Record<InventoryItem["category"], { fa: string; en: string }> = {
-  furniture: { fa: "مبلمان", en: "Furniture" },
-  av: { fa: "صوت و تصویر", en: "Audio & video" },
-  appliance: { fa: "لوازم", en: "Appliances" },
-  cooling: { fa: "سرمایش", en: "Cooling" },
-  electrical: { fa: "برق", en: "Electrical" },
-  lighting: { fa: "نور", en: "Lighting" },
-  connectivity: { fa: "اینترنت", en: "Connectivity" },
-  signage: { fa: "تابلو", en: "Signage" },
-  other: { fa: "سایر", en: "Other" },
-};
 
 const stageTone: Record<string, "neutral" | "warn" | "info" | "ok" | "danger"> = {
   requested: "warn",
@@ -415,7 +404,7 @@ function Catalog({
               category === c ? "bg-p-ink text-p-surface" : "bg-p-sunken text-p-ink-2 hover:bg-p-line",
             )}
           >
-            {c === "all" ? (fa ? "همه" : "All") : CATEGORY[c][lang]}
+            {c === "all" ? (fa ? "همه" : "All") : equipmentCategoryLabel[c][lang]}
           </button>
         ))}
       </div>

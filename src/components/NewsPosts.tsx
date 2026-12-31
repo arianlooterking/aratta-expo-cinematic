@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpLeft, ArrowUpRight, Megaphone, Newspaper, Pin } from "lucide-react";
+import { ArrowUpLeft, ArrowUpRight, Images, Megaphone, Newspaper, Pin } from "lucide-react";
 import type { Lang } from "@/lib/lang";
 import { postDate, type SitePost } from "@/lib/site-news";
 
@@ -24,8 +24,8 @@ export function LatestPosts({ posts, lang, limit = 4, headingLevel = "h2" }: { p
           <Kind post={first} lang={lang} />
         </div>
         <div className="flex min-w-0 flex-col p-5 sm:p-7">
-          <time dateTime={first.publishedAt} className="text-sm font-bold text-[var(--gold)]">
-            {postDate(lang, first.publishedAt)}
+          <time dateTime={first.date} className="text-sm font-bold text-[var(--gold)]">
+            {postDate(lang, first.date)}
           </time>
           <Heading className="mt-3 text-xl font-black leading-9 text-ink sm:text-2xl sm:leading-10" {...original(first)}>
             {first.title}
@@ -57,14 +57,49 @@ export function PostRow({ post, lang }: { post: SitePost; lang: Lang }) {
         <Image src={post.image} alt="" fill unoptimized sizes="112px" className="object-cover" />
       </span>
       <span className="min-w-0 py-1">
-        <time dateTime={post.publishedAt} className="text-xs font-bold text-[var(--gold)]">
-          {postDate(lang, post.publishedAt)}
+        <time dateTime={post.date} className="text-xs font-bold text-[var(--gold)]">
+          {postDate(lang, post.date)}
         </time>
         <span className="mt-1 line-clamp-3 block font-bold leading-7 text-ink" {...original(post)}>
           {post.title}
         </span>
       </span>
     </Link>
+  );
+}
+
+/** Reports of held exhibitions as cards with a large picture; phones swipe through them when `rail` is set. */
+export function PostCards({ posts, lang, rail = false }: { posts: readonly SitePost[]; lang: Lang; rail?: boolean }) {
+  const fa = lang === "fa";
+  return (
+    <ul className={rail ? "card-rail -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3" : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
+      {posts.map((post) => (
+        <li key={post.slug} className={rail ? "w-[82%] shrink-0 snap-start sm:w-auto" : "min-w-0"}>
+          <Link href={`/${lang}/news/${post.slug}`} className="industrial-card group flex h-full min-w-0 flex-col overflow-hidden rounded-[1.7rem] transition hover:border-gilt-200/45">
+            <span className="on-photo relative block aspect-[16/10] overflow-hidden">
+              <Image src={post.image} alt="" fill unoptimized sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 82vw" className="object-cover transition duration-700 group-hover:scale-[1.04]" />
+              {post.photos && post.photos.length > 1 ? (
+                <span className="absolute bottom-3 end-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-xs font-bold text-white">
+                  <Images size={13} aria-hidden="true" />
+                  {fa ? `${post.photos.length.toLocaleString("fa-IR")} عکس` : `${post.photos.length} photos`}
+                </span>
+              ) : null}
+            </span>
+            <span className="flex flex-1 flex-col p-5">
+              <time dateTime={post.date} className="text-xs font-bold text-[var(--gold)]">
+                {postDate(lang, post.date)}
+              </time>
+              <span className="mt-2 block text-lg font-black leading-8 text-ink" {...original(post)}>
+                {post.title}
+              </span>
+              <span className="mt-2 line-clamp-3 text-sm leading-7 text-ink-62" {...original(post)}>
+                {post.summary}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

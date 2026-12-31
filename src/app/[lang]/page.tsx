@@ -79,6 +79,8 @@ export default async function LangPage({ params }: PageProps) {
   const calendar = await getUpcomingExhibitions(lang);
   const upcoming = { items: toCards(calendar.items, lang, `${siteUrl}/${lang}/exhibitions`), live: calendar.live };
   const posts = await getSitePosts(lang);
+  const pinned = posts.find((p) => p.kind === "notice" && p.pinned);
+  const notice = pinned ? { title: pinned.title, href: `/${lang}/news/${pinned.slug}` } : null;
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -104,7 +106,7 @@ export default async function LangPage({ params }: PageProps) {
       />
       <SiteChrome content={content} />
       <main id="main-content" dir={content.dir} lang={content.lang}>
-        <BoothBuildHero content={content} next={openingExhibition(upcoming.items)} />
+        <BoothBuildHero content={content} next={openingExhibition(upcoming.items)} notice={notice} />
         <HomeSections content={content} upcoming={upcoming} posts={posts} />
       </main>
     </>

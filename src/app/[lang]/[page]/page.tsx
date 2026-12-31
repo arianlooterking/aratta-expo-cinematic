@@ -44,7 +44,7 @@ import { toCards, type CalendarCard } from "@/lib/public-calendar";
 import { getUpcomingExhibitions } from "@/lib/public-calendar-source";
 import type { SitePost } from "@/lib/site-news";
 import { getSitePosts } from "@/lib/site-news-source";
-import { LatestPosts, PostRow } from "@/components/NewsPosts";
+import { LatestPosts, PostCards } from "@/components/NewsPosts";
 import { SiteChrome } from "@/components/SiteChrome";
 import { PlansPage } from "@/components/plans/PlansPage";
 import { BuildBackdrop } from "@/components/backdrops/BuildBackdrop";
@@ -52,7 +52,7 @@ import type { MotifName } from "@/components/backdrops/motifs";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PartnersSection } from "@/components/PartnersSection";
 import { telHref } from "@/data/site-nav";
-import { ArchiveOverview, ArchiveDownloads, ArchiveGalleryLinks, ExhibitionNotice } from "@/components/ArchiveSections";
+import { ArchiveOverview, ArchiveDownloads, ArchiveGalleryLinks } from "@/components/ArchiveSections";
 import { getContent } from "@/data/aratta-content";
 import { getBrandAssets } from "@/lib/brand-assets";
 import { getBoothFrameForPage } from "@/lib/booth-scenes";
@@ -163,7 +163,6 @@ export default async function RoutedPage({ params }: PageProps) {
             body={pageIntro(content, page)}
             page={page}
           />
-          {page==='news'&&<div className="mt-8"><ExhibitionNotice lang={lang}/></div>}
           <div className="mt-10">{renderPage(content, page, calendar, posts)}</div>
           {page==='gallery'&&<div className="mt-12"><ArchiveGalleryLinks lang={lang}/></div>}
           {['forms','participants'].includes(page)&&<ArchiveDownloads lang={lang}/>}
@@ -401,23 +400,10 @@ function getPageData(content: Content) {
         },
       ];
 
-  const newsArchive = content.news.items.map((item, index) => ({
-    ...item,
-    image:
-      [
-        "/official-archive/steel-supply-news-2024.jpg",
-        "/official-archive/sirjan-production-news-2024.jpg",
-        "/official-archive/kerman-mining-2024.jpg",
-        "/gallery/archive-06.jpg",
-      ][index] ?? "/official-archive/kerman-mining-2023.jpg",
-    category: fa ? ["فولاد و مس", "سیرجان", "معدن کرمان", "ویدئو"][index] : ["Steel and copper", "Sirjan", "Kerman mining", "Video"][index],
-  }));
-
   return {
     registrationSteps,
     equipmentFlow,
     galleryGroups,
-    newsArchive,
     relatedNews: content.news.relatedItems,
   };
 }
@@ -897,7 +883,6 @@ function DownloadActions({ item, fa }: { item: Content["registration"]["download
 }
 
 function NewsPage({ content, posts }: { content: Content; posts: SitePost[] }) {
-  const data = getPageData(content);
   const fa = content.lang === "fa";
   const more = posts.slice(4);
 
@@ -905,41 +890,14 @@ function NewsPage({ content, posts }: { content: Content; posts: SitePost[] }) {
     <div className="space-y-7">
       <LatestPosts posts={posts} lang={content.lang} />
       {more.length ? (
-        <section className="grid gap-4 md:grid-cols-2" aria-label={fa ? "خبرهای دیگر" : "More news"}>
-          {more.map((post) => (
-            <PostRow key={post.slug} post={post} lang={content.lang} />
-          ))}
+        <section className="pt-6" aria-labelledby="held-news">
+          <h2 id="held-news" className="mb-6 flex items-center gap-3 text-2xl font-black text-ink">
+            <Newspaper className="text-[var(--gold)]" size={26} aria-hidden="true" />
+            {fa ? "خبر و عکس از نمایشگاه‌های برگزارشده" : "News and photos from the exhibitions held"}
+          </h2>
+          <PostCards posts={more} lang={content.lang} />
         </section>
       ) : null}
-
-      <h2 className="flex items-center gap-3 pt-6 text-2xl font-black text-ink">
-        <Newspaper className="text-[var(--gold)]" size={26} />
-        {fa ? "گزارش دوره‌های گذشته" : "Reports from past editions"}
-      </h2>
-      <section className="grid gap-5 md:grid-cols-2">
-        {data.newsArchive.map((item) => (
-          <article key={item.title} className="industrial-card overflow-hidden rounded-[1.8rem]">
-            <div className="on-photo relative aspect-[16/9]">
-              <Image src={item.image} alt={item.title} fill unoptimized sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/82 to-transparent" />
-              <span className="absolute start-4 top-4 rounded-full border border-ink/12 bg-shade/38 px-3 py-1 text-xs font-bold text-ink-82 backdrop-blur-xl">
-                {item.category}
-              </span>
-            </div>
-            <div className="p-6">
-              <time className="text-xs font-bold text-[var(--gold)]">{item.date}</time>
-              <h2 className="mt-4 text-2xl font-black leading-tight text-ink">{item.title}</h2>
-              <p className="site-copy mt-3 text-ink-64">{item.body}</p>
-              {item.href ? (
-                <a href={item.href} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 font-bold text-[var(--gold)]">
-                  <ArrowUpRight size={18} />
-                  {fa ? "مشاهده منبع رسمی" : "Open official source"}
-                </a>
-              ) : null}
-            </div>
-          </article>
-        ))}
-      </section>
     </div>
   );
 }
