@@ -5,7 +5,7 @@ Standalone Next.js redesign for Aratta Expo / شرکت توسعه تجارت ا�
 ## Commands
 
 ```bash
-npm install
+npm install --include=dev   # a plain install leaves out the tools, see .npmrc
 npm run dev -- --hostname 127.0.0.1 --port 9090
 npm run lint
 npm run typecheck

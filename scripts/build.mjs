@@ -37,6 +37,10 @@ if (onLiara) {
     writeFileSync("public/.keep", "");
   }
 } else {
+  if (!existsSync("node_modules/vinext")) {
+    console.error('The tools are missing. Run "npm ci --include=dev" first (see .npmrc).');
+    process.exit(1);
+  }
   run("vinext", ["build"]);
 }
 

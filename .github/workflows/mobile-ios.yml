@@ -66,7 +66,7 @@ jobs:
           node-version: 22
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --include=dev
 
       - name: Sync web shell and plugins
         run: npm run mobile:sync -- ios
