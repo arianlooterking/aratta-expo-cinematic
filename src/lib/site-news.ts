@@ -3,6 +3,7 @@
 // Two sources: posts staff publish from the portal (the website_news view),
 // and the official posts kept in src/data/official-posts.ts. The portal wins
 // when both have the same slug.
+import { toFilms, type FilmName, type SiteFilm } from "../data/films.ts";
 import type { CalendarLang } from "./public-calendar.ts";
 
 /** A row of the public.website_news view. */
@@ -48,6 +49,8 @@ export type SitePostSource = Omit<WebsiteNewsRow, "image_path" | "slug" | "title
   /** Day (ISO) the reported event took place; shown and sorted by instead of the day it was published here. */
   event_on?: string;
   photos?: SitePhotoSource[];
+  /** Aratta's own films (films.ts), the one the post is about first. */
+  films?: readonly FilmName[];
   /** Where the facts come from: press pages, or paths on this site without the language. */
   sources?: Array<PerLang & { href: string }>;
 };
@@ -70,6 +73,7 @@ export type SitePost = {
   exhibition?: string;
   edition?: string;
   photos?: SitePhoto[];
+  films?: SiteFilm[];
   sources?: Array<{ label: string; href: string }>;
   /** The text is Persian on the English page, because no translation was written. */
   untranslated: boolean;
@@ -132,6 +136,7 @@ export function fromOfficialPosts(posts: readonly SitePostSource[], lang: Calend
         date: p.event_on ? `${p.event_on}T08:00:00Z` : p.published_at,
         exhibition: p.exhibition,
         edition: p.edition,
+        films: p.films && toFilms(p.films, lang),
         photos: p.photos?.map(({ src, width, height, credit, ...alt }) => ({
           src,
           width,
@@ -152,8 +157,8 @@ export function mergePosts(portal: readonly SitePost[], official: readonly SiteP
   const edited = portal.map((p) => {
     const source = official.find((o) => o.slug === p.slug);
     if (!source) return p;
-    const { date, exhibition, edition, photos, sources } = source;
-    return { ...p, image: p.image === NEWS_FALLBACK_IMAGE ? source.image : p.image, date, exhibition, edition, photos, sources };
+    const { date, exhibition, edition, photos, films, sources } = source;
+    return { ...p, image: p.image === NEWS_FALLBACK_IMAGE ? source.image : p.image, date, exhibition, edition, photos, films, sources };
   });
   return [...edited, ...official.filter((p) => !seen.has(p.slug))].sort(
     (a, b) => Number(b.pinned) - Number(a.pinned) || b.date.localeCompare(a.date),

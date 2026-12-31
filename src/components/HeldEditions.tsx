@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowUpLeft, ArrowUpRight, CalendarCheck2, ChevronLeft, ChevronRight, Download, Expand, Info, MapPin, Newspaper, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "@/app/held-editions.css";
+import { Films } from "@/components/Films";
 import { EDITION_FAMILIES, heldEditions, type EditionFamily, type HeldEdition } from "@/data/past-editions";
 
 const digits = (value: number, fa: boolean) => (fa ? value.toLocaleString("fa-IR") : String(value));
@@ -47,8 +48,8 @@ export function HeldEditions({ lang, limit }: { lang: "fa" | "en"; limit?: numbe
           </h2>
           <p className="site-copy mt-4 text-ink-62">
             {fa
-              ? `از سیمکس ۲۰۱۹ تا کیمکس ۱۰: معدن، فولاد، مس و ماشین‌آلات، در ${digits(cities, true)} شهر استان کرمان. خبر و عکس افتتاحیه‌ها را ببینید یا روی هر پوستر رسمی بزنید تا بزرگ شود.`
-              : `From SIMEX 2019 to KIMEX 10: mining, steel, copper and machinery, in ${cities} cities of Kerman Province. See the news and photos of the openings, or tap an official poster to enlarge it.`}
+              ? `از سیمکس ۲۰۱۹ تا کیمکس ۱۰: معدن، فولاد، مس و ماشین‌آلات، در ${digits(cities, true)} شهر استان کرمان. خبر، عکس و فیلم آن‌ها را ببینید یا روی هر پوستر رسمی بزنید تا بزرگ شود.`
+              : `From SIMEX 2019 to KIMEX 10: mining, steel, copper and machinery, in ${cities} cities of Kerman Province. See their news, photos and films, or tap an official poster to enlarge it.`}
           </p>
         </div>
         {limit ? (
@@ -73,6 +74,23 @@ export function HeldEditions({ lang, limit }: { lang: "fa" | "en"; limit?: numbe
       ) : null}
 
       {!family ? <Openings items={openings} lang={lang} /> : null}
+      {!family && latest.films.length ? (
+        <section className="films-row" aria-labelledby="films">
+          <div>
+            <h3 id="films" className="text-2xl font-black leading-[1.6] text-ink sm:text-3xl sm:leading-[1.55]">
+              {fa ? `${latest.short} را ببینید` : `Watch ${latest.short}`}
+            </h3>
+            <p className="site-copy mt-3 text-ink-66">
+              {fa ? "از بریدن روبان تا آیین اختتامیه، در سه فیلم کوتاه از رفسنجان." : "From cutting the ribbon to the closing ceremony, in three short films from Rafsanjan."}
+            </p>
+            <Link href={latest.report} className="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-[var(--gold)] hover:text-ink">
+              <Newspaper size={17} aria-hidden="true" />
+              {fa ? "خبر و عکس‌ها" : "News and photos"}
+            </Link>
+          </div>
+          <Films films={latest.films} lang={lang} />
+        </section>
+      ) : null}
       {large ? <LatestCard item={latest} lang={lang} onOpen={() => setOpen(latest.key)} /> : null}
 
       <ul className={`held__wall ${limit ? "held__wall--strip" : ""}`}>
@@ -124,7 +142,7 @@ function Openings({ items, lang }: { items: HeldEdition[]; lang: "fa" | "en" }) 
               {i === 0 ? (
                 <span className="held__more">
                   <Newspaper size={16} aria-hidden="true" />
-                  {fa ? "خبر و عکس افتتاحیه" : "News and photos of the opening"}
+                  {item.films.length ? (fa ? "خبر، عکس و فیلم" : "News, photos and films") : fa ? "خبر و عکس افتتاحیه" : "News and photos of the opening"}
                 </span>
               ) : null}
             </span>

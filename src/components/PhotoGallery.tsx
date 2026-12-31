@@ -30,6 +30,9 @@ export function PhotoGallery({ photos, lang }: { photos: readonly SitePhoto[]; l
     };
   }, [isOpen]);
 
+  // Upright photos keep their shape; a mix of shapes is cropped to one.
+  const upright = photos.every((p) => p.height > p.width);
+
   const move = (step: number) => setOpen((now) => (now === null ? null : (now + step + photos.length) % photos.length));
 
   return (
@@ -38,7 +41,7 @@ export function PhotoGallery({ photos, lang }: { photos: readonly SitePhoto[]; l
         {photos.map((p, i) => (
           <li key={p.src} className="min-w-0">
             <button type="button" onClick={() => setOpen(i)} className="group block w-full text-start" aria-label={fa ? `بزرگ‌نمایی عکس: ${p.alt}` : `Enlarge the photo: ${p.alt}`}>
-              <span className="on-photo relative block aspect-[3/2] overflow-hidden rounded-2xl border border-ink/12">
+              <span className={`on-photo relative block overflow-hidden rounded-2xl border border-ink/12 ${upright ? "aspect-[4/5]" : "aspect-[3/2]"}`}>
                 <Image src={p.src} alt={p.alt} fill unoptimized sizes="(min-width: 1024px) 18rem, 50vw" className="object-cover transition duration-500 group-hover:scale-[1.04]" />
               </span>
               <span className="mt-2 block text-xs leading-6 text-ink-60 sm:text-sm">{p.alt}</span>

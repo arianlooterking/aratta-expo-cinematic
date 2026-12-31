@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 
 import { officialPosts } from "../src/data/official-posts.ts";
@@ -64,8 +64,29 @@ test("every held edition with a poster has its news, dated on the day it happene
     assert.ok(day >= e.startsOn && day <= e.endsOn, `${e.key} ${day}`);
     assert.ok(post.sources.length, e.key);
   }
-  // The photo that is not Aratta's own names its owner and licence.
-  assert.match(posts.find((p) => p.slug === "kimex-10").photos[0].credit.text, /تسنیم.*CC BY 4\.0/);
+});
+
+test("a photo that is not Aratta's own names its owner and licence", () => {
+  const [post] = officialPosts.filter((p) => p.photos?.length);
+  const credit = { fa: "خبرگزاری نمونه، CC BY 4.0", en: "Sample agency, CC BY 4.0", href: "https://creativecommons.org/licenses/by/4.0/" };
+  const [shown] = fromOfficialPosts([{ ...post, photos: [{ ...post.photos[0], credit }] }], "fa");
+  assert.deepEqual(shown.photos[0].credit, { text: credit.fa, href: credit.href });
+});
+
+test("the films of KIMEX 10 are on the site, light enough for a phone, in both reports", () => {
+  for (const [slug, first] of [["kimex-10", "opening"], ["kimex-10-closing", "closing"]]) {
+    const films = fromOfficialPosts(officialPosts, "fa").find((p) => p.slug === slug).films;
+    assert.equal(films.length, 3);
+    assert.ok(films[0].src.includes(first), slug);
+    for (const f of films) {
+      const { size } = statSync(`public${f.src}`);
+      assert.ok(size > 1_000_000 && size < 15_000_000, `${f.src} ${size}`);
+      assert.ok(statSync(`public${f.poster}`).size < 120_000, f.poster);
+      // The index comes first, so playing starts before the whole file has arrived.
+      assert.ok(readFileSync(`public${f.src}`).subarray(0, 4096).includes("moov"), f.src);
+      assert.ok(f.title && f.seconds > 0);
+    }
+  }
 });
 
 test("no text on the website says an exhibition was put off", () => {

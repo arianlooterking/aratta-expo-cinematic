@@ -1,4 +1,5 @@
 import type { CalendarLang } from "../lib/public-calendar.ts";
+import { toFilms, type FilmName, type SiteFilm } from "./films.ts";
 
 // Every exhibition Aratta has held, newest first, with its own official poster.
 // Dates are the days it was really held: they come from the reports on the old
@@ -28,6 +29,7 @@ type EditionSpec = {
   poster?: { file: string; width: number; height: number };
   /** A wide picture in public/news: a photo of the opening, or the poster when there is none. */
   cover?: { file: string; photo?: true; credit?: Text };
+  films?: readonly FilmName[];
   /** Report or announcement on this site, without the language prefix. */
   report: string;
   documents?: Array<{ label: Text; href: string; fileName: string }>;
@@ -56,7 +58,8 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
       en: "The poster shows the first schedule (17–20 August). The exhibition was held in Rafsanjan on 14–17 October.",
     },
     poster: { file: "kimex-10", width: 952, height: 1280 },
-    cover: { file: "kimex-10-1", photo: true, credit: { fa: "عکس: تسنیم", en: "Photo: Tasnim" } },
+    cover: { file: "kimex-10-cover", photo: true },
+    films: ["kimex-10-opening", "kimex-10-days", "kimex-10-closing"],
     report: "/news/kimex-10",
   },
   {
@@ -283,6 +286,7 @@ export type HeldEdition = {
   printed?: string;
   poster?: { small: string; large: string; width: number; height: number };
   cover?: { src: string; photo: boolean; credit?: string };
+  films: SiteFilm[];
   report: string;
   documents: Array<{ label: string; href: string; fileName: string }>;
 };
@@ -309,6 +313,7 @@ export function heldEditions(lang: CalendarLang): HeldEdition[] {
     facts: e.facts?.map((fact) => fact[lang]) ?? [],
     printed: e.printed?.[lang],
     poster: e.poster && { small: `/posters/${e.poster.file}-420.webp`, large: `/posters/${e.poster.file}.webp`, width: e.poster.width, height: e.poster.height },
+    films: toFilms(e.films ?? [], lang),
     cover: e.cover && { src: `/news/${e.cover.file}.webp`, photo: Boolean(e.cover.photo), credit: e.cover.credit?.[lang] },
     report: `/${lang}${e.report}`,
     documents: e.documents?.map((d) => ({ ...d, label: d.label[lang] })) ?? [],

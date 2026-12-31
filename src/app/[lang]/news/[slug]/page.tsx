@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarClock, ChevronLeft, ChevronRight, Download, Expand, ExternalLink, MapPin, PenLine, Send } from "lucide-react";
+import { Films } from "@/components/Films";
 import { original, PostRow } from "@/components/NewsPosts";
 import { PhotoGallery } from "@/components/PhotoGallery";
 import { SiteChrome } from "@/components/SiteChrome";
@@ -66,6 +67,15 @@ export default async function NewsPostPage({ params }: Props) {
     image: [new URL(post.image, siteUrl).toString()],
     inLanguage: post.untranslated ? "fa" : lang,
     publisher: { "@type": "Organization", name: "Aratta Expo", url: siteUrl },
+    video: post.films?.map((film) => ({
+      "@type": "VideoObject",
+      name: film.title,
+      description: post.summary,
+      thumbnailUrl: new URL(film.poster, siteUrl).toString(),
+      contentUrl: new URL(film.src, siteUrl).toString(),
+      uploadDate: post.publishedAt,
+      duration: `PT${film.seconds}S`,
+    })),
   };
 
   return (
@@ -118,6 +128,12 @@ export default async function NewsPostPage({ params }: Props) {
               );
             })}
           </div>
+          {post.films?.length ? (
+            <section className="mt-12" aria-labelledby="films">
+              <h2 id="films" className="mb-5 text-2xl font-black text-ink">{fa ? "فیلم‌ها" : "Films"}</h2>
+              <Films films={post.films} lang={lang} />
+            </section>
+          ) : null}
           {post.photos && post.photos.length > 1 ? (
             <section className="mt-12" aria-labelledby="photos">
               <h2 id="photos" className="mb-5 text-2xl font-black text-ink">{fa ? "عکس‌های این نمایشگاه" : "Photos of this exhibition"}</h2>

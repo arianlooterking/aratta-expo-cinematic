@@ -1,7 +1,7 @@
 import type { SitePhotoSource, SitePostSource } from "../lib/site-news.ts";
 
-// The openings and reports of every exhibition Aratta has held, one post per
-// edition, newest first. Written from the reports on Aratta's old website and
+// The openings and reports of every exhibition Aratta has held, newest first;
+// the first post of an edition is its main report. Written from the reports on Aratta's old website and
 // the press named in each post's `sources`; `event_on` is the day it happened.
 // Pictures are Aratta's own, from the old website, unless `credit` names
 // another owner: those are used under the licence it states.
@@ -16,6 +16,9 @@ const photo = (file: string, width: number, height: number, alt_fa: string, alt_
   alt_en,
   credit,
 });
+
+/** A still from Aratta's own films of the exhibition. */
+const still = (file: string, alt_fa: string, alt_en: string) => photo(file, 960, 1440, alt_fa, alt_en);
 
 type HeldPost = Omit<SitePostSource, "kind" | "pinned" | "published_at">;
 
@@ -38,18 +41,56 @@ const POSTS: HeldPost[] = [
       ["- 66 companies took part.", "- The exhibition site of the Rafsanjan Pistachio Producers Cooperative was its venue.", "- It was open until Saturday 17 October, every day from 10:00 to 16:30."].join("\n"),
       "At the opening the deputy minister spoke about plans for deep exploration, the renewal of mining machinery and completing the value chain.",
     ].join("\n\n"),
-    image: "/news/kimex-10-1.webp",
+    image: "/news/kimex-10-opening.webp",
+    films: ["kimex-10-opening", "kimex-10-days", "kimex-10-closing"],
     photos: [
-      photo("kimex-10-1", 897, 596, "بریدن روبان در آیین افتتاح کیمکس ۱۰، رفسنجان", "Cutting the ribbon at the opening of KIMEX 10, Rafsanjan", {
-        fa: "خبرگزاری تسنیم، CC BY 4.0، در اندازهٔ کوچک‌تر",
-        en: "Tasnim News Agency, CC BY 4.0, resized",
-        href: "https://creativecommons.org/licenses/by/4.0/",
-      }),
+      still("kimex-10-opening-1", "بریدن روبان در آیین افتتاح کیمکس ۱۰، رفسنجان", "Cutting the ribbon at the opening of KIMEX 10, Rafsanjan"),
+      still("kimex-10-opening-2", "سالن‌ها و فضای باز نمایشگاه از بالا", "The halls and the open-air area from above"),
+      still("kimex-10-opening-3", "ورود مهمانان به سالن پس از آیین افتتاح", "Guests on their way into the hall after the ceremony"),
+      still("kimex-10-opening-4", "راهروی اصلی سالن و غرفهٔ ملی مس در انتهای آن", "The main aisle, with the National Copper stand at its end"),
+      still("kimex-10-opening-5", "ردیف غرفه‌های خودساز در سالن B", "Custom-built stands along hall B"),
+      still("kimex-10-opening-6", "غرفهٔ خودساز یک شرکت معدنی و صنعتی", "The custom-built stand of a mining company"),
+      still("kimex-10-opening-7", "گفت‌وگو و پذیرایی در غرفه", "Meeting visitors on a stand"),
+      still("kimex-10-opening-8", "ماشین‌آلات و قطعات معدنی در فضای باز", "Mining machinery and parts in the open air"),
+      still("kimex-10-opening-9", "چیدمان فضای باز از نگاه پهپاد", "The open-air area seen from a drone"),
+      still("kimex-10-opening-10", "یکی از نشست‌های کنار نمایشگاه", "One of the talks held beside the exhibition"),
+      still("kimex-10-opening-11", "پاسخ به بازدیدکنندگان در پیشخان یک غرفه", "Answering visitors at the counter of a stand"),
+      still("kimex-10-opening-12", "تجهیزات صنعتی در فضای باز نمایشگاه", "Industrial equipment in the open-air area"),
     ],
     sources: [
       { fa: "تسنیم، ۲۲ مهر ۱۴۰۵", en: "Tasnim, 14 October 2026 (Persian)", href: "https://www.tasnimnews.ir/fa/news/1405/07/22/3723186/" },
       { fa: "مهر، ۲۲ مهر ۱۴۰۵", en: "Mehr, 14 October 2026 (Persian)", href: "https://www.mehrnews.com/news/6978311/" },
       { fa: "فلزات خاورمیانه، ۲۲ مهر ۱۴۰۵", en: "Middle East Metals, 14 October 2026 (Persian)", href: "https://felezatkhavarmianeh.ir/fa/news/406048/" },
+    ],
+  },
+  {
+    // Told from Aratta's own film of the closing ceremony.
+    slug: "kimex-10-closing",
+    edition: "kimex-10",
+    event_on: "2026-10-17",
+    title_fa: "کیمکس ۱۰ با آیین اختتامیه در رفسنجان به پایان رسید",
+    title_en: "KIMEX 10 closes in Rafsanjan",
+    summary_fa: "در پایان دهمین نمایشگاه معدن کرمان، برگزارکنندگان غرفه به غرفه از شرکت‌ها قدردانی کردند. فیلم و عکس‌های این آیین را ببینید.",
+    summary_en: "At the end of the 10th Kerman mining exhibition the organisers went from stand to stand to thank the companies. See the film and photos.",
+    body_fa: [
+      "دهمین نمایشگاه بین‌المللی معدن، صنایع معدنی، ماشین‌آلات راه‌سازی و تجهیزات وابستهٔ کرمان (کیمکس ۱۰) شنبه ۲۵ مهر ۱۴۰۵ پس از چهار روز در رفسنجان به پایان رسید.",
+      "در آیین اختتامیه، برگزارکنندگان به غرفه‌ها رفتند، از شرکت‌های حاضر قدردانی کردند و یادبود این دوره را به نمایندگان آن‌ها دادند.",
+      "از همهٔ مشارکت‌کنندگان، حامیان، بازدیدکنندگان و میزبانان این دوره سپاسگزاریم. نمایشگاه بعدی اَرَتَ، جیمکس ۱۴۰۵، از ۱۷ تا ۱۹ بهمن در جیرفت برگزار می‌شود.",
+    ].join("\n\n"),
+    body_en: [
+      "The 10th Kerman International Exhibition of Mining, Mineral Industries, Road Machinery and Related Equipment (KIMEX 10) ended in Rafsanjan on Saturday 17 October 2026, after four days.",
+      "For the closing the organisers visited the stands, thanked the companies that took part and gave their representatives a memento of this edition.",
+      "Our thanks go to every exhibitor, sponsor, visitor and host. Aratta's next exhibition, JIMEX 1405, takes place in Jiroft on 6–8 February 2027.",
+    ].join("\n\n"),
+    image: "/news/kimex-10-closing.webp",
+    films: ["kimex-10-closing", "kimex-10-days", "kimex-10-opening"],
+    photos: [
+      still("kimex-10-closing-1", "تابلوی آیین اختتامیهٔ کیمکس ۱۰ در رفسنجان", "The banner of the KIMEX 10 closing ceremony in Rafsanjan"),
+      still("kimex-10-closing-2", "سخنرانی در روزهای نمایشگاه", "A speech during the exhibition"),
+      still("kimex-10-closing-3", "قدردانی از یک شرکت سازندهٔ پمپ در غرفهٔ خود", "Thanking a pump manufacturer on its stand"),
+      still("kimex-10-closing-4", "اهدای یادبود نمایشگاه در غرفه", "Handing over the exhibition's memento"),
+      still("kimex-10-closing-5", "راهروی اصلی سالن", "The main aisle of the hall"),
+      still("kimex-10-closing-6", "نمایندگان یک شرکت با یادبود نمایشگاه", "Representatives of a company with the memento"),
     ],
   },
   {
