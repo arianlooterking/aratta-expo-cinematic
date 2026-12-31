@@ -127,3 +127,10 @@ showed. When it sold a booth, the service left two fields of the call run togeth
 `src/lib/assistant/provider.ts` takes such a call apart, the portal refuses one that
 can't be repaired, and the tools now give every field one plain type, because a
 choice such as text or null set it off.
+
+A second round the same day (18 requests) sold the booth correctly every time and
+showed two smaller faults. In a long sentence the service lost a company's city
+without a word while the model believed it was saved: the portal now answers which
+fields arrived and which stayed empty, and the model sends the lost one again (5 of
+5). And when the service turned three requests down for a second, they ended there:
+they are now asked once more after a short pause.

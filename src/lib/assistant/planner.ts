@@ -98,6 +98,7 @@ const HELD: Record<Hold, string> = {
 const HOURS: Record<string, string> = { due_at: "17:00", next_follow_up_at: "10:00" };
 export const FILE_MARK = "attachment:";
 
+const filled = (v: Record<string, unknown>) => Object.keys(v).filter((k) => v[k] !== null && v[k] !== "");
 const own = (o: object, key: string) => Object.prototype.hasOwnProperty.call(o, key);
 const fold = (v: unknown) => cleanCell(v as string).toLowerCase().replace(/\u200c/g, " ");
 
@@ -380,7 +381,9 @@ export class Planner {
       website: thing === "news" || visible,
       path: this.pathOf(thing, row),
     });
-    return this.told(step, { id, wrote: Object.keys(v) });
+    // Some services lose a field of a call without a word, and the AI believes it is saved. Seeing what stayed empty, it sends it again.
+    const empty = Object.entries(fields).filter(([k, f]) => f.only !== "change" && f.type !== "yesno" && f.type !== "choice" && !row[columnOf(k)]).map(([k]) => k);
+    return this.told(step, { id, wrote: filled(v), ...(empty.length ? { empty, check: `If a detail the person gave is listed under empty, it got lost on the way: send it now${THINGS[thing].change ? ` with change_${thing}` : " or say so"}.` } : {}) });
   }
 
   private pathOf(thing: ThingName, row: AnyRow): string | undefined {

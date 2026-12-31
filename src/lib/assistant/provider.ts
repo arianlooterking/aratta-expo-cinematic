@@ -131,25 +131,40 @@ async function askOne(p: Provider, messages: unknown[], tools: ToolDefinition[],
   if (response.status === 429 || response.status === 402) throw new ProviderError("busy");
   if (isTooLong(response.status, body)) throw new ProviderError("too-long");
   const reply = response.ok ? readReply(body, tools) : null;
-  if (!reply) throw new ProviderError("failed");
+  if (!reply) {
+    console.error(`[assistant] ${p.which} service: HTTP ${response.status}${response.ok ? ", nothing usable in the answer" : ""}`);
+    throw new ProviderError("failed");
+  }
   return { ...reply, by: p.which };
 }
 
 const withoutPictures = (m: ChatMessage): ChatMessage =>
   m.role === "user" && Array.isArray(m.content) ? { role: "user", content: m.content.map((p) => (p.type === "text" ? p.text : "[picture that can't be shown to you]")).join("\n") } : m;
 
-/** Asks the first service, and the second when the first doesn't deliver. */
+/** After a quick refusal by every service, a moment's wait often helps. */
+const PAUSE = 1500;
+const QUICK = 10_000;
+
+/** Asks the first service, and the second when the first doesn't deliver. When both turn it down at once, both are asked one more time. */
 export async function askProviders(list: readonly Provider[], system: string, messages: readonly ChatMessage[], tools: ToolDefinition[], stop: AbortSignal, ms = [60_000, 50_000]): Promise<Reply> {
+  const start = Date.now();
   let first: ProviderError | null = null;
-  for (const [i, p] of list.entries()) {
-    try {
-      const talk = p.vision ? messages : messages.map(withoutPictures);
-      return await askOne(p, [{ role: "system", content: system }, ...talk], tools, ms[i] ?? ms[ms.length - 1], stop);
-    } catch (error) {
-      if (stop.aborted) throw error;
-      const problem = error instanceof ProviderError ? error : new ProviderError("failed");
-      console.error(`[assistant] ${p.which} service: ${problem.problem}`);
-      first ??= problem;
+  for (const again of [false, true]) {
+    if (again) {
+      if (!first || !["failed", "busy"].includes(first.problem) || Date.now() - start > QUICK) break;
+      await new Promise((done) => setTimeout(done, PAUSE));
+      stop.throwIfAborted();
+    }
+    for (const [i, p] of list.entries()) {
+      try {
+        const talk = p.vision ? messages : messages.map(withoutPictures);
+        return await askOne(p, [{ role: "system", content: system }, ...talk], tools, ms[i] ?? ms[ms.length - 1], stop);
+      } catch (error) {
+        if (stop.aborted) throw error;
+        const problem = error instanceof ProviderError ? error : new ProviderError("failed");
+        console.error(`[assistant] ${p.which} service: ${problem.problem}`);
+        first ??= problem;
+      }
     }
   }
   throw first ?? new ProviderError("failed");

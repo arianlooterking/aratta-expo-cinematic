@@ -288,6 +288,16 @@ test("days are read in both calendars and in Persian digits", () => {
   for (const wrong of ["1405-12-30", "2027-02-30", "next week", "25-01-2027", "0001-01-01"]) assert.equal(readDay(wrong), null, wrong);
 });
 
+test("the AI hears which details arrived, so one lost on the way is sent again", async () => {
+  const o = office(true);
+  const made = await o.planner.run("create_company", { name_fa: "صنایع آزمون", phone: "034-1", email: "" });
+  assert.deepEqual(made.wrote, ["name_fa", "phone"]);
+  assert.ok(made.empty.includes("city") && made.empty.includes("email") && !made.empty.includes("owner_id") && !made.empty.includes("phone"));
+  assert.match(made.check, /change_company/);
+  assert.deepEqual((await o.planner.run("change_company", { id: made.id, city: "سیرجان" })).wrote, ["city"]);
+  assert.match((await o.planner.run("create_conversation", { company_id: made.id, kind: "call", summary: "x" })).check, /or say so/);
+});
+
 test("looking up finds by any spelling, hides former colleagues, and shows what still waits", async () => {
   const o = office();
   assert.equal((await o.planner.run("look_up", { what: "company", text: "sarcheshmeh" })).rows[0].id, "c1");
@@ -421,12 +431,14 @@ test("any common AI service can be connected, with a second one standing in", as
   assert.deepEqual(providers({}), []);
   assert.deepEqual(providers({ ASSISTANT_URL: "ftp://x", ASSISTANT_MODEL: "m" }), []);
   let mode = "ok";
+  let blips = 0;
   const got = [];
   const server = createServer((req, res) => {
     let body = "";
     req.on("data", (d) => (body += d)).on("end", () => {
       got.push({ url: req.url, auth: req.headers.authorization, body: JSON.parse(body) });
       const main = req.url.startsWith("/main");
+      if (blips > 0) return (blips -= 1), res.writeHead(503).end("{}");
       if (main && mode === "down") return res.writeHead(500).end("{}");
       if (main && mode === "key") return res.writeHead(401).end("{}");
       if (main && mode === "slow") return;
@@ -454,6 +466,13 @@ test("any common AI service can be connected, with a second one standing in", as
   assert.deepEqual([same[1].url, same[1].model, same[1].key, same[1].which], [`${at}/main/v1`, "other", "test-only", "backup"]);
   assert.equal(list[1].key, null);
   assert.equal(providers({ ...env, ASSISTANT_BACKUP_URL: "", ASSISTANT_BACKUP_MODEL: "" }).length, 1);
+  // Both services out for a moment: asked once more, then the person hears about it.
+  mode = "ok";
+  blips = 2;
+  assert.equal((await ask()).by, "main");
+  blips = 4;
+  await assert.rejects(ask(), (e) => e.problem === "failed");
+  assert.equal(blips, 0);
   mode = "slow";
   assert.equal((await ask(list, [150, 2000])).by, "backup");
   await assert.rejects(ask([list[0]], [150]), (e) => e instanceof ProviderError && e.problem === "timeout");
