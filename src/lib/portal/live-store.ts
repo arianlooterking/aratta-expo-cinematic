@@ -168,8 +168,13 @@ export class LiveStore extends PortalStore {
   private async readAll(table: PortalTable, filter: Collection["filter"]): Promise<{ rows: AnyRow[]; error: string | null }> {
     const rows: AnyRow[] = [];
     try {
-      for (let from = 0; ; from += PAGE) {
-        let query = this.from(table).select("*").order("id").range(from, from + PAGE - 1);
+      // Each page starts after the last id of the one before. Counting rows from
+      // the top instead would read every earlier page again, and would skip a row
+      // when a colleague deletes one in between.
+      for (;;) {
+        let query = this.from(table).select("*").order("id").limit(PAGE);
+        const last = rows.at(-1)?.id;
+        if (last) query = query.gt("id", last);
         if (filter) query = query.eq(filter.column as "id", filter.value);
         const { data, error } = await query;
         if (error) return { rows, error: error.message || "offline" };

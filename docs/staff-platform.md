@@ -40,6 +40,13 @@ requires an invited, active account.
   (`booth_id` empty); when the company gets a booth the lines move onto it,
   and if the booth goes to someone else, lines that never went out go back to
   the company. `deals.furniture_confirmed_at` marks the list as agreed.
+  `/staff/equipment` is the store room: stock, what is out and what runs short,
+  with Excel in and out. A booth's delivery and collection hour sits on its
+  lines (`delivery_due_at`, `pickup_due_at`) and orders the handover page.
+- **All exhibitions.** `/staff/exhibitions` lists every exhibition by year with
+  small hall maps; a map opens that hall (`/staff/map?hall=<id>`).
+- **Ready questions.** The assistant page answers nine everyday questions from
+  the rows already loaded (`src/lib/portal/answers.ts`), without any AI.
 - **Booth work steps.** `booths.steps` holds the steps ticked on the floor
   (`build`, `power`, `handover`, `clearance`) with who and when. Together with
   the furniture list, delivery and collection (worked out from the equipment
