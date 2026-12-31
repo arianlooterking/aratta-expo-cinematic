@@ -268,6 +268,7 @@ export function demoSeed(): DemoSnapshot {
     invoices: [],
     invoice_lines: [],
     payments: [],
+    expenses: [],
     inventory_items: [],
     equipment_orders: [],
     tasks: [],
@@ -583,6 +584,7 @@ export function demoSeed(): DemoSnapshot {
       ];
 
       if (deal.stage === "won") {
+        const issuedAgo = Math.floor(random() * 80) + 8;
         const invoice = push("invoices", {
           ...stamps,
           id: id(),
@@ -593,7 +595,7 @@ export function demoSeed(): DemoSnapshot {
           number: String(invoiceNo++),
           status: random() < 0.6 ? "registered" : "issued",
           official: true,
-          issued_on: day(-Math.floor(random() * 30) - 5),
+          issued_on: day(-issuedAgo),
           due_on: day(spec.start - 7),
           currency: "IRR",
           vat_rate: 0.1,
@@ -645,7 +647,8 @@ export function demoSeed(): DemoSnapshot {
             invoice_id: invoice.id,
             amount: first,
             currency: "IRR",
-            paid_on: day(-Math.floor(random() * 20) - 2),
+            // Paid some time after the invoice was issued.
+            paid_on: day(-Math.floor(random() * (issuedAgo - 6)) - 6),
             method: "bank_transfer",
             reference: null,
             notes: null,
@@ -664,9 +667,10 @@ export function demoSeed(): DemoSnapshot {
               invoice_id: invoice.id,
               amount: rest,
               currency: "IRR",
-              paid_on: day(-Math.floor(random() * 5)),
-              method: "pos",
-              reference: null,
+              // Some pay the rest with a dated cheque that falls due later.
+              ...(random() < 0.4
+                ? { paid_on: day(Math.floor(random() * 40) - 6), method: "cheque", reference: `${7700000 + Math.floor(random() * 99999)}` }
+                : { paid_on: day(-Math.floor(random() * 5)), method: "pos", reference: null }),
               notes: null,
               recorded_by: staff[3].id,
               voided_at: null,
@@ -1070,6 +1074,41 @@ export function demoSeed(): DemoSnapshot {
     body_fa: "متن خبر را این‌جا بنویسید. هر خط خالی، یک بند تازه می‌سازد.\n\nپس از انتشار، خبر در صفحهٔ اخبار سایت می‌آید.", body_en: null, image_path: null,
     pinned: false, published: true, published_at: hoursAgo(50), created_by: DEMO_STAFF_ID, created_at: hoursAgo(52), updated_at: hoursAgo(50),
   });
+
+  // What each exhibition cost, so the profit view has something to show.
+  const costs: Array<[string, string, string | null, number, number, boolean]> = [
+    ["venue", "اجاره سالن ها از نمایشگاه بین المللی", "شرکت نمایشگاه های بین المللی کرمان", 4_200_000_000, -60, true],
+    ["build", "ساخت غرفه های پیش ساخته", "کارگاه سازه نمایش", 2_650_000_000, -12, true],
+    ["build", "رنگ و چاپ دیواره ها", "چاپ پارس", 380_000_000, -8, false],
+    ["equipment", "کرایه نور و برق سالن", "برق صنعت کویر", 540_000_000, -10, true],
+    ["marketing", "بیلبورد شهری و تبلیغ پیامکی", "آژانس تبلیغاتی نقش", 760_000_000, -35, true],
+    ["staff", "دستمزد نیروهای اجرایی و نظافت", null, 610_000_000, -3, false],
+    ["transport", "حمل تجهیزات از انبار", "باربری سیرجان", 145_000_000, -9, true],
+    ["hospitality", "پذیرایی افتتاحیه و اقامت مهمانان", "هتل پارس کرمان", 330_000_000, -2, false],
+    ["permits", "عوارض و مجوز برگزاری", "اتاق بازرگانی", 120_000_000, -50, true],
+  ];
+  for (const ex of out.exhibitions) {
+    const scale = ex.status === "selling" ? 0.4 : 1;
+    costs.forEach(([category, title, payee, amount, offset, paid], i) => {
+      if (scale < 1 && i % 2) return;
+      push("expenses", {
+        ...stamps,
+        id: id(),
+        exhibition_id: ex.id,
+        category,
+        title,
+        payee,
+        amount: Math.round((amount * scale) / 1_000_000) * 1_000_000,
+        currency: "IRR",
+        spent_on: day(offset),
+        paid,
+        reference: null,
+        notes: null,
+        import_key: null,
+        created_by: DEMO_STAFF_ID,
+      });
+    });
+  }
 
   return out;
 }

@@ -635,9 +635,14 @@ function MoneyCard({ companyId }: { companyId: string }) {
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-[15px] font-semibold">{fa ? "فاکتورها و پرداخت ها" : "Invoices and payments"}</h2>
         {can.finance ? (
-          <Link href={`${base}/accounting/invoices/new?company=${companyId}`} className="text-xs font-semibold text-p-brand hover:underline">
-            {fa ? "فاکتور جدید" : "New invoice"}
-          </Link>
+          <>
+            <Link href={`${base}/accounting/statement/${companyId}`} className="text-xs font-semibold text-p-ink-2 hover:text-p-brand hover:underline">
+              {fa ? "صورت حساب" : "Statement"}
+            </Link>
+            <Link href={`${base}/accounting/invoices/new?company=${companyId}`} className="text-xs font-semibold text-p-brand hover:underline">
+              {fa ? "فاکتور جدید" : "New invoice"}
+            </Link>
+          </>
         ) : null}
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">

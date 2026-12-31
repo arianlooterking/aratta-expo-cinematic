@@ -24,6 +24,20 @@
   --p-info-soft: #e5eefa;
   --p-violet: #6a43b8;
   --p-violet-soft: #efe9fa;
+  /* More hues for kinds of cost, charts and sections. Used through var(), not utilities. */
+  --p-rose: #c2416b;
+  --p-rose-soft: #fbe8ee;
+  --p-teal: #0f7f80;
+  --p-teal-soft: #e0f3f2;
+  --p-orange: #c45d17;
+  --p-orange-soft: #fcebdc;
+  --p-slate: #56688a;
+  --p-slate-soft: #e9edf4;
+  /* Menu sections: each its own colour on the dark side bar (same in both themes). */
+  --p-nav-ops: #4fd1b0;
+  --p-nav-sales: #7cb6f2;
+  --p-nav-money: #e8c16f;
+  --p-nav-team: #b9a0f5;
   /* Receivables by age: one hue, light (not yet due) to dark (90+ days). Validated ordinal ramp. */
   --age-0: #eba66d;
   --age-1: #df7f44;
@@ -121,6 +135,14 @@
   --p-info-soft: rgba(124, 177, 239, 0.14);
   --p-violet: #ad93ee;
   --p-violet-soft: rgba(173, 147, 238, 0.15);
+  --p-rose: #f17fa1;
+  --p-rose-soft: rgba(241, 127, 161, 0.15);
+  --p-teal: #4cc6c3;
+  --p-teal-soft: rgba(76, 198, 195, 0.14);
+  --p-orange: #f09a5b;
+  --p-orange-soft: rgba(240, 154, 91, 0.15);
+  --p-slate: #9fb0cf;
+  --p-slate-soft: rgba(159, 176, 207, 0.14);
   --age-0: #7c4523;
   --age-1: #b15829;
   --age-2: #db7039;
@@ -451,4 +473,47 @@
 }
 [dir="rtl"] .company-name {
   text-align: right;
+}
+
+/* A coloured stripe along the top of a figure tile; the colour comes from a before:bg-* class. */
+.portal .accent-tile {
+  position: relative;
+  overflow: hidden;
+}
+.portal .accent-tile::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 3px;
+}
+
+/* A thin moving line at the top while the next page loads. */
+.portal .route-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 80;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--p-nav-ops), var(--p-nav-sales), var(--p-nav-money), var(--p-nav-team));
+  transform-origin: 0 50%;
+  animation: route-progress 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+[dir="rtl"] .portal .route-progress {
+  transform-origin: 100% 50%;
+}
+@keyframes route-progress {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal .route-progress {
+    animation: none;
+    transform: scaleX(0.6);
+  }
 }

@@ -931,6 +931,63 @@ export type Database = {
           { foreignKeyName: "equipment_orders_item_id_fkey"; columns: ["item_id"]; isOneToOne: false; referencedRelation: "inventory_items"; referencedColumns: ["id"] },
         ];
       };
+      expenses: {
+        Row: {
+          id: string;
+          exhibition_id: string;
+          category: "venue" | "build" | "equipment" | "marketing" | "staff" | "transport" | "hospitality" | "permits" | "other";
+          title: string;
+          payee: string | null;
+          amount: number;
+          currency: Database["public"]["Enums"]["currency_code"];
+          spent_on: string;
+          paid: boolean;
+          reference: string | null;
+          notes: string | null;
+          import_key: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          exhibition_id: string;
+          category?: "venue" | "build" | "equipment" | "marketing" | "staff" | "transport" | "hospitality" | "permits" | "other";
+          title: string;
+          payee?: string | null;
+          amount: number;
+          currency?: Database["public"]["Enums"]["currency_code"];
+          spent_on?: string;
+          paid?: boolean;
+          reference?: string | null;
+          notes?: string | null;
+          import_key?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          exhibition_id?: string;
+          category?: "venue" | "build" | "equipment" | "marketing" | "staff" | "transport" | "hospitality" | "permits" | "other";
+          title?: string;
+          payee?: string | null;
+          amount?: number;
+          currency?: Database["public"]["Enums"]["currency_code"];
+          spent_on?: string;
+          paid?: boolean;
+          reference?: string | null;
+          notes?: string | null;
+          import_key?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "expenses_exhibition_id_fkey"; columns: ["exhibition_id"]; isOneToOne: false; referencedRelation: "exhibitions"; referencedColumns: ["id"] },
+          { foreignKeyName: "expenses_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "staff_members"; referencedColumns: ["id"] },
+        ];
+      };
       exhibitions: {
         Row: {
           id: string;

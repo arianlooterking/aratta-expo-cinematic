@@ -10,7 +10,7 @@ import type { AuditEntry, Insert, MutationResult, Patch, PortalTable, Row } from
 const STORAGE_KEY = "aratta.portal.demo.v1";
 const HISTORY_KEY = "aratta.portal.demo.history.v1";
 /** Tables whose changes are kept in the history, as the audit triggers do. */
-const AUDITED = new Set<PortalTable>(["staff_members", "teams", "exhibitions", "halls", "booths", "deals", "invoices", "payments", "tasks", "equipment_orders", "access_requests", "access_settings", "website_inquiries", "website_posts"]);
+const AUDITED = new Set<PortalTable>(["staff_members", "teams", "exhibitions", "halls", "booths", "deals", "invoices", "payments", "expenses", "tasks", "equipment_orders", "access_requests", "access_settings", "website_inquiries", "website_posts"]);
 const HISTORY_MAX = 400;
 
 type Tables = Record<PortalTable, Map<string, AnyRow>>;
@@ -28,6 +28,7 @@ const TABLES: PortalTable[] = [
   "invoices",
   "invoice_lines",
   "payments",
+  "expenses",
   "inventory_items",
   "equipment_orders",
   "tasks",
@@ -71,6 +72,8 @@ function defaults(table: PortalTable, now: string): Record<string, unknown> {
       return { ...stamps, description: null, booth_id: null, quantity: 1, unit: "unit", unit_price: 0, discount: 0, sort_order: 0, import_key: null };
     case "payments":
       return { ...stamps, deal_id: null, invoice_id: null, currency: "IRR", paid_on: now.slice(0, 10), method: "bank_transfer", reference: null, notes: null, recorded_by: null, voided_at: null, void_reason: null, import_key: null };
+    case "expenses":
+      return { ...stamps, category: "other", payee: null, currency: "IRR", spent_on: now.slice(0, 10), paid: true, reference: null, notes: null, import_key: null, created_by: DEMO_STAFF_ID };
     case "inventory_items":
       return { ...stamps, item_code: null, name_en: null, category: "furniture", unit_fa: "عدد", unit_en: "unit", returnable: true, on_hand: 0, low_stock_threshold: 0, rental_rate: null, notes: null, archived_at: null };
     case "equipment_orders":
@@ -159,6 +162,8 @@ export class DemoStore extends PortalStore {
         const seed = this.seed();
         for (const t of ["website_inquiries", "website_posts"] as const) saved[t] = seed[t] ?? [];
       }
+      // And for exhibition costs.
+      if (!saved.expenses) saved.expenses = this.seed().expenses ?? [];
       return this.fromSnapshot(saved);
     } catch {
       return null;

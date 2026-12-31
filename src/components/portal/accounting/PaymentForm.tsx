@@ -48,6 +48,8 @@ function Body({ company: presetCompany, invoice: presetInvoice, onClose }: { com
   const [amount, setAmount] = useState<number | null>(balance || null);
   const [paidOn, setPaidOn] = useState<string | null>(todayIso());
   const [busy, setBusy] = useState(false);
+  const [method, setMethod] = useState<(typeof METHODS)[number]>("bank_transfer");
+  const cheque = method === "cheque";
   const currency = x.exhibition?.currency ?? "IRR";
   const deal = company ? (x.deals.find((d) => d.company_id === company.id && d.stage !== "lost") ?? null) : null;
   const effectiveInvoice = invoiceId === "none" ? null : (chosen ?? null);
@@ -68,7 +70,7 @@ function Body({ company: presetCompany, invoice: presetInvoice, onClose }: { com
           amount,
           currency,
           paid_on: paidOn ?? todayIso(),
-          method: String(f.get("method") ?? "bank_transfer") as (typeof METHODS)[number],
+          method,
           reference: String(f.get("reference") ?? "").trim() || null,
           notes: String(f.get("notes") ?? "").trim() || null,
           recorded_by: user.id,
@@ -128,10 +130,9 @@ function Body({ company: presetCompany, invoice: presetInvoice, onClose }: { com
           {fa ? `بیشتر از مانده فاکتور (${money(lang, balance, currency)}) است.` : `More than the invoice balance (${money(lang, balance, currency)}).`}
         </p>
       ) : null}
-      <DateQuick label={fa ? "تاریخ دریافت" : "Date received"} value={paidOn} onChange={setPaidOn} allowEmpty={false} past />
       <div className="grid grid-cols-2 gap-3">
         <Field label={fa ? "روش" : "Method"}>
-          <Select name="method" defaultValue="bank_transfer">
+          <Select name="method" value={method} onChange={(e) => setMethod(e.target.value as (typeof METHODS)[number])}>
             {METHODS.map((m) => (
               <option key={m} value={m}>
                 {paymentMethodLabel[m][lang]}
@@ -139,10 +140,24 @@ function Body({ company: presetCompany, invoice: presetInvoice, onClose }: { com
             ))}
           </Select>
         </Field>
-        <Field label={fa ? "شماره پیگیری / چک" : "Reference / cheque no."}>
+        <Field label={cheque ? (fa ? "شماره چک" : "Cheque no.") : fa ? "شماره پیگیری" : "Reference"}>
           <Input name="reference" dir="ltr" />
         </Field>
       </div>
+      {/* A cheque is dated: it may fall due weeks from now, so it offers coming days. */}
+      <DateQuick
+        key={cheque ? "cheque" : "paid"}
+        label={cheque ? (fa ? "تاریخ سررسید چک" : "Cheque due date") : fa ? "تاریخ دریافت" : "Date received"}
+        value={paidOn}
+        onChange={setPaidOn}
+        allowEmpty={false}
+        past={!cheque}
+      />
+      {cheque ? (
+        <p className="rounded-xl bg-p-info-soft px-3 py-2 text-xs text-p-info">
+          {fa ? "چک های سررسید نشده در زبانه «چک ها» با روز وصول دیده می شوند." : "Cheques not yet due show in the Cheques tab with their due day."}
+        </p>
+      ) : null}
       <Field label={fa ? "توضیح" : "Note"}>
         <Input name="notes" />
       </Field>
@@ -159,10 +174,10 @@ function Body({ company: presetCompany, invoice: presetInvoice, onClose }: { com
 }
 
 /** Void a payment that was entered by mistake or bounced. The row stays, struck through, with the reason. */
-export function VoidPayment({ payment, onClose }: { payment: Payment | null; onClose: () => void }) {
+export function VoidPayment({ payment, onClose, bounced }: { payment: Payment | null; onClose: () => void; bounced?: boolean }) {
   const { lang, store, toast } = usePortal();
   const fa = lang === "fa";
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(bounced ? (fa ? "چک برگشتی" : "Cheque bounced") : "");
   const [busy, setBusy] = useState(false);
   const reasons = fa ? ["اشتباه در ثبت", "چک برگشتی", "تکراری", "بازپرداخت به مشتری"] : ["Entered by mistake", "Cheque bounced", "Duplicate", "Refunded"];
   return (

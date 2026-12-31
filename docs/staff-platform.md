@@ -124,6 +124,40 @@ account that first used Google can be given a password later and keeps both.
 - The team page lists colleagues without a department and sets one with a tap;
   Sales and Finance also open the invoices.
 
+## Getting around
+
+- **Search** (`⌘K`, `Ctrl K` or `/`) is also the menu: with nothing typed it
+  lists the pages opened last and then every page; typing a page's name
+  ("حسابداری", "انبار") opens it, as well as booths, companies, store items and
+  exhibitions. A few jobs are found the same way (new invoice, enter a cost,
+  cheques, profit).
+- **Menu sections have their own colour** (operations green, sales blue,
+  finance gold, team violet) and fold with a tap on their name. The section of
+  the open page always stays open; a folded section shows how many things wait
+  in it. A thin coloured line at the top shows a page is on its way.
+
+## Accounting
+
+Six tabs, all for the selected exhibition:
+
+- **Receivables, Invoices, Payments**: as before. Each company in Receivables
+  has a **statement** (`/staff/accounting/statement/<company>`): issued invoices
+  and payments oldest first with the balance after each line, to print (with
+  stamp lines) or take to Excel. The company page links to it too.
+- **Cheques**: payments recorded as "cheque". The payment form asks for the
+  cheque's due day (coming days, not past ones). Grouped as past due (the last
+  two weeks: did it clear?), this week, within a month, later, bounced and
+  cleared. **Bounced** voids the payment with the reason "چک برگشتی", so the
+  amount is owed again and the cheque stays on record.
+- **Costs** (`expenses` table, migration `20270101090000_exhibition_expenses`):
+  what the exhibition cost, in nine kinds, paid or still to pay. Only people who
+  may handle money see them; admins delete. Until the database has the table
+  the tab says so and nothing else changes (backups stay whole).
+- **Profit and report**: sales without VAT minus costs, cash in hand (received
+  minus costs paid), money received per Persian month (cheques not yet due are
+  left out; a table view is one tap away), how people paid, and sales per
+  owner of the sales file. Logic in `src/lib/portal/accounts.ts`.
+
 ## People outside the company: access requests
 
 - The sign-in page links to **Request access** (`/fa/staff/join`). There a

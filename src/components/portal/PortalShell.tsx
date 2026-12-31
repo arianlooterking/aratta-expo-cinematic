@@ -63,7 +63,12 @@ import { IconButton, MenuItem, Popover } from "./ui";
 import { useToday } from "./useToday";
 
 type NavItem = { href: string; label: string; icon: ReactNode; match: (path: string) => boolean; badge?: number; tone?: "danger" | "brand" };
-type NavGroup = { label: string; items: NavItem[] };
+type NavGroup = { key: "ops" | "sales" | "money" | "team"; label: string; items: NavItem[] };
+
+/** Each menu section has its own colour, so a page is easy to place at a glance. */
+const GROUP_HUE: Record<NavGroup["key"], string> = { ops: "var(--p-nav-ops)", sales: "var(--p-nav-sales)", money: "var(--p-nav-money)", team: "var(--p-nav-team)" };
+const RECENT_KEY = "aratta.portal.recent";
+const FOLDED_KEY = "aratta.portal.nav.folded";
 
 /** Short names for the phone bar: six fit side by side without being cut. */
 const PHONE_TABS: Record<PhoneTab, { path: string; fa: string; en: string }> = {
@@ -137,6 +142,7 @@ function Shell({
     const icon = "size-[18px]";
     const out: NavGroup[] = [
       {
+        key: "ops",
         label: fa ? "عملیات" : "Operations",
         items: [
           { href: base, label: can.manage ? t(lang, "overview") : fa ? "میز کار من" : "My work", icon: <LayoutDashboard className={icon} />, match: (p) => p === base },
@@ -157,6 +163,7 @@ function Shell({
         ],
       },
       {
+        key: "sales",
         label: fa ? "فروش و مشتریان" : "Sales and clients",
         items: [
           { href: `${base}/crm`, label: fa ? "شرکت ها" : "Companies", icon: <Building2 className={icon} />, match: (p) => p === `${base}/crm` || (p.startsWith(`${base}/crm/`) && !p.startsWith(`${base}/crm/pipeline`)) },
@@ -181,6 +188,7 @@ function Shell({
     ];
     if (can.finance)
       out.push({
+        key: "money",
         label: fa ? "مالی" : "Finance",
         items: [
           {
@@ -209,10 +217,62 @@ function Shell({
     team.push({ href: `${base}/agents`, label: fa ? "دستیارهای بیرونی" : "Outside AI agents", icon: <Bot className={icon} />, match: (p) => p.startsWith(`${base}/agents`) });
     if (can.manage) team.push({ href: `${base}/settings`, label: t(lang, "settings"), icon: <Settings2 className={icon} />, match: (p) => p.startsWith(`${base}/settings`) });
     if (can.admin) team.push({ href: `${base}/system`, label: fa ? "وضعیت سامانه" : "System check", icon: <Activity className={icon} />, match: (p) => p.startsWith(`${base}/system`) });
-    out.push({ label: fa ? "تیم و سازمان" : "Team and setup", items: team });
+    out.push({ key: "team", label: fa ? "تیم و سازمان" : "Team and setup", items: team });
     return out;
   }, [base, lang, fa, can.finance, can.manage, can.admin, today.followUps, today.overdueInvoices, today.myTasksDue, openProblems, chat.badge, chat.mentions, accessRequests, newInquiries]);
   const nav = groups.flatMap((g) => g.items);
+  const [foldedRaw, setFolded] = usePersistentState<string>(FOLDED_KEY, "");
+  const folded = useMemo(() => new Set(foldedRaw.split(",").filter(Boolean)), [foldedRaw]);
+  const toggleGroup = (key: string) => {
+    const next = new Set(folded);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setFolded([...next].join(","));
+  };
+
+  // The pages someone opened last, newest first, for the search window.
+  const [recentRaw, setRecent] = usePersistentState<string>(RECENT_KEY, "");
+  const current = nav.find((n) => n.match(pathname));
+  useEffect(() => {
+    if (!current) return;
+    const list = recentRaw.split("|").filter(Boolean);
+    if (list[0] === current.href) return;
+    setRecent([current.href, ...list.filter((h) => h !== current.href)].slice(0, 6).join("|"));
+  }, [current, recentRaw, setRecent]);
+  const pages = useMemo(
+    () => groups.flatMap((g) => g.items.map((i) => ({ href: i.href, label: i.label, icon: i.icon, group: g.label, hue: GROUP_HUE[g.key] }))),
+    [groups],
+  );
+  const currentHref = current?.href;
+  const recent = useMemo(() => recentRaw.split("|").filter((h) => h && h !== currentHref), [recentRaw, currentHref]);
+
+  // A thin line at the top from a click on a link until the next page shows.
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const here = `${pathname}?${search?.toString() ?? ""}`;
+  const [shownAt, setShownAt] = useState(here);
+  if (shownAt !== here) {
+    setShownAt(here);
+    setLeaving(null);
+  }
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement | null)?.closest?.("a");
+      if (!a || a.target || a.hasAttribute("download")) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin || !url.pathname.startsWith("/fa/staff") && !url.pathname.startsWith("/en/staff")) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      setLeaving(url.pathname + url.search);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+  // Never leave the line hanging if a page is slow or the click went nowhere.
+  useEffect(() => {
+    if (!leaving) return;
+    const stop = setTimeout(() => setLeaving(null), 8000);
+    return () => clearTimeout(stop);
+  }, [leaving]);
   const tabs = phoneTabs(user, can).map((key) => {
     const { path, fa: labelFa, en } = PHONE_TABS[key];
     return { ...nav.find((n) => n.href === `${base}${path}`)!, label: fa ? labelFa : en };
@@ -223,6 +283,14 @@ function Shell({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen(true);
+        return;
+      }
+      // "/" also opens it, unless someone is typing.
+      const el = e.target as HTMLElement | null;
+      const typing = el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+      if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setSearchOpen(true);
       }
@@ -261,10 +329,26 @@ function Shell({
         <QuickAdd variant="sidebar" />
       </div>
       <div className="mt-2 grid gap-3" data-tour="nav">
-        {groups.map((g) => (
-          <div key={g.label} className="grid gap-0.5">
-            <p className="px-3 pb-0.5 pt-1 text-[11px] font-semibold text-p-side-muted/80">{g.label}</p>
-            {g.items.map((item) => {
+        {groups.map((g) => {
+          const hue = GROUP_HUE[g.key];
+          const holdsActive = g.items.some((i) => i.match(pathname));
+          // The section of the open page always stays open.
+          const isFolded = folded.has(g.key) && !holdsActive;
+          const waiting = g.items.reduce((n, i) => n + (i.badge ?? 0), 0);
+          return (
+          <div key={g.key} className="grid gap-0.5" style={{ "--hue": hue } as React.CSSProperties}>
+            <button
+              type="button"
+              onClick={() => toggleGroup(g.key)}
+              aria-expanded={!isFolded}
+              className="group flex items-center gap-2 rounded-lg px-3 pb-0.5 pt-1 text-start text-[11px] font-semibold text-p-side-muted/80 hover:text-p-side-ink"
+            >
+              <span className="size-1.5 rounded-full bg-[var(--hue)]" aria-hidden />
+              <span className="flex-1">{g.label}</span>
+              {isFolded && waiting ? <span className="tabular rounded-full bg-white/10 px-1.5 text-[10px] text-p-side-ink">{num(lang, waiting)}</span> : null}
+              <ChevronDown className={cn("size-3.5 opacity-0 transition-[transform,opacity] group-hover:opacity-100 group-focus-visible:opacity-100", isFolded && "-rotate-90 opacity-100 rtl:rotate-90")} />
+            </button>
+            {isFolded ? null : g.items.map((item) => {
               const active = item.match(pathname);
               return (
                 <Link
@@ -273,11 +357,13 @@ function Shell({
                   onClick={closeDrawer}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
+                    "relative flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
                     active ? "bg-white/10 text-white" : "text-p-side-muted hover:bg-p-side-hover hover:text-p-side-ink",
+                    leaving && leaving.split("?")[0] === item.href.split("?")[0] && !active && "bg-p-side-hover text-p-side-ink",
                   )}
                 >
-                  <span className={active ? "text-[#e3bd77]" : ""}>{item.icon}</span>
+                  {active ? <span className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-[var(--hue)]" aria-hidden /> : null}
+                  <span className={cn("transition-colors", active ? "text-[var(--hue)]" : "text-[color-mix(in_oklab,var(--hue)_70%,transparent)]")}>{item.icon}</span>
                   <span className="flex-1">{item.label}</span>
                   {item.badge ? (
                     <span className={cn("tabular grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold", item.tone === "danger" ? "bg-p-danger text-white" : "bg-[#e3bd77] text-[#0b1d18]")}>
@@ -288,7 +374,8 @@ function Shell({
               );
             })}
           </div>
-        ))}
+          );
+        })}
       </div>
       <TodayCard today={today} base={base} onNavigate={closeDrawer} />
       <div className="mt-auto grid gap-0.5 pt-4">
@@ -422,7 +509,8 @@ function Shell({
         </nav>
       </div>
 
-      <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
+      {leaving ? <div className="route-progress" role="progressbar" aria-label={fa ? "در حال باز شدن" : "Opening"} /> : null}
+      <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} pages={pages} recent={recent} />
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6 print:hidden">
         {toasts.map((toast) => (
