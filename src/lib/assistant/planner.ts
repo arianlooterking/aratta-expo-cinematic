@@ -11,7 +11,7 @@ import { quantityPatch } from "../portal/furniture.ts";
 import type { AnyRow } from "../portal/store.ts";
 import type { PortalTable } from "../portal/types";
 import type { Attachment } from "./files.ts";
-import { columnOf, mayWrite, REPORTS, THING_NAMES, THINGS, type Asker, type Field, type ThingName } from "./spec.ts";
+import { columnOf, mayWrite, REPORTS, SPILL, THING_NAMES, THINGS, type Asker, type Field, type ThingName } from "./spec.ts";
 
 export type Op =
   | { kind: "insert"; table: PortalTable; row: AnyRow }
@@ -380,7 +380,7 @@ export class Planner {
       website: thing === "news" || visible,
       path: this.pathOf(thing, row),
     });
-    return this.told(step, { id });
+    return this.told(step, { id, wrote: Object.keys(v) });
   }
 
   private pathOf(thing: ThingName, row: AnyRow): string | undefined {
@@ -429,7 +429,7 @@ export class Planner {
       if (patch.deal_id) {
         const deal = await this.find("sales_file", patch.deal_id);
         if (deal.exhibition_id !== row.exhibition_id) throw new Refusal("That sales file is for another exhibition than this booth.");
-        if (row.deal_id && row.deal_id !== patch.deal_id) throw new Refusal(`This booth belongs to another company already (sales file ${row.deal_id}). Ask the person before moving it. If they agree, free it first with sales_file_id null.`);
+        if (row.deal_id && row.deal_id !== patch.deal_id) throw new Refusal(`This booth belongs to another company already (sales file ${row.deal_id}). Ask the person before moving it. If they agree, free it first with sales_file_id "".`);
       }
       // A booth never stays sold without a company, or free with one.
       const status = v.status !== undefined ? null : patch.deal_id === null && row.deal_id ? "available" : patch.deal_id && ["available", "held"].includes(String(row.status)) ? "reserved" : null;
@@ -459,7 +459,7 @@ export class Planner {
     const visible = thing === "news" ? Boolean(row.published || patch.published) : thing === "exhibition" ? Boolean(row.website_listed || patch.website_listed) && Object.keys(patch).some((k) => ON_WEBSITE.has(k)) : false;
     const website = thing === "news" || (thing === "exhibition" && Object.keys(patch).some((k) => k.startsWith("website_") || k === "registration_open"));
     const step = await this.add({ thing, action: "change", title: await this.nameOf(thing, row), changes, ops: [{ kind: "update", table: THINGS[thing].table, id: row.id, patch, before }], visible, website, path: this.pathOf(thing, row) });
-    return this.told(step, { id: row.id });
+    return this.told(step, { id: row.id, wrote: Object.keys(v) });
   }
 
   private async lookUp(args: Record<string, unknown>) {
@@ -558,6 +558,7 @@ export class Planner {
     try {
       if (!args || typeof args !== "object" || Array.isArray(args)) throw new Refusal("The arguments must be a JSON object.");
       const a = args as Record<string, unknown>;
+      if (SPILL.test(JSON.stringify(a))) throw new Refusal("The call arrived damaged: one value holds pieces of other fields. Send it again, with every field on its own.");
       if (name === "look_up") return await this.lookUp(a);
       if (name === "read_file") return this.readFile(a);
       if (name === "report") return await this.report(a);

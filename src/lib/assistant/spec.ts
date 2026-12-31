@@ -209,7 +209,7 @@ export const THINGS: Record<ThingName, Thing> = {
     change: true,
     fields: {
       status: choice(L("وضعیت", "Status"), boothStatusLabel, { about: "contracted means sold. reserved, contracted and paid need a sales file." }),
-      sales_file_id: ref(L("پرونده فروش", "Sales file"), "sales_file", { about: "The company's sales file for the same exhibition. null frees the booth." }),
+      sales_file_id: ref(L("پرونده فروش", "Sales file"), "sales_file", { about: "The company's sales file for the same exhibition. Empty text (\"\") frees the booth." }),
       manager_ids: { type: "refs", label: L("مسئولان غرفه", "Booth managers"), to: "colleague", about: "The full new list of colleagues responsible." },
       notes: long(L("یادداشت", "Notes"), 2000),
     },
@@ -322,28 +322,33 @@ export const THING_NAMES = Object.keys(THINGS) as ThingName[];
 export const COLUMN: Record<string, string> = { sales_file_id: "deal_id", picture: "image_path" };
 export const columnOf = (field: string) => COLUMN[field] ?? field;
 
+/** Marks some models put around the fields of a call. They never belong in a value: see mendArguments. */
+export const SPILL = /<\/?arg_(?:key|value)>/;
+
 type Schema = { type: "object"; properties: Record<string, unknown>; required: string[]; additionalProperties: false };
 export type ToolDefinition = { type: "function"; function: { name: string; description: string; parameters: Schema } };
 
+// One plain type per field. Open models mix up the fields of a call when a type is a
+// choice such as ["string", "null"], so an empty text stands for "nothing" instead.
 function schemaOf(name: string, f: Field): Record<string, unknown> {
   const notes = [f.label.en, f.about].filter(Boolean).join(". ");
   switch (f.type) {
     case "number":
-      return { type: ["number", "null"], description: notes };
+      return { type: "number", description: notes };
     case "whole":
       return { type: "integer", description: notes };
     case "yesno":
       return { type: "boolean", description: notes };
     case "day":
-      return { type: ["string", "null"], description: `${notes}. YYYY-MM-DD, Solar Hijri (1405-11-05) or Gregorian (2027-01-25).` };
+      return { type: "string", description: `${notes}. YYYY-MM-DD, Solar Hijri (1405-11-05) or Gregorian (2027-01-25).` };
     case "choice":
       return { type: "string", enum: Object.keys(f.options!), description: notes };
     case "ref":
-      return { type: ["string", "null"], description: `${notes}. The id of a ${f.to}, from look_up or from an earlier call.` };
+      return { type: "string", description: `${notes}. The id of a ${f.to}, from look_up or from an earlier call.` };
     case "refs":
       return { type: "array", items: { type: "string" }, description: `${notes} Ids of ${f.to}s.` };
     default:
-      return { type: ["string", "null"], description: `${notes}${f.max ? ` (up to ${f.max} characters)` : ""}` };
+      return { type: "string", description: `${notes}${f.max ? ` (up to ${f.max} characters)` : ""}` };
   }
 }
 
@@ -422,7 +427,7 @@ export function toolDefinitions(who: Asker = { role: "owner", departments: [] })
       out.push(
         tool(
           `change_${name}`,
-          `Change an existing ${t.label.en.toLowerCase()}. Saves at once. Give only the fields that change. ${t.about}`,
+          `Change an existing ${t.label.en.toLowerCase()}. Saves at once. Give only the fields that change; an empty text (\"\") clears a field. ${t.about}`,
           { id: { type: "string", description: `The id of the ${name}.` }, ...Object.fromEntries(pick("change").map(([k, f]) => [k, schemaOf(k, f)])) },
           ["id"],
         ),

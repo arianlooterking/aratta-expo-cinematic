@@ -3,7 +3,7 @@
 // choose one that is allowed and reachable where it works. A second one can
 // stand in when the first doesn't answer.
 import type { ChatMessage, ContentPart, ToolCall } from "./conversation.ts";
-import type { ToolDefinition } from "./spec.ts";
+import { SPILL, type ToolDefinition } from "./spec.ts";
 
 export type Provider = { url: string; key: string | null; model: string; vision: boolean; which: "main" | "backup"; effort?: string };
 type Env = Record<string, string | undefined>;
@@ -34,8 +34,54 @@ export class ProviderError extends Error {
   }
 }
 
+/**
+ * GLM writes a call as <arg_key>status</arg_key><arg_value>contracted</arg_value>.
+ * When it slips on one mark, the service leaves the rest of the call inside the
+ * value before it: {"id":"b1</arg_value><arg_key>status</arg_key>\t\"contracted\""}.
+ * This takes such a value apart again. Anything that doesn't fit exactly stays as
+ * it is, and the portal then asks for the call once more.
+ */
+export function mendArguments(args: string, fields: Record<string, unknown> | undefined): string {
+  if (!fields || !SPILL.test(args)) return args;
+  let given: unknown;
+  try {
+    given = JSON.parse(args);
+  } catch {
+    return args;
+  }
+  if (!given || typeof given !== "object" || Array.isArray(given)) return args;
+  const out = new Map<string, unknown>();
+  for (const [key, value] of Object.entries(given)) {
+    if (typeof value !== "string" || !SPILL.test(value)) {
+      if (out.has(key)) return args;
+      out.set(key, value);
+      continue;
+    }
+    const [head, ...rest] = value.split("<arg_key>");
+    const parts = [[key, head.replace(/<\/arg_value>\s*$/, "")], ...rest.map((r) => r.replace(/<\/arg_value>\s*$/, "").split("</arg_key>"))];
+    for (const part of parts) {
+      if (part.length !== 2) return args;
+      const name = part[0].trim();
+      const words = part[1].replace(/^\s*<arg_value>/, "").trim();
+      if (!Object.hasOwn(fields, name) || out.has(name) || SPILL.test(words)) return args;
+      out.set(name, plainValue(words, (fields[name] as { type?: unknown } | null)?.type));
+    }
+  }
+  return JSON.stringify(Object.fromEntries(out));
+}
+
+/** A value written as JSON ("contracted", 4, ["s1"]) or as bare words. */
+function plainValue(words: string, type: unknown): unknown {
+  try {
+    const v: unknown = JSON.parse(words);
+    return type === "string" && typeof v !== "string" ? words : v;
+  } catch {
+    return words;
+  }
+}
+
 /** The answer in one shape. Open models sometimes print their thinking, or give arguments as an object. */
-export function readReply(json: unknown): Omit<Reply, "by"> | null {
+export function readReply(json: unknown, tools: readonly ToolDefinition[] = []): Omit<Reply, "by"> | null {
   const message = (json as { choices?: Array<{ message?: { content?: unknown; tool_calls?: unknown } }> } | null)?.choices?.[0]?.message;
   if (!message || typeof message !== "object") return null;
   const raw = typeof message.content === "string" ? message.content : Array.isArray(message.content) ? message.content.map((p) => (p as { text?: string }).text ?? "").join("") : "";
@@ -44,7 +90,9 @@ export function readReply(json: unknown): Omit<Reply, "by"> | null {
     const f = (c as { id?: unknown; function?: { name?: unknown; arguments?: unknown } }).function;
     if (typeof f?.name !== "string") return [];
     const id = (c as { id?: unknown }).id;
-    return [{ id: typeof id === "string" && id ? id : `call_${i}`, type: "function", function: { name: f.name, arguments: typeof f.arguments === "string" ? f.arguments : JSON.stringify(f.arguments ?? {}) } }];
+    const args = typeof f.arguments === "string" ? f.arguments : JSON.stringify(f.arguments ?? {});
+    const fields = tools.find((t) => t.function.name === f.name)?.function.parameters.properties;
+    return [{ id: typeof id === "string" && id ? id : `call_${i}`, type: "function", function: { name: f.name, arguments: mendArguments(args, fields) } }];
   });
   return content || tool_calls.length ? { content, tool_calls } : null;
 }
@@ -82,7 +130,7 @@ async function askOne(p: Provider, messages: unknown[], tools: ToolDefinition[],
   if (response.status === 401 || response.status === 403) throw new ProviderError("key");
   if (response.status === 429 || response.status === 402) throw new ProviderError("busy");
   if (isTooLong(response.status, body)) throw new ProviderError("too-long");
-  const reply = response.ok ? readReply(body) : null;
+  const reply = response.ok ? readReply(body, tools) : null;
   if (!reply) throw new ProviderError("failed");
   return { ...reply, by: p.which };
 }

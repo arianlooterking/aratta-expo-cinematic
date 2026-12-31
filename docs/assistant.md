@@ -117,5 +117,13 @@ messages with seven or eight jobs each, invented companies, one answer per model
 | `deepseek/deepseek-v4.1-flash` | a task in the wrong year | 30 to 50 s | 800 to 1,900 toman |
 
 The year mistakes were gone once the prompt gave dates in both calendars and a list
-of the next days, which it now does. The test page has no real tool calls, so the
-list above still has to be tried with the connected assistant.
+of the next days, which it now does.
+
+With the connected assistant, 2026-12-31 (`z-ai/glm-5.3-flash`, 28 requests, real
+tool calls answered from invented records, nothing saved): all the tests above were
+handled as expected, 2 to 5 seconds a step and 6 to 32 seconds a request. One fault
+showed. When it sold a booth, the service left two fields of the call run together
+(`"n1</arg_value><arg_key>status…"`) in 3 of 4 tries. `mendArguments` in
+`src/lib/assistant/provider.ts` takes such a call apart, the portal refuses one that
+can't be repaired, and the tools now give every field one plain type, because a
+choice such as text or null set it off.

@@ -10,7 +10,7 @@ import { AskError, converse, outcomeMessage, shortAnswer, trim, userMessage } fr
 import { docxToText, pdfLines, sheetsToText, uniqueName } from "../src/lib/assistant/files.ts";
 import { AT_ONCE, Planner, readDay, withDependents, withNeeds } from "../src/lib/assistant/planner.ts";
 import { assistantPrompt } from "../src/lib/assistant/prompt.ts";
-import { askProviders, ProviderError, providers, readMessages, readReply } from "../src/lib/assistant/provider.ts";
+import { askProviders, mendArguments, ProviderError, providers, readMessages, readReply } from "../src/lib/assistant/provider.ts";
 import { mayTakeBack, REPORTS, THINGS, toolDefinitions } from "../src/lib/assistant/spec.ts";
 import { QUESTIONS } from "../src/lib/portal/answers.ts";
 
@@ -276,6 +276,7 @@ test("wrong ids, values, dates and doubles are refused with a reason the AI can 
   await bad("delete_company", { id: "c1" }, /no tool/);
   await bad("look_up", { what: "invoice" }, /must be one of/);
   await bad("create_task", null, /JSON object/);
+  await bad("change_booth", { id: "b1", notes: "x</arg_value><arg_key>price</arg_key>1" }, /arrived damaged/);
   assert.equal(o.planner.steps.length, 0);
   assert.equal((await o.planner.run("change_booth", { id: "b1", status: "available" })).saved, false);
 });
@@ -465,6 +466,23 @@ test("any common AI service can be connected, with a second one standing in", as
   assert.ok(quiet.mock.calls.every((c) => !JSON.stringify(c.arguments).includes("test-only")));
   assert.deepEqual(readReply({ choices: [{ message: { tool_calls: [{ function: { name: "look_up", arguments: { what: "task" } } }] } }] }).tool_calls, [call("call_0", "look_up", { what: "task" })]);
   assert.equal(readReply({ choices: [{ message: { content: "<think>never ends" } }] }), null);
+});
+
+test("a call whose fields ran together is taken apart, or sent back when it can't be", () => {
+  const tools = toolDefinitions();
+  const reply = (name, args) => JSON.parse(readReply({ choices: [{ message: { tool_calls: [{ id: "1", function: { name, arguments: args } }] } }] }, tools).tool_calls[0].function.arguments);
+  // As the service sent it on 2026-12-31.
+  assert.deepEqual(reply("change_booth", { id: "b1", sales_file_id: 'd1</arg_value><arg_key>status</arg_key>\t"contracted"' }), { id: "b1", sales_file_id: "d1", status: "contracted" });
+  assert.deepEqual(reply("create_furniture", { booth_id: "b1</arg_value>\n<arg_key>item_id</arg_key>\n<arg_value>i1</arg_value>\n<arg_key>quantity</arg_key>\n<arg_value>4</arg_value>" }), { booth_id: "b1", item_id: "i1", quantity: 4 });
+  // A phone number stays text, a list stays a list, and an untouched call isn't rewritten.
+  assert.deepEqual(reply("change_company", { id: "c1</arg_value><arg_key>phone</arg_key><arg_value>9120000000" }), { id: "c1", phone: "9120000000" });
+  assert.deepEqual(reply("change_booth", { id: 'b1</arg_value><arg_key>manager_ids</arg_key>["s2"]' }), { id: "b1", manager_ids: ["s2"] });
+  assert.equal(mendArguments('{ "id": "b1" }', { id: {} }), '{ "id": "b1" }');
+  // Unknown or doubled fields and loose marks are left for the portal to refuse.
+  for (const broken of [{ id: "b1</arg_value><arg_key>price</arg_key>1" }, { id: "b1</arg_value><arg_key>id</arg_key>b2" }, { id: "b1", status: "paid", notes: "x</arg_value><arg_key>status</arg_key>held" }, { id: "b1", notes: "a</arg_value>b" }, { id: "b1</arg_value><arg_key>notes" }]) assert.deepEqual(reply("change_booth", broken), broken);
+  assert.equal(mendArguments("{broken <arg_key>", { id: {} }), "{broken <arg_key>");
+  // No field offers a choice of types: that is what made the calls run together.
+  for (const t of tools) for (const [k, f] of Object.entries(t.function.parameters.properties)) assert.equal(typeof f.type, "string", `${t.function.name}.${k}`);
 });
 
 test("the server takes only the portal's messages and adds the rules itself", async () => {
