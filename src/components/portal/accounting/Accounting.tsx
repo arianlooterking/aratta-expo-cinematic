@@ -156,9 +156,9 @@ function Kpis() {
   return (
     <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" data-tour="acc-kpis">
       {tiles.map((t) => (
-        <Card key={t.label} className="grid min-w-0 content-start gap-1 p-3 sm:p-4">
+        <Card key={t.label} className="@container grid min-w-0 content-start gap-1 p-3 sm:p-4">
           <span className="text-xs font-medium text-p-ink-3">{t.label}</span>
-          <span className={cn("truncate text-xl font-bold leading-tight sm:text-2xl", t.tone)} title={money(lang, t.value, currency)}>
+          <span className={cn("truncate text-xl font-bold leading-tight @min-[11rem]:text-2xl", t.tone)} title={money(lang, t.value, currency)}>
             {compact(lang, t.value)}
           </span>
           {t.progress != null ? <Progress value={t.progress} tone="ok" className="my-0.5" label={t.hint} /> : null}

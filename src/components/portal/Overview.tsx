@@ -18,7 +18,7 @@ import {
 import { useMemo } from "react";
 import { cn } from "@/lib/cn";
 import { countdownText } from "@/lib/portal/countdown";
-import { area, compact, date, daysUntil, moneyCompact, num, percent, pick, relativeTime, sep } from "@/lib/portal/format";
+import { area, compact, currencyName, date, daysUntil, moneyCompact, num, percent, pick, relativeTime, sep } from "@/lib/portal/format";
 import { boothStatusLabel, dealStageLabel } from "@/lib/portal/i18n";
 import { dueFollowUps, summariseMoney, summariseSpace, type Phase } from "@/lib/portal/metrics";
 import type { BoothStatus, DealStage } from "@/lib/portal/types";
@@ -159,7 +159,8 @@ export function Overview() {
         <Kpi
           icon={<Banknote className="size-4" />}
           label={fa ? "وصول شده" : "Collected"}
-          value={moneyCompact(lang, data.money.paid, currency)}
+          value={compact(lang, data.money.paid)}
+          unit={currencyName(lang, currency)}
           detail={`${fa ? "از" : "of"} ${moneyCompact(lang, data.money.invoiced, currency)} ${fa ? "فاکتور" : "invoiced"}`}
           progress={data.money.invoiced ? data.money.paid / data.money.invoiced : 0}
           tone="ok"
@@ -167,7 +168,8 @@ export function Overview() {
         <Kpi
           icon={<AlertTriangle className="size-4" />}
           label={fa ? "مانده طلب" : "Outstanding"}
-          value={moneyCompact(lang, Math.max(0, data.money.balance), currency)}
+          value={compact(lang, Math.max(0, data.money.balance))}
+          unit={currencyName(lang, currency)}
           detail={fa ? `${num(lang, data.money.debtors)} شرکت بدهکار` : `${data.money.debtors} companies owe`}
           tone="warn"
         />
@@ -382,6 +384,7 @@ function Kpi({
   icon,
   label,
   value,
+  unit,
   detail,
   progress,
   tone,
@@ -390,6 +393,8 @@ function Kpi({
   icon: React.ReactNode;
   label: string;
   value: string;
+  /** The currency, drawn smaller: it moves to the next line when the card is narrow. */
+  unit?: string;
   detail: string;
   progress?: number;
   tone: "brand" | "ok" | "warn" | "info";
@@ -397,13 +402,16 @@ function Kpi({
 }) {
   const iconTone = { brand: "bg-p-brand-soft text-p-brand", ok: "bg-p-ok-soft text-p-ok", warn: "bg-p-warn-soft text-p-warn", info: "bg-p-info-soft text-p-info" }[tone];
   return (
-    <Card className="flex flex-col gap-3 p-4">
+    <Card className="@container flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="line-clamp-2 text-[13px] leading-5 font-medium text-p-ink-2">{label}</span>
         <span className={cn("grid size-8 shrink-0 place-items-center rounded-xl", iconTone)}>{icon}</span>
       </div>
       <div>
-        <p className="tabular text-xl font-bold tracking-tight sm:text-2xl">{value}</p>
+        <p className="tabular text-xl font-bold tracking-tight @min-[11rem]:text-2xl">
+          <span className="whitespace-nowrap">{value}</span>
+          {unit ? <span className="text-sm font-semibold tracking-normal text-p-ink-2"> {unit}</span> : null}
+        </p>
         <p className="mt-0.5 truncate text-xs text-p-ink-3">{detail}</p>
       </div>
       {progress !== undefined ? <Progress value={progress} tone={tone === "warn" ? "warn" : tone} /> : null}

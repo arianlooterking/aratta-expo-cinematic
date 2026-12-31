@@ -95,7 +95,8 @@ export function SetupCard({ prominent = false }: { prominent?: boolean }) {
         ) : null}
       </div>
       <ol className="divide-y divide-p-line border-t border-p-line">
-        {steps.map((s) => {
+        {/* On the overview only what is left: the work of the day comes first there. */}
+        {steps.filter((s) => prominent || !s.done).map((s) => {
           const current = s === next;
           const body = (
             <>
