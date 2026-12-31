@@ -267,8 +267,8 @@ function StoreRoom({ item }: { item: string | null }) {
           />
         </Card>
       ) : (
-        <Card className="overflow-hidden p-0">
-          <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_9.5rem_7rem_7rem_7rem_8rem] gap-3 border-b border-p-line bg-p-surface-2 px-4 py-2.5 text-xs font-medium text-p-ink-3 md:grid">
+        <Card className="@container overflow-hidden p-0">
+          <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_8rem_4.5rem_5.5rem_4rem_7rem] gap-3 border-b border-p-line bg-p-surface-2 px-4 py-2.5 text-xs font-medium text-p-ink-3 @2xl:grid">
             <span>{fa ? "تجهیز" : "Item"}</span>
             <span className="text-center">{fa ? "موجودی کل" : "In stock"}</span>
             <span className="text-end">{fa ? "در غرفه ها" : "At booths"}</span>
@@ -322,7 +322,7 @@ function ItemRow({ item, stock, picked, onOpen, onShift }: { item: InventoryItem
     </span>
   );
   return (
-    <li className={cn("flex items-center gap-3 px-3 py-2.5 md:grid md:grid-cols-[minmax(0,1fr)_9.5rem_7rem_7rem_7rem_8rem] md:px-4", picked ? "bg-p-brand-soft" : "hover:bg-p-surface-2")}>
+    <li className={cn("flex items-center gap-3 px-3 py-2.5 @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_8rem_4.5rem_5.5rem_4rem_7rem] @2xl:px-4", picked ? "bg-p-brand-soft" : "hover:bg-p-surface-2")}>
       <button type="button" onClick={onOpen} aria-pressed={picked ?? undefined} className="flex min-w-0 flex-1 items-center gap-3 text-start">
         {picked === null ? null : (
           <span className={cn("grid size-5 shrink-0 place-items-center rounded-md border", picked ? "border-p-brand bg-p-brand text-p-brand-ink" : "border-p-line-strong")}>{picked ? <Check className="size-3.5" /> : null}</span>
@@ -335,7 +335,7 @@ function ItemRow({ item, stock, picked, onOpen, onShift }: { item: InventoryItem
           <span className="block text-xs text-p-ink-3">
             {[equipmentCategoryLabel[item.category][lang], item.item_code ? `${fa ? "کد" : "code"} ${item.item_code}` : null, item.returnable ? null : fa ? "مصرفی" : "consumable"].filter(Boolean).join(sep(lang))}
           </span>
-          <span className="mt-0.5 block text-xs text-p-ink-2 md:hidden">
+          <span className="mt-0.5 block text-xs text-p-ink-2 @2xl:hidden">
             {fa ? "آزاد" : "Free"} {free}
             {stock.out ? `${sep(lang)}${fa ? "در غرفه ها" : "at booths"} ${num(lang, stock.out)}` : ""}
             {stock.waiting ? `${sep(lang)}${fa ? "در نوبت" : "to deliver"} ${num(lang, stock.waiting)}` : ""}
@@ -343,10 +343,10 @@ function ItemRow({ item, stock, picked, onOpen, onShift }: { item: InventoryItem
         </span>
       </button>
       {counter}
-      <span className="tabular hidden text-end text-sm text-p-ink-2 md:block">{stock.out ? num(lang, stock.out) : "—"}</span>
-      <span className="tabular hidden text-end text-sm text-p-ink-2 md:block">{stock.waiting ? num(lang, stock.waiting) : "—"}</span>
-      <span className="hidden text-end text-sm md:block">{free}</span>
-      <span className="tabular hidden text-end text-sm text-p-ink-2 md:block">{item.rental_rate ? num(lang, item.rental_rate) : "—"}</span>
+      <span className="tabular hidden text-end text-sm text-p-ink-2 @2xl:block">{stock.out ? num(lang, stock.out) : "—"}</span>
+      <span className="tabular hidden text-end text-sm text-p-ink-2 @2xl:block">{stock.waiting ? num(lang, stock.waiting) : "—"}</span>
+      <span className="hidden text-end text-sm @2xl:block">{free}</span>
+      <span className="tabular hidden text-end text-sm text-p-ink-2 @2xl:block">{item.rental_rate ? num(lang, item.rental_rate) : "—"}</span>
     </li>
   );
 }

@@ -29,6 +29,9 @@ import { PageHeader, STAGES } from "./shared";
 
 type View = "board" | "followups";
 
+/** Cards drawn per stage before "show more". */
+const CARDS = 60;
+
 /** The stage strip opens with the chosen stage in view. */
 function showActiveStage(strip: HTMLDivElement | null) {
   const active = strip?.querySelector<HTMLElement>("[aria-selected=true]");
@@ -65,6 +68,8 @@ export function Pipeline() {
   const [lost, setLost] = useState<Deal | null>(null);
   const [logFor, setLogFor] = useState<Company | null>(null);
   const [adding, setAdding] = useState(false);
+  /** How many cards of a stage are drawn: hundreds at once make the board slow. */
+  const [drawn, setDrawn] = useState<Partial<Record<DealStage, number>>>({});
   const board = useRef<HTMLDivElement>(null);
   const dealValue = useDealValue();
   const currency = x.exhibition?.currency ?? "IRR";
@@ -104,6 +109,19 @@ export function Pipeline() {
   // On a phone one stage shows at a time: the one picked, else the first with files in it.
   const phoneStage = stageChoice ?? STAGES.find((stage) => byStage.get(stage)!.length) ?? STAGES[0];
   const weighted = open.reduce((s, d) => s + weightedValue({ ...d, estimated_value: dealValue(d) }), 0);
+
+  const more = (stage: DealStage) => {
+    const now = drawn[stage] ?? CARDS;
+    const left = byStage.get(stage)!.length - now;
+    if (left <= 0) return null;
+    return (
+      <li>
+        <Button className="w-full" onClick={() => setDrawn((d) => ({ ...d, [stage]: now + CARDS * 2 }))}>
+          {fa ? `نمایش بیشتر (${num(lang, left)} پرونده دیگر)` : `Show more (${num(lang, left)} left)`}
+        </Button>
+      </li>
+    );
+  };
 
   if (!x.ready)
     return (
@@ -194,7 +212,7 @@ export function Pipeline() {
           </div>
           {byStage.get(phoneStage)!.length ? (
             <ul className="mt-3 grid gap-2">
-              {byStage.get(phoneStage)!.map((d) => (
+              {byStage.get(phoneStage)!.slice(0, drawn[phoneStage] ?? CARDS).map((d) => (
                 <DealCard
                   key={d.id}
                   deal={d}
@@ -205,6 +223,7 @@ export function Pipeline() {
                   value={dealValue(d)}
                 />
               ))}
+              {more(phoneStage)}
             </ul>
           ) : (
             <Card className="mt-3">
@@ -257,7 +276,7 @@ export function Pipeline() {
                   </header>
                   {sum ? <p className="tabular px-3 pb-2 text-[11px] text-p-ink-3">{compact(lang, sum)}</p> : null}
                   <ul className="thin-scroll grid max-h-[calc(100dvh-20rem)] min-h-24 content-start gap-2 overflow-y-auto px-2 pb-2">
-                    {list.map((d) => (
+                    {list.slice(0, drawn[stage] ?? CARDS).map((d) => (
                       <DealCard
                         key={d.id}
                         deal={d}
@@ -272,6 +291,7 @@ export function Pipeline() {
                         value={dealValue(d)}
                       />
                     ))}
+                    {more(stage)}
                   </ul>
                 </section>
               );

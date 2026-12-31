@@ -267,21 +267,23 @@ function DealCard({ companyId }: { companyId: string }) {
               {deal.lost_reason}
             </p>
           ) : null}
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {[
-              [fa ? "غرفه ها" : "Booths", booths.length ? booths.map((b) => b.code).join(", ") : "—"],
-              [fa ? "متراژ" : "Area", booths.length ? `${num(lang, booths.reduce((s, b) => s + b.area_m2, 0))} m²` : deal.expected_area_m2 ? `~${num(lang, deal.expected_area_m2)} m²` : "—"],
-              [fa ? "فاکتور شده" : "Invoiced", compact(lang, balance.invoiced)],
-              [fa ? "مانده" : "Balance", compact(lang, balance.balance)],
-            ].map(([k, v], i) => (
-              <div key={i} className="rounded-xl bg-p-surface-2 px-3 py-2">
-                <dt className="text-[11px] text-p-ink-3">{k}</dt>
-                <dd className={cn("tabular truncate text-sm font-semibold", i === 3 && balance.balance > 0 && "text-p-warn")} dir={i === 0 ? "ltr" : undefined}>
-                  {v}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div className="@container">
+            <dl className="grid grid-cols-2 gap-2 @md:grid-cols-4">
+              {[
+                [fa ? "غرفه ها" : "Booths", booths.length ? booths.map((b) => b.code).join(", ") : "—"],
+                [fa ? "متراژ" : "Area", booths.length ? `${num(lang, booths.reduce((s, b) => s + b.area_m2, 0))} m²` : deal.expected_area_m2 ? `~${num(lang, deal.expected_area_m2)} m²` : "—"],
+                [fa ? "فاکتور شده" : "Invoiced", compact(lang, balance.invoiced)],
+                [fa ? "مانده" : "Balance", compact(lang, balance.balance)],
+              ].map(([k, v], i) => (
+                <div key={i} className="rounded-xl bg-p-surface-2 px-3 py-2">
+                  <dt className="text-[11px] text-p-ink-3">{k}</dt>
+                  <dd className={cn("tabular truncate text-sm font-semibold", i === 3 && balance.balance > 0 && "text-p-warn")} dir={i === 0 ? "ltr" : undefined}>
+                    {v}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
           <DealFields deal={deal} key={deal.id + deal.updated_at} />
           <div className="flex flex-wrap items-center gap-2 text-xs text-p-ink-3">
             {deal.last_contact_at ? <span>{fa ? `آخرین تماس ${relativeTime(lang, deal.last_contact_at)}` : `Last contact ${relativeTime(lang, deal.last_contact_at)}`}</span> : null}

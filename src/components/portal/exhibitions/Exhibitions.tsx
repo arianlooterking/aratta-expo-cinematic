@@ -120,7 +120,7 @@ export function Exhibitions() {
             { value: "held", label: fa ? "برگزار شده" : "Held" },
           ]}
         />
-        <label className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-p-line bg-p-surface px-3 focus-within:border-p-brand sm:max-w-sm">
+        <label className="flex h-11 shrink-0 items-center gap-2 rounded-xl border border-p-line bg-p-surface px-3 focus-within:border-p-brand sm:h-10 sm:max-w-sm sm:flex-1 sm:shrink">
           <Search className="size-4 text-p-ink-3" />
           <input
             value={query}
@@ -174,7 +174,7 @@ function ExhibitionCard({ summary: s, active, onOpen }: { summary: ExhibitionSum
   ];
 
   return (
-    <Card className={cn("flex flex-col overflow-hidden", active && "ring-2 ring-p-brand")}>
+    <Card className={cn("@container flex flex-col overflow-hidden", active && "ring-2 ring-p-brand")}>
       <div className="h-1.5" style={{ background: e.color }} />
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
         <div>
@@ -193,11 +193,13 @@ function ExhibitionCard({ summary: s, active, onOpen }: { summary: ExhibitionSum
           </p>
         </div>
 
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 @lg:grid-cols-4">
           {facts.map(([label, value]) => (
             <div key={label} className="min-w-0">
               <dt className="text-xs text-p-ink-3">{label}</dt>
-              <dd className="mt-0.5 truncate font-semibold tabular-nums">{value}</dd>
+              <dd className="mt-0.5 font-semibold tabular-nums">
+                <span className="whitespace-nowrap">{value}</span>
+              </dd>
             </div>
           ))}
         </dl>
