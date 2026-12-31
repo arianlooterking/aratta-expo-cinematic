@@ -77,7 +77,10 @@ The owner enters these in the website host's settings, then publishes again:
 | `ASSISTANT_MODEL` | The model's exact name at that service |
 | `ASSISTANT_KEY` | The key. A secret: never in chat, email or this repository |
 | `ASSISTANT_SEES_PICTURES` | `1` only when the model reads pictures |
-| `ASSISTANT_BACKUP_URL`, `_MODEL`, `_KEY`, `_SEES_PICTURES` | Optional second service, asked when the first does not answer |
+| `ASSISTANT_EFFORT` | Optional: `low`, `medium` or `high`, how long the model thinks before it answers. Left out, the model decides |
+| `ASSISTANT_BACKUP_MODEL` | Optional second model at the same service, asked when the first does not answer |
+| `ASSISTANT_BACKUP_SEES_PICTURES` | `1` only when the second model reads pictures |
+| `ASSISTANT_BACKUP_URL`, `ASSISTANT_BACKUP_KEY` | Only when the second model is at another service |
 
 `ASSISTANT_ALLOW_DEMO=1` opens it in the demo without sign-in. Only for tests on
 your own computer.
@@ -103,3 +106,16 @@ Try these on the test address before the crew relies on it:
 8. The same with the service switched off: the page must say it is not connected.
 
 Use invented companies for these tests, never the real records.
+
+First comparison, 2026-12-31, in the test page of Liara's AI service: three
+messages with seven or eight jobs each, invented companies, one answer per model.
+
+| Model | Mistakes | Time per answer | Cost per answer |
+| --- | --- | --- | --- |
+| `z-ai/glm-5.3-flash` | wrong year and an invented invitation in one text | 5 to 20 s | 350 to 1,250 toman |
+| `moonshotai/kimi-k3.2-flash` | none | 20 to 45 s | 2,150 to 4,300 toman |
+| `deepseek/deepseek-v4.1-flash` | a task in the wrong year | 30 to 50 s | 800 to 1,900 toman |
+
+The year mistakes were gone once the prompt gave dates in both calendars and a list
+of the next days, which it now does. The test page has no real tool calls, so the
+list above still has to be tried with the connected assistant.

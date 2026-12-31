@@ -117,6 +117,12 @@ export function isoToJalali(iso: string | null | undefined) {
   return g ? toJalali(g) : null;
 }
 
+/** "2027-02-06 = 1405-11-17", for readers that must not work out the other calendar themselves. */
+export function bothCalendars(iso: string) {
+  const j = isoToJalali(iso);
+  return j ? `${iso} = ${[j.y, j.m, j.d].map((n) => String(n).padStart(2, "0")).join("-")}` : iso;
+}
+
 export function jalaliToIso(j: DayParts) {
   return partsToIso(toGregorian(j));
 }

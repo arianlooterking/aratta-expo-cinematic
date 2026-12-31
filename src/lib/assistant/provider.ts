@@ -5,18 +5,23 @@
 import type { ChatMessage, ContentPart, ToolCall } from "./conversation.ts";
 import type { ToolDefinition } from "./spec.ts";
 
-export type Provider = { url: string; key: string | null; model: string; vision: boolean; which: "main" | "backup" };
+export type Provider = { url: string; key: string | null; model: string; vision: boolean; which: "main" | "backup"; effort?: string };
 type Env = Record<string, string | undefined>;
 
 function provider(env: Env, prefix: string, which: Provider["which"]): Provider | null {
   const url = env[`${prefix}_URL`]?.trim().replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
   const model = env[`${prefix}_MODEL`]?.trim();
   if (!url || !model || !/^https?:\/\//.test(url)) return null;
-  return { url, model, key: env[`${prefix}_KEY`]?.trim() || null, vision: env[`${prefix}_SEES_PICTURES`]?.trim() === "1", which };
+  const effort = env[`${prefix}_EFFORT`]?.trim().toLowerCase();
+  return { url, model, key: env[`${prefix}_KEY`]?.trim() || null, vision: env[`${prefix}_SEES_PICTURES`]?.trim() === "1", which, ...(effort ? { effort } : {}) };
 }
 
+/** A backup without an address of its own is a second model at the main service, with the same key. */
 export function providers(env: Env): Provider[] {
-  return [provider(env, "ASSISTANT", "main"), provider(env, "ASSISTANT_BACKUP", "backup")].filter((p) => p !== null);
+  const main = provider(env, "ASSISTANT", "main");
+  const same = !env.ASSISTANT_BACKUP_URL?.trim();
+  const backup = provider(same ? { ...env, ASSISTANT_BACKUP_URL: env.ASSISTANT_URL, ASSISTANT_BACKUP_KEY: env.ASSISTANT_KEY } : env, "ASSISTANT_BACKUP", "backup");
+  return [main, backup].filter((p) => p !== null);
 }
 
 export type Reply = { content: string; tool_calls: ToolCall[]; by: Provider["which"] };
@@ -44,25 +49,39 @@ export function readReply(json: unknown): Omit<Reply, "by"> | null {
   return content || tool_calls.length ? { content, tool_calls } : null;
 }
 
+// Models that turned down the fine-tuning settings, so they are not sent again.
+const plain = new Set<string>();
+const isTooLong = (status: number, body: unknown) => status === 413 || (status === 400 && /context|too long|maximum.*token/i.test(JSON.stringify(body ?? "")));
+
 async function askOne(p: Provider, messages: unknown[], tools: ToolDefinition[], ms: number, stop: AbortSignal): Promise<Reply> {
   const limit = AbortSignal.timeout(ms);
-  let response: Response;
-  let body: unknown;
-  try {
-    response = await fetch(`${p.url}/chat/completions`, {
+  const name = `${p.url} ${p.model}`;
+  // Thinking counts as output, so the limit has to leave room for it.
+  const send = async (settings: object) => {
+    const response = await fetch(`${p.url}/chat/completions`, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json", ...(p.key ? { authorization: `Bearer ${p.key}` } : {}) },
-      body: JSON.stringify({ model: p.model, messages, tools, tool_choice: "auto", temperature: 0.2, max_tokens: 6000 }),
+      body: JSON.stringify({ model: p.model, messages, tools, tool_choice: "auto", max_tokens: 16_000, ...settings }),
       signal: AbortSignal.any([limit, stop]),
       cache: "no-store",
     });
-    body = await response.json().catch(() => null);
+    return { response, body: (await response.json().catch(() => null)) as unknown };
+  };
+  let response: Response;
+  let body: unknown;
+  try {
+    const tuned = !plain.has(name);
+    ({ response, body } = await send(tuned ? { temperature: 0.2, ...(p.effort ? { reasoning_effort: p.effort } : {}) } : {}));
+    if (tuned && (response.status === 400 || response.status === 422) && !isTooLong(response.status, body)) {
+      ({ response, body } = await send({}));
+      if (response.ok) plain.add(name);
+    }
   } catch {
     throw new ProviderError(limit.aborted ? "timeout" : "failed");
   }
   if (response.status === 401 || response.status === 403) throw new ProviderError("key");
   if (response.status === 429 || response.status === 402) throw new ProviderError("busy");
-  if (response.status === 413 || (response.status === 400 && /context|too long|maximum.*token/i.test(JSON.stringify(body ?? "")))) throw new ProviderError("too-long");
+  if (isTooLong(response.status, body)) throw new ProviderError("too-long");
   const reply = response.ok ? readReply(body) : null;
   if (!reply) throw new ProviderError("failed");
   return { ...reply, by: p.which };

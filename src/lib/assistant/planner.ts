@@ -1,7 +1,7 @@
 // Runs the assistant's tools. Looking things up reads the portal's own store.
 // Creating and changing is checked here, turned into a step and saved at once
 // with the person's own rights (apply.ts). A few steps wait for one tap: see Hold.
-import { isoToJalali, isoToParts, jalaliToIso } from "../jalali.ts";
+import { bothCalendars, isoToJalali, isoToParts, jalaliToIso, todayIso } from "../jalali.ts";
 import type { Lang } from "../lang";
 import { postSlug } from "../site-news.ts";
 import type { Answer, AnswerKey } from "../portal/answers.ts";
@@ -223,6 +223,9 @@ export class Planner {
       case "day": {
         const iso = readDay(String(value));
         if (!iso) throw wrong(`"${String(value).slice(0, 40)}" is not a date. Use YYYY-MM-DD.`);
+        // Models slip on the year around New Year; a due day in the past is that slip.
+        const today = todayIso(this.now);
+        if (HOURS[name] && iso < today) throw wrong(`${iso} has passed; today is ${today}. Check the year.`);
         return HOURS[name] ? fromLocal(iso, HOURS[name]) : iso;
       }
       case "ref":
@@ -486,6 +489,7 @@ export class Planner {
         const value = r[columnOf(k)];
         if (value === null || value === undefined || value === "" || value === false || t.names.includes(k)) continue;
         if (f.type === "ref") out[k] = { id: value, name: await this.show(f, value) };
+        else if (f.type === "day") out[k] = bothCalendars(/T/.test(String(value)) ? localDayKey(String(value)) : String(value).slice(0, 10));
         else if (f.type === "refs") out[k] = await Promise.all((value as string[]).map(async (id) => ({ id, name: await this.show({ ...f, type: "ref" }, id) })));
         else out[k] = typeof value === "string" && value.length > 300 ? `${value.slice(0, 300)}…` : value;
       }
