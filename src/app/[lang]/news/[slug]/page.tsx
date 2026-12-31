@@ -7,6 +7,7 @@ import { CalendarClock, ChevronLeft, ChevronRight, Download, Expand, ExternalLin
 import { Films } from "@/components/Films";
 import { original, PostRow } from "@/components/NewsPosts";
 import { PhotoGallery } from "@/components/PhotoGallery";
+import { ShareButton } from "@/components/ShareButton";
 import { SiteChrome } from "@/components/SiteChrome";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getContent } from "@/data/aratta-content";
@@ -83,7 +84,7 @@ export default async function NewsPostPage({ params }: Props) {
       {/* "<" is escaped so a title can never close the script tag. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }} />
       <SiteChrome content={content} />
-      <main id="main-content" className="section-shell min-h-screen pb-20 pt-32 sm:pt-36">
+      <main id="main-content" data-hue="ruby" className="hue-wash relative isolate section-shell min-h-screen pb-20 pt-32 sm:pt-36">
         <nav aria-label={fa ? "مسیر صفحه" : "Breadcrumb"} className="mb-6 flex flex-wrap items-center gap-2 text-sm text-[var(--gold)]">
           <Link href={`/${lang}`} className="inline-flex min-h-11 items-center">{fa ? "خانه" : "Home"}</Link>
           <Next size={14} aria-hidden="true" />
@@ -91,9 +92,12 @@ export default async function NewsPostPage({ params }: Props) {
         </nav>
         <article className="mx-auto max-w-4xl">
           <header>
-            <time dateTime={post.date} className="text-sm font-bold text-[var(--gold)]">
-              {postDate(lang, post.date)}
-            </time>
+            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
+              <time dateTime={post.date} className="text-sm font-bold text-[var(--hue)]">
+                {postDate(lang, post.date)}
+              </time>
+              <ShareButton path={`/${lang}/news/${post.slug}`} title={post.title} lang={lang} className="text-[var(--gold)] hover:text-ink" />
+            </div>
             <h1 className="mt-4 text-3xl font-black leading-[1.6] text-ink sm:text-4xl sm:leading-[1.55]" {...original(post)}>
               {post.title}
             </h1>

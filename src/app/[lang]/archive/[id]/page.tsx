@@ -72,7 +72,8 @@ export default async function ArchiveArticle({ params }: Props) {
       <SiteChrome content={content} />
       <main
         id="main-content"
-        className="section-shell min-h-screen pb-20 pt-36"
+        data-hue="copper"
+        className="hue-wash relative isolate section-shell min-h-screen pb-20 pt-36"
       >
         <nav
           aria-label={fa ? "مسیر صفحه" : "Breadcrumb"}

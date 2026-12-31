@@ -67,7 +67,7 @@ export default async function BlogPage({ params }: BlogPageProps) {
   return (
     <>
       <SiteChrome content={content} />
-      <main id="main-content" dir={content.dir} lang={content.lang} className="min-h-screen pt-32">
+      <main id="main-content" dir={content.dir} lang={content.lang} data-hue="pistachio" className="hue-wash relative isolate min-h-screen pt-32">
         <section className="section-shell pb-24">
           <header className="on-photo relative isolate min-h-[390px] overflow-hidden rounded-[2.2rem] border border-ink/14 p-6 shadow-2xl shadow-umbra/30 lg:p-8">
             <Image
@@ -94,7 +94,7 @@ export default async function BlogPage({ params }: BlogPageProps) {
           </header>
 
           <div className="mt-10">
-            <BlogCards content={content} posts={posts} />
+            <BlogCards content={content} posts={posts} level={2} />
           </div>
         </section>
       </main>

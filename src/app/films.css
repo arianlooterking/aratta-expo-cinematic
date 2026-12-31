@@ -110,21 +110,6 @@
   }
 }
 
-/* Beside its heading on the pages that list the exhibitions. */
-.films-row {
-  display: grid;
-  gap: 1.5rem;
-  margin-top: 2.75rem;
-}
-
-@media (min-width: 1024px) {
-  .films-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 50rem);
-    align-items: center;
-    gap: 3rem;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .films__frame img,
   .films__play {

@@ -51,6 +51,8 @@ export type PublicExhibition = {
   shortName?: string;
   /** Smallest stand and where stands are, as printed on the form. */
   stand?: { size: string; note: string };
+  /** What a stand costs and how small it can be, word for word from the form. */
+  terms?: Array<{ label: string; value: string }>;
   /** Numbers the poster gives for registration and stands. */
   phones?: string[];
   /** Key of the edition kept in the code that a portal listing replaced. */
@@ -164,6 +166,7 @@ export function mergeCalendar(live: readonly PublicExhibition[], series: readonl
           poster: known.poster,
           shortName: known.shortName,
           stand: known.stand,
+          terms: known.terms,
           phones: known.phones,
           seriesKey: known.key,
         }

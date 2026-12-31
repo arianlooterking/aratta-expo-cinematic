@@ -1,4 +1,4 @@
-import type { CalendarLang } from "../lib/public-calendar.ts";
+import { dateRange, type CalendarLang, type PublicExhibition } from "../lib/public-calendar.ts";
 import { toFilms, type FilmName, type SiteFilm } from "./films.ts";
 
 // Every exhibition Aratta has held, newest first, with its own official poster.
@@ -24,6 +24,8 @@ type EditionSpec = {
   city: Text;
   venue: Text;
   facts?: Text[];
+  /** Companies that took part, when a source gives an exact number. */
+  companies?: number;
   /** What the poster prints differently from what happened. */
   printed?: Text;
   poster?: { file: string; width: number; height: number };
@@ -49,6 +51,7 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
     city: { fa: "رفسنجان", en: "Rafsanjan" },
     venue: { fa: "سایت نمایشگاهی شرکت تعاونی تولیدکنندگان پستهٔ رفسنجان", en: "Exhibition site of the Rafsanjan Pistachio Producers Cooperative" },
     // Middle East Metals quoting Tasnim, 14 October 2026.
+    companies: 66,
     facts: [
       { fa: "۶۶ شرکت", en: "66 companies" },
       { fa: "افتتاح با حضور استاندار کرمان", en: "Opened with the governor of Kerman" },
@@ -280,6 +283,9 @@ export type HeldEdition = {
   name: string;
   dateText: string;
   startsOn: string;
+  /** Show days, first and last included. */
+  days: number;
+  companies?: number;
   city: string;
   venue: string;
   facts: string[];
@@ -290,6 +296,8 @@ export type HeldEdition = {
   report: string;
   documents: Array<{ label: string; href: string; fileName: string }>;
 };
+
+const showDays = (startsOn: string, endsOn: string) => Math.round((Date.parse(endsOn) - Date.parse(startsOn)) / 86_400_000) + 1;
 
 /** "۲۲ تا ۲۵ مهر ۱۴۰۵" / "14–17 October 2026". */
 function days(lang: CalendarLang, startsOn: string, endsOn: string) {
@@ -308,6 +316,8 @@ export function heldEditions(lang: CalendarLang): HeldEdition[] {
     name: e.name[lang],
     dateText: e.dateText?.[lang] ?? days(lang, e.startsOn, e.endsOn),
     startsOn: e.startsOn,
+    days: showDays(e.startsOn, e.endsOn),
+    companies: e.companies,
     city: e.city[lang],
     venue: e.venue[lang],
     facts: e.facts?.map((fact) => fact[lang]) ?? [],
@@ -318,4 +328,33 @@ export function heldEditions(lang: CalendarLang): HeldEdition[] {
     report: `/${lang}${e.report}`,
     documents: e.documents?.map((d) => ({ ...d, label: d.label[lang] })) ?? [],
   }));
+}
+
+export type LatestEdition = Omit<HeldEdition, "family">;
+
+/**
+ * The exhibition held most recently, for its own place on the home page. `ended` are the calendar's
+ * editions whose last day has passed: the next exhibition moves here by itself the day after it
+ * closes, with the poster and files it was announced with.
+ */
+export function latestEdition(lang: CalendarLang, ended: readonly PublicExhibition[] = []): LatestEdition {
+  const [latest] = heldEditions(lang);
+  const next = ended.filter((e) => e.poster && e.startsOn && e.startsOn > latest.startsOn).sort((a, b) => b.startsOn!.localeCompare(a.startsOn!))[0];
+  if (!next) return latest;
+  const poster = next.poster!;
+  return {
+    key: next.seriesKey ?? next.key,
+    short: next.shortName ?? next.name,
+    name: next.name,
+    dateText: dateRange(lang, next.startsOn!, next.endsOn),
+    startsOn: next.startsOn!,
+    days: showDays(next.startsOn!, next.endsOn ?? next.startsOn!),
+    city: next.city,
+    venue: next.venue,
+    facts: [],
+    poster: { small: poster.web ? `${poster.web}-640.webp` : poster.src, large: poster.src, width: poster.width, height: poster.height },
+    films: [],
+    report: next.sourceHref ?? `/${lang}/exhibitions`,
+    documents: next.documents?.filter((d) => d.type === "PDF").map(({ label, href, fileName }) => ({ label, href, fileName })) ?? [],
+  };
 }

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import { test } from "node:test";
 
-import { EDITION_FAMILIES, PAST_EDITIONS, heldEditions } from "../src/data/past-editions.ts";
+import { EDITION_FAMILIES, PAST_EDITIONS, heldEditions, latestEdition } from "../src/data/past-editions.ts";
+import { getExhibitionSeries } from "../src/data/exhibition-series.ts";
 import { officialPosts } from "../src/data/official-posts.ts";
 
 const legacy = JSON.parse(await readFile("src/data/legacy-content.json", "utf8"));
@@ -48,6 +49,28 @@ test("every poster is on the site in both sizes and every report exists", async 
     const [small, large] = await Promise.all(["-420", ""].map((s) => stat(`public/posters/${e.poster.file}${s}.webp`)));
     assert.ok(small.size > 5_000 && small.size < 90_000, `${e.key} ${small.size}`);
     assert.ok(large.size > small.size && large.size < 700_000, `${e.key} ${large.size}`);
+  }
+});
+
+test("the latest exhibition is KIMEX 10 with its poster, films and figures, until the next one closes", () => {
+  for (const lang of ["fa", "en"]) {
+    const now = latestEdition(lang);
+    assert.equal(now.key, "kimex-10");
+    assert.equal(now.companies, 66);
+    assert.equal(now.days, 4);
+    assert.equal(now.films.length, 3);
+    assert.ok(now.poster?.large && now.printed);
+
+    const jimex = getExhibitionSeries(lang).find((e) => e.startsOn === "2027-02-06");
+    assert.ok(jimex?.poster, "the next exhibition has a poster");
+    assert.equal(jimex.terms?.length, 3);
+    const after = latestEdition(lang, [jimex]);
+    assert.equal(after.name, jimex.name);
+    assert.equal(after.poster.large, jimex.poster.src);
+    assert.equal(after.days, 3);
+    // A closed edition without a poster, or an older one, never takes the place.
+    assert.equal(latestEdition(lang, [{ ...jimex, poster: undefined }]).key, "kimex-10");
+    assert.equal(latestEdition(lang, [{ ...jimex, startsOn: "2020-01-01", endsOn: "2020-01-03" }]).key, "kimex-10");
   }
 });
 

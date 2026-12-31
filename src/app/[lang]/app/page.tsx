@@ -41,7 +41,7 @@ export default async function AppPage({ params }: Props) {
   return (
     <>
       <SiteChrome content={getContent(lang)} />
-      <main id="main-content" className="section-shell min-h-screen pb-20 pt-36">
+      <main id="main-content" data-hue="turquoise" className="hue-wash relative isolate section-shell min-h-screen pb-20 pt-36">
         <p className="text-sm text-[var(--gold)]">{fa ? "ویژه همکاران اَرَتَ" : "For the Aratta team"}</p>
         <h1 className="mt-4 text-3xl font-bold sm:text-5xl">{fa ? "اپلیکیشن کارکنان اَرَتَ" : "Aratta Staff app"}</h1>
         <p className="mt-5 max-w-3xl leading-8 text-ink-65">

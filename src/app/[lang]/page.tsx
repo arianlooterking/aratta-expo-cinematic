@@ -5,6 +5,7 @@ import { BoothBuildHero } from "@/components/BoothBuildHero";
 import { HomeSections } from "@/components/HomeSections";
 import { SiteChrome } from "@/components/SiteChrome";
 import { getContent } from "@/data/aratta-content";
+import { latestEdition } from "@/data/past-editions";
 import { getBrandAssets } from "@/lib/brand-assets";
 import { isLang, languages, type Lang } from "@/lib/lang";
 import { getLanguageSeo, siteName, siteUrl, socialCover } from "@/lib/seo";
@@ -78,6 +79,7 @@ export default async function LangPage({ params }: PageProps) {
   const content = getContent(lang);
   const calendar = await getUpcomingExhibitions(lang);
   const upcoming = { items: toCards(calendar.items, lang, `${siteUrl}/${lang}/exhibitions`), live: calendar.live };
+  const latest = latestEdition(lang, calendar.held);
   const posts = await getSitePosts(lang);
   const pinned = posts.find((p) => p.kind === "notice" && p.pinned);
   const notice = pinned ? { title: pinned.title, href: `/${lang}/news/${pinned.slug}` } : null;
@@ -107,7 +109,7 @@ export default async function LangPage({ params }: PageProps) {
       <SiteChrome content={content} />
       <main id="main-content" dir={content.dir} lang={content.lang}>
         <BoothBuildHero content={content} next={openingExhibition(upcoming.items)} notice={notice} />
-        <HomeSections content={content} upcoming={upcoming} posts={posts} />
+        <HomeSections content={content} upcoming={upcoming} latest={latest} posts={posts} />
       </main>
     </>
   );

@@ -52,7 +52,7 @@ export default async function RegistrationFormPage({ params }: Props) {
   return (
     <>
       <SiteChrome content={content} />
-      <main id="main-content" className="section-shell min-h-screen pb-20 pt-32 sm:pt-36">
+      <main id="main-content" data-hue="turquoise" className="hue-wash relative isolate section-shell min-h-screen pb-20 pt-32 sm:pt-36">
         <nav aria-label={fa ? "مسیر صفحه" : "Breadcrumb"} className="mb-6 flex flex-wrap items-center gap-2 text-sm text-[var(--gold)]">
           <Link href={`/${lang}`} className="inline-flex min-h-11 items-center">{fa ? "خانه" : "Home"}</Link>
           <Next size={14} aria-hidden="true" />

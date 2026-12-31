@@ -440,11 +440,11 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
                 </span>
               </label>
               <div className="mt-6">
-                <h4 className="mb-2 text-sm font-semibold text-ink-82">{t("امضا (اختیاری)", "Signature (optional)")}</h4>
+                <h3 className="mb-2 text-sm font-semibold text-ink-82">{t("امضا (اختیاری)", "Signature (optional)")}</h3>
                 <SignaturePad lang={lang} value={extras.signature} onChange={(signature) => setExtras((old) => ({ ...old, signature }))} />
               </div>
               <div className="mt-5">
-                <h4 className="mb-2 text-sm font-semibold text-ink-82">{t("مهر شرکت (اختیاری)", "Company stamp (optional)")}</h4>
+                <h3 className="mb-2 text-sm font-semibold text-ink-82">{t("مهر شرکت (اختیاری)", "Company stamp (optional)")}</h3>
                 <StampPicker lang={lang} value={extras.stamp} onChange={(stamp) => setExtras((old) => ({ ...old, stamp }))} />
               </div>
               <p className="mt-4 text-sm leading-7 text-ink-62">{t("می‌توانید این دو را خالی بگذارید و برگهٔ چاپ‌شده را دستی مهر و امضا کنید. امضا و مهر ذخیره نمی‌شود و با بستن صفحه پاک می‌شود.", "You can leave both empty, then sign and stamp the printed copy by hand. The signature and the stamp are not saved and go when you close the page.")}</p>
@@ -496,7 +496,7 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
               ) : null}
 
               <div className="mt-7 border-t border-ink/12 pt-6">
-                <h4 className="text-lg font-black text-ink">{t("ارسال به شرکت اَرَتَ", "Send it to Aratta")}</h4>
+                <h3 className="text-lg font-black text-ink">{t("ارسال به شرکت اَرَتَ", "Send it to Aratta")}</h3>
                 {sending.status === "sent" ? (
                   <div className="mt-4">
                     <SentNote lang={lang} reference={sending.reference} onAgain={resetSending} againLabel={t("ارسال دوباره پس از ویرایش", "Send again after a change")} />
@@ -594,7 +594,7 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
 function Part({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="text-2xl font-black leading-[1.6] text-ink">{title}</h3>
+      <h2 className="text-2xl font-black leading-[1.6] text-ink">{title}</h2>
       <p className="mb-6 mt-1.5 leading-8 text-ink-66">{note}</p>
       {children}
     </section>

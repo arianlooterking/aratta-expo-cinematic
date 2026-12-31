@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import {
+  Armchair,
   ArrowUpRight,
   BadgeCheck,
   BookOpen,
@@ -11,6 +12,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardCheck,
+  Contact,
   Download,
   DraftingCompass,
   ExternalLink,
@@ -18,6 +20,7 @@ import {
   FileDown,
   FileText,
   Gauge,
+  Grid2X2,
   Headphones,
   Images,
   Layers3,
@@ -39,7 +42,8 @@ import { BoothRequestBuilder, EquipmentRequestBuilder, type RequestEvent } from 
 import { ExhibitorJourney, FaqList } from "@/components/SiteGuides";
 import { UpcomingExhibitions } from "@/components/UpcomingExhibitions";
 import { HeldEditions } from "@/components/HeldEditions";
-import { heldEditions } from "@/data/past-editions";
+import { LatestEditionSection } from "@/components/LatestEditionSection";
+import { heldEditions, latestEdition, type LatestEdition } from "@/data/past-editions";
 import { toCards, type CalendarCard } from "@/lib/public-calendar";
 import { getUpcomingExhibitions } from "@/lib/public-calendar-source";
 import type { SitePost } from "@/lib/site-news";
@@ -149,12 +153,13 @@ export default async function RoutedPage({ params }: PageProps) {
   const source = await getUpcomingExhibitions(lang);
   const pageUrl = `${siteUrl}/${lang}/exhibitions`;
   const calendar: Calendar = { items: toCards(source.items, lang, pageUrl), held: toCards(source.held, lang, pageUrl, new Date(), true), live: source.live };
-  const posts = page === "news" ? await getSitePosts(lang) : [];
+  const posts = page === "news" || page === "exhibitions" ? await getSitePosts(lang) : [];
+  const latest = latestEdition(lang, source.held);
 
   return (
     <>
       <SiteChrome content={content} />
-      <main id="main-content" dir={content.dir} lang={content.lang} className="relative isolate min-h-screen pt-28 sm:pt-32">
+      <main id="main-content" dir={content.dir} lang={content.lang} data-hue={pageHues[page]} className="hue-wash relative isolate min-h-screen pt-28 sm:pt-32">
         <PageBackdrop lang={lang} page={page} />
         <section className="section-shell pb-24">
           <PageHeader
@@ -163,7 +168,7 @@ export default async function RoutedPage({ params }: PageProps) {
             body={pageIntro(content, page)}
             page={page}
           />
-          <div className="mt-10">{renderPage(content, page, calendar, posts)}</div>
+          <div className="mt-10">{renderPage(content, page, calendar, posts, latest)}</div>
           {page==='gallery'&&<div className="mt-12"><ArchiveGalleryLinks lang={lang}/></div>}
           {['forms','participants'].includes(page)&&<ArchiveDownloads lang={lang}/>}
           {['exhibitions','gallery','news'].includes(page)&&<div className="mt-12"><ArchiveOverview lang={lang} kind={page==='exhibitions'?'exhibition':undefined}/></div>}
@@ -174,19 +179,35 @@ export default async function RoutedPage({ params }: PageProps) {
   );
 }
 
+/** Each page's own colour (globals.css, Colours of Kerman). */
+const pageHues: Record<PageSlug, string> = {
+  about: "lapis",
+  exhibitions: "turquoise",
+  registration: "copper",
+  forms: "lapis",
+  equipment: "copper",
+  participants: "pistachio",
+  plans: "turquoise",
+  news: "ruby",
+  "industry-news": "lapis",
+  gallery: "copper",
+  contact: "pistachio",
+  search: "turquoise",
+};
+
 // A quieter build drawing behind each page header, chosen for what the page is about.
 const pageBackdrops: Record<PageSlug, { motif: MotifName; className: string }> = {
-  about: { motif: "logo", className: "end-[-12%] top-16 w-[min(30rem,80vw)] lg:end-[calc(50%-min(590px,47%)-22rem)] lg:top-10" },
+  about: { motif: "logo", className: "end-[-12%] top-16 w-[min(30rem,80vw)] lg:end-[calc(50%-min(var(--shell-half),47%)-22rem)] lg:top-10" },
   exhibitions: { motif: "schedule", className: "inset-x-0 top-6 mx-auto w-[min(1400px,200vw)]" },
-  registration: { motif: "floor", className: "end-[-20%] top-6 w-[min(40rem,120vw)] lg:end-[calc(50%-min(590px,47%)-26rem)]" },
-  forms: { motif: "layout", className: "end-[-18%] top-8 w-[min(44rem,120vw)] lg:end-[calc(50%-min(590px,47%)-24rem)]" },
+  registration: { motif: "floor", className: "end-[-20%] top-6 w-[min(40rem,120vw)] lg:end-[calc(50%-min(var(--shell-half),47%)-26rem)]" },
+  forms: { motif: "layout", className: "end-[-18%] top-8 w-[min(44rem,120vw)] lg:end-[calc(50%-min(var(--shell-half),47%)-24rem)]" },
   equipment: { motif: "truss", className: "inset-x-0 top-0 mx-auto w-[min(1600px,220vw)]" },
   participants: { motif: "presswall", className: "inset-x-0 top-4 mx-auto w-[min(1100px,170vw)]" },
   plans: { motif: "plan", className: "inset-x-0 top-2 mx-auto w-[min(1640px,240vw)]" },
   news: { motif: "screen", className: "inset-x-0 top-4 mx-auto w-[min(1100px,170vw)]" },
   "industry-news": { motif: "conveyor", className: "inset-x-0 top-10 mx-auto w-[min(1600px,220vw)]" },
   gallery: { motif: "lens", className: "inset-x-0 top-2 mx-auto w-[min(1100px,170vw)]" },
-  contact: { motif: "compass", className: "end-[-15%] top-4 w-[min(40rem,110vw)] lg:end-[calc(50%-min(590px,47%)-24rem)]" },
+  contact: { motif: "compass", className: "end-[-15%] top-4 w-[min(40rem,110vw)] lg:end-[calc(50%-min(var(--shell-half),47%)-24rem)]" },
   search: { motif: "route", className: "inset-x-0 top-4 mx-auto w-[min(1400px,200vw)]" },
 };
 
@@ -270,7 +291,7 @@ function PageHeader({
         alt=""
         fill
         unoptimized
-        sizes="(min-width: 1024px) 1180px, 100vw"
+        sizes="(min-width: 1880px) 1480px, 100vw"
         className="absolute inset-0 -z-10 object-cover object-center"
         priority={page === "forms"}
       />
@@ -300,13 +321,13 @@ function PageHeader({
   );
 }
 
-function renderPage(content: ReturnType<typeof getContent>, page: PageSlug, calendar: Calendar, posts: SitePost[]) {
+function renderPage(content: ReturnType<typeof getContent>, page: PageSlug, calendar: Calendar, posts: SitePost[], latest: LatestEdition) {
   const events = calendar.items.map((item) => ({ key: item.key, name: item.name }));
   switch (page) {
     case "about":
       return <AboutPage content={content} />;
     case "exhibitions":
-      return <ExhibitionsPage content={content} calendar={calendar} />;
+      return <ExhibitionsPage content={content} calendar={calendar} latest={latest} posts={posts} />;
     case "plans":
       return <PlansPage content={content} calendar={calendar.items} />;
     case "registration":
@@ -510,12 +531,15 @@ function AboutPage({ content }: { content: Content }) {
   );
 }
 
-function ExhibitionsPage({ content, calendar }: { content: Content; calendar: Calendar }) {
+function ExhibitionsPage({ content, calendar, latest, posts }: { content: Content; calendar: Calendar; latest: LatestEdition; posts: SitePost[] }) {
   return (
     <div className="space-y-16">
       <UpcomingExhibitions lang={content.lang} items={calendar.items} held={calendar.held} live={calendar.live} />
-      <section id="held" className="scroll-mt-32">
-        <HeldEditions lang={content.lang} />
+      <section id="latest" data-hue="ruby" className="scroll-mt-32" aria-labelledby="latest-title">
+        <LatestEditionSection item={latest} posts={posts} lang={content.lang} />
+      </section>
+      <section id="held" data-hue="copper" className="scroll-mt-32">
+        <HeldEditions lang={content.lang} latest={latest.key} />
       </section>
     </div>
   );
@@ -788,7 +812,7 @@ function DownloadsPage({
       ) : null}
 
       {mode === "forms" ? (
-      <section className={compact ? "grid gap-3 md:grid-cols-3" : "grid gap-5 md:grid-cols-2 lg:grid-cols-3"}>
+      <section className={compact ? "grid gap-3 md:grid-cols-3" : "grid gap-5 md:grid-cols-2 lg:grid-cols-3 min-[1600px]:grid-cols-4"}>
         {downloads.map((item) => (
           <article
             key={item.href}
@@ -1063,7 +1087,7 @@ function ContactPage({ content }: { content: Content }) {
   return (
     <div className="space-y-7">
       <section className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-        <div className="industrial-card rounded-[2rem] p-5 sm:p-7">
+        <div className="industrial-card flex flex-col rounded-[2rem] p-5 sm:p-7 lg:p-9 lg:text-lg">
           <ContactLine icon={<MapPin size={21} />} label={content.contact.addressLabel}>
             {content.contact.address}
           </ContactLine>
@@ -1077,7 +1101,7 @@ function ContactPage({ content }: { content: Content }) {
               </a>
             ))}
           </ContactLine>
-          <div className="mt-7 grid gap-3 sm:grid-cols-2">
+          <div className="mt-7 grid text-base lg:mt-auto gap-3 sm:grid-cols-2">
             <a href="tel:03491305910" className="liquid-button inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 font-black text-ink">
               <Phone size={18} />
               034-91305910
@@ -1085,6 +1109,10 @@ function ContactPage({ content }: { content: Content }) {
             <a href="mailto:info@arattaexpo.ir" className="inline-flex items-center justify-center gap-2 rounded-2xl border border-ink/14 bg-ink/[0.055] px-4 py-3 font-black text-ink">
               <Mail size={18} />
               info@arattaexpo.ir
+            </a>
+            <a href="/downloads/aratta-expo.vcf" download="aratta-expo.vcf" className="inline-flex items-center justify-center gap-2 rounded-2xl border border-ink/14 bg-ink/[0.055] px-4 py-3 font-black text-ink sm:col-span-2">
+              <Contact size={18} />
+              {fa ? "ذخیره در مخاطبین گوشی" : "Save to phone contacts"}
             </a>
           </div>
         </div>
@@ -1102,6 +1130,22 @@ function ContactPage({ content }: { content: Content }) {
               ? "پیام شما به همکاران فروش می‌رسد و با همان شماره یا ایمیلی که می‌نویسید پاسخ می‌دهند."
               : "Your message reaches the sales team, who answer on the phone number or email you enter."}
           </p>
+          <h3 className="mt-8 font-black text-ink">{fa ? "برای این کارها فرم آماده داریم" : "These have a form of their own"}</h3>
+          <div className="mt-4 grid gap-3">
+            {[
+              { href: "registration#booth-request", hue: "gold", icon: Grid2X2, title: fa ? "درخواست غرفه" : "Booth request", note: fa ? "نوع، متراژ و خدمات، در سه قدم" : "Type, size and services, in three steps" },
+              { href: "equipment#equipment-request", hue: "copper", icon: Armchair, title: fa ? "اجاره تجهیزات" : "Equipment rental", note: fa ? "مبلمان، نمایشگر، برق و پذیرایی" : "Furniture, screens, power and catering" },
+              { href: "registration-form", hue: "turquoise", icon: FileDown, title: fa ? "فرم رسمی ثبت‌نام" : "Official registration form", note: fa ? "پر کردن، دانلود یا ارسال در همین سایت" : "Fill it in here, download it or send it" },
+            ].map(({ href, hue, icon: Icon, title, note }) => (
+              <Link key={href} href={`/${content.lang}/${href}`} data-hue={hue} className="hue-term group flex items-center gap-4 rounded-2xl p-4 transition hover:-translate-y-0.5">
+                <Icon size={24} className="shrink-0 text-[var(--hue)]" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block font-black text-ink">{title}</span>
+                  <span className="mt-0.5 block text-sm leading-7 text-ink-66">{note}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
         </div>
         <div className="glass rounded-[2rem] p-5 sm:p-7">
           <InquiryForm content={content} />
@@ -1112,17 +1156,6 @@ function ContactPage({ content }: { content: Content }) {
         <div>
           <div className="section-kicker">{fa ? "پرسش‌های پرتکرار" : "Frequent questions"}</div>
           <h2 className="card-display-title mt-3 font-black text-ink">{fa ? "شاید پاسخ اینجا باشد" : "The answer may be here"}</h2>
-          <div className="mt-6 grid gap-2">
-            <Link href={`/${content.lang}/registration#booth-request`} className="rounded-2xl border border-ink/10 bg-ink/[0.035] p-4 font-bold text-ink-80 hover:bg-ink/[0.07]">
-              {fa ? "ساخت درخواست غرفه" : "Build a booth request"}
-            </Link>
-            <Link href={`/${content.lang}/equipment#equipment-request`} className="rounded-2xl border border-ink/10 bg-ink/[0.035] p-4 font-bold text-ink-80 hover:bg-ink/[0.07]">
-              {fa ? "فهرست اجاره تجهیزات" : "Equipment rental list"}
-            </Link>
-            <Link href={`/${content.lang}/exhibitions`} className="rounded-2xl border border-ink/10 bg-ink/[0.035] p-4 font-bold text-ink-80 hover:bg-ink/[0.07]">
-              {fa ? "تقویم نمایشگاه‌ها" : "Exhibition calendar"}
-            </Link>
-          </div>
         </div>
         <FaqList lang={content.lang} />
       </section>

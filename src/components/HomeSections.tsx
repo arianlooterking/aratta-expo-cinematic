@@ -28,6 +28,8 @@ import { ExhibitorJourney, FaqList, QuickActions } from "@/components/SiteGuides
 import { SiteFooter } from "@/components/SiteFooter";
 import { UpcomingExhibitions } from "@/components/UpcomingExhibitions";
 import { HeldEditions } from "@/components/HeldEditions";
+import { LatestEditionSection } from "@/components/LatestEditionSection";
+import type { LatestEdition } from "@/data/past-editions";
 import type { CalendarCard } from "@/lib/public-calendar";
 import { LatestPosts, PostCards } from "@/components/NewsPosts";
 import type { SitePost } from "@/lib/site-news";
@@ -40,7 +42,7 @@ type HomeProps = HomeSectionsProps & {
   upcoming: { items: CalendarCard[]; live: boolean };
 };
 
-export function HomeSections({ content, upcoming, posts }: HomeProps & { posts: readonly SitePost[] }) {
+export function HomeSections({ content, upcoming, latest, posts }: HomeProps & { latest: LatestEdition; posts: readonly SitePost[] }) {
   return (
     <>
       <section id="quick-actions" className="section-shell relative isolate z-10 -mt-px pt-10 sm:pt-14">
@@ -48,16 +50,21 @@ export function HomeSections({ content, upcoming, posts }: HomeProps & { posts: 
         <QuickActions lang={content.lang} />
       </section>
       <UpcomingSection content={content} upcoming={upcoming} />
-      <section id="held" className="section-pad relative isolate">
+      <section id="latest" data-hue="ruby" className="section-pad hue-wash relative isolate" aria-labelledby="latest-title">
         <div className="section-shell">
-          <HeldEditions lang={content.lang} limit={10} />
+          <LatestEditionSection item={latest} posts={posts} lang={content.lang} />
+        </div>
+      </section>
+      <section id="held" data-hue="copper" className="section-pad hue-wash relative isolate">
+        <div className="section-shell">
+          <HeldEditions lang={content.lang} latest={latest.key} limit={10} />
         </div>
       </section>
       <AboutExperience content={content} />
       <PartnersSection lang={content.lang} />
       <AnimatedTabs content={content} />
-      <section id="journey" className="relative isolate section-pad">
-        <BuildBackdrop motif="route" lang={content.lang} className="end-[-25%] top-0 w-[150vw] lg:end-[calc(50%-min(590px,47%)-5rem)] lg:top-[-2.5rem] lg:w-[min(780px,54vw)]" />
+      <section id="journey" data-hue="turquoise" className="hue-wash relative isolate section-pad">
+        <BuildBackdrop motif="route" lang={content.lang} className="end-[-25%] top-0 w-[150vw] lg:end-[calc(50%-min(var(--shell-half),47%)-5rem)] lg:top-[-2.5rem] lg:w-[min(780px,54vw)]" />
         <div className="section-shell">
           <ExhibitorJourney lang={content.lang} />
         </div>
@@ -77,7 +84,7 @@ export function HomeSections({ content, upcoming, posts }: HomeProps & { posts: 
 function UpcomingSection({ content, upcoming }: HomeProps) {
   return (
     // As high as the quick links above it, whose drawing reaches down here: it stays behind this panel, not on its words.
-    <section id="exhibitions" className="section-pad relative isolate z-10">
+    <section id="exhibitions" data-hue="turquoise" className="section-pad hue-wash relative isolate z-10">
       <div className="section-shell">
         <UpcomingExhibitions
           lang={content.lang}
@@ -94,11 +101,11 @@ function RegistrationSection({ content }: HomeSectionsProps) {
   const fa = content.lang === "fa";
   const base = `/${content.lang}`;
   return (
-    <section id="registration" className="relative isolate section-pad">
-      <BuildBackdrop motif="floor" lang={content.lang} className="end-[-20%] top-[-2.5rem] w-[min(560px,110vw)] lg:end-[calc(50%-min(590px,47%)-24rem)] lg:top-0 lg:w-[32rem] min-[1600px]:end-[calc(50%-590px-30rem)] min-[1600px]:w-[34rem]" />
+    <section id="registration" data-hue="copper" className="hue-wash relative isolate section-pad">
+      <BuildBackdrop motif="floor" lang={content.lang} className="end-[-20%] top-[-2.5rem] w-[min(560px,110vw)] lg:end-[calc(50%-min(var(--shell-half),47%)-24rem)] lg:top-0 lg:w-[32rem] min-[1600px]:end-[calc(50%-var(--shell-half)-30rem)] min-[1600px]:w-[34rem]" />
       <div className="section-shell grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="glass relative isolate min-w-0 overflow-hidden rounded-[2rem] p-5 sm:p-8">
-          <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_12%_8%,rgba(125,220,232,0.14),transparent_22rem),radial-gradient(circle_at_90%_90%,rgba(214,174,101,0.14),transparent_20rem)]" />
+          <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_12%_8%,color-mix(in_srgb,var(--hue)_16%,transparent),transparent_22rem),radial-gradient(circle_at_90%_90%,rgba(214,174,101,0.14),transparent_20rem)]" />
           <div className="section-kicker">{content.registration.kicker}</div>
           <h2 className="card-display-title mt-4 font-black text-ink">{content.registration.title}</h2>
           <p className="site-copy mt-4 text-ink-68">{content.registration.body}</p>
@@ -111,7 +118,7 @@ function RegistrationSection({ content }: HomeSectionsProps) {
               </span>
             </Link>
             <Link href={`${base}/equipment#equipment-request`} className="flex items-center gap-3 rounded-2xl border border-ink/14 bg-ink/[0.05] p-4 text-ink transition hover:border-aqua-200/35">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-shade/25 text-[var(--cyan)]"><Wrench size={20} /></span>
+              <span className="hue-tile grid h-11 w-11 shrink-0 place-items-center rounded-xl"><Wrench size={20} /></span>
               <span>
                 <span className="block font-black">{fa ? "فهرست اجاره تجهیزات" : "Equipment rental list"}</span>
                 <span className="block text-xs text-ink-60">{fa ? "مبلمان، تلویزیون، برق و پذیرایی" : "Furniture, screens, power, refreshments"}</span>
@@ -137,7 +144,7 @@ function RegistrationSection({ content }: HomeSectionsProps) {
                 className="group flex min-w-0 items-center justify-between gap-4 rounded-2xl border border-ink/12 bg-ink/[0.045] p-3.5 transition hover:border-aqua-200/38 hover:bg-aqua-200/8"
               >
                 <span className="flex min-w-0 items-center gap-3">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-shade/28 text-[var(--cyan)]">
+                  <span className="hue-tile grid h-11 w-11 shrink-0 place-items-center rounded-xl">
                     <FileDown size={20} />
                   </span>
                   <span className="min-w-0">
@@ -172,14 +179,14 @@ function NewsSection({ content, posts }: HomeSectionsProps & { posts: readonly S
     .sort((a, b) => Number(Boolean(b.photos)) - Number(Boolean(a.photos)))
     .slice(0, 6);
   return (
-    <section id="news" className="section-pad relative isolate">
+    <section id="news" data-hue="ruby" className="section-pad hue-wash relative isolate">
       <BuildBackdrop motif="screen" lang={content.lang} className="inset-x-0 top-[-2rem] mx-auto w-[min(640px,125vw)] lg:top-[-3rem]" />
       <div className="section-shell">
         <div>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="section-kicker">{fa ? "تازه‌های اَرَتَ" : "Latest from Aratta"}</p>
-              <h2 className="mt-3 text-2xl font-bold">{fa ? "خبرها و اطلاعیه‌ها" : "News and notices"}</h2>
+              <h2 className="section-display-title mt-3 font-black text-ink">{fa ? "خبرها و اطلاعیه‌ها" : "News and notices"}</h2>
             </div>
             <Link href={`/${content.lang}/news`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/20 px-5 py-2 text-[var(--gold)]">
               {fa ? "همه خبرها" : "All news"}
@@ -208,7 +215,7 @@ function NewsSection({ content, posts }: HomeSectionsProps & { posts: readonly S
 function FaqSection({ content }: HomeSectionsProps) {
   const fa = content.lang === "fa";
   return (
-    <section id="faq" className="relative isolate section-pad">
+    <section id="faq" data-hue="turquoise" className="hue-wash relative isolate section-pad">
       <BuildBackdrop motif="walls" lang={content.lang} className="start-[-2%] bottom-[6%] w-[min(600px,125vw)] max-lg:bottom-auto max-lg:top-0" />
       <div className="section-shell grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
         <div>
@@ -231,7 +238,7 @@ function FaqSection({ content }: HomeSectionsProps) {
 function RelatedNewsSection({ content }: HomeSectionsProps) {
   const featuredItems = content.news.relatedItems.slice(0, 3);
   return (
-    <section id="industry-news" className="section-pad relative isolate">
+    <section id="industry-news" data-hue="lapis" className="section-pad hue-wash relative isolate">
       <BuildBackdrop motif="conveyor" lang={content.lang} className="inset-x-0 top-[-1rem] mx-auto w-[min(1500px,210vw)]" />
       <div className="section-shell">
         <div className="grid gap-6 lg:grid-cols-[0.82fr_1.18fr] lg:items-end">
@@ -243,7 +250,7 @@ function RelatedNewsSection({ content }: HomeSectionsProps) {
           </div>
           <div className="industrial-card rounded-[1.6rem] p-5">
             <div className="flex items-start gap-3">
-              <Newspaper className="mt-1 shrink-0 text-[var(--gold)]" size={22} />
+              <Newspaper className="mt-1 shrink-0 text-[var(--hue)]" size={22} />
               <p className="site-copy text-ink-66">{content.news.relatedBody}</p>
             </div>
             <Link
@@ -278,7 +285,7 @@ function RelatedNewsSection({ content }: HomeSectionsProps) {
                 </span>
               </div>
               <div className="p-5">
-                <time className="text-xs font-black text-[var(--gold)]">{item.date}</time>
+                <time className="text-xs font-black text-[var(--hue)]">{item.date}</time>
                 <h3 className="mt-3 text-lg font-black leading-8 text-ink sm:text-xl">{item.title}</h3>
                 <p className="mt-3 line-clamp-2 text-sm leading-7 text-ink-60">{item.body}</p>
               </div>
@@ -297,8 +304,8 @@ function BlogSection({ content }: HomeSectionsProps) {
   );
 
   return (
-    <section id="blog" className="section-pad relative isolate">
-      <BuildBackdrop motif="layout" lang={content.lang} className="end-[-30%] top-[-1rem] w-[115vw] lg:end-[calc(50%-min(590px,47%)-15rem)] lg:top-[-4rem] lg:w-[28rem]" />
+    <section id="blog" data-hue="pistachio" className="section-pad hue-wash relative isolate">
+      <BuildBackdrop motif="layout" lang={content.lang} className="end-[-30%] top-[-1rem] w-[115vw] lg:end-[calc(50%-min(var(--shell-half),47%)-15rem)] lg:top-[-4rem] lg:w-[28rem]" />
       <div className="section-shell">
         <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
           <div>
@@ -309,7 +316,7 @@ function BlogSection({ content }: HomeSectionsProps) {
           </div>
           <div className="industrial-card rounded-[1.6rem] p-5">
             <div className="flex items-start gap-3">
-              <BookOpenText className="mt-1 shrink-0 text-[var(--gold)]" size={22} />
+              <BookOpenText className="mt-1 shrink-0 text-[var(--hue)]" size={22} />
               <p className="site-copy text-ink-66">{content.blog.body}</p>
             </div>
             <Link
@@ -333,7 +340,7 @@ function BlogSection({ content }: HomeSectionsProps) {
 function GallerySection({ content }: HomeSectionsProps) {
   const fa = content.lang === "fa";
   return (
-    <section id="gallery" className="section-pad relative isolate">
+    <section id="gallery" data-hue="copper" className="section-pad hue-wash relative isolate">
       <BuildBackdrop motif="lens" lang={content.lang} className="inset-x-0 top-[-1.5rem] mx-auto w-[min(470px,110vw)]" />
       <div className="section-shell">
         <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
@@ -356,8 +363,8 @@ function GallerySection({ content }: HomeSectionsProps) {
 
 function ContactSection({ content }: HomeSectionsProps) {
   return (
-    <section id="contact" className="section-pad relative isolate">
-      <BuildBackdrop motif="compass" lang={content.lang} className="end-[-25%] top-[-2rem] w-[min(520px,100vw)] lg:end-[calc(50%-min(590px,47%)-21rem)] lg:top-auto lg:bottom-[-2rem] lg:w-[30rem]" />
+    <section id="contact" data-hue="lapis" className="section-pad hue-wash relative isolate">
+      <BuildBackdrop motif="compass" lang={content.lang} className="end-[-25%] top-[-2rem] w-[min(520px,100vw)] lg:end-[calc(50%-min(var(--shell-half),47%)-21rem)] lg:top-auto lg:bottom-[-2rem] lg:w-[30rem]" />
       <div className="section-shell grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
         <div className="industrial-card rounded-[2rem] p-5 sm:p-7">
           <div className="section-kicker">{content.contact.kicker}</div>
@@ -409,7 +416,7 @@ function ContactRow({
 }) {
   return (
     <div className="flex gap-4">
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-ink/12 bg-ink/8 text-[var(--cyan)]">
+      <span className="hue-tile grid h-12 w-12 shrink-0 place-items-center rounded-2xl">
         {icon}
       </span>
       <div>

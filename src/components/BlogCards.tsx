@@ -7,9 +7,11 @@ type BlogCardsProps = {
   content: SiteContent;
   posts: BlogPost[];
   limit?: number;
+  /** The level of each card's title: 2 where the cards follow the page's own title. */
+  level?: 2 | 3;
 };
 
-export function BlogCards({ content, posts, limit }: BlogCardsProps) {
+export function BlogCards({ content, posts, limit, level = 3 }: BlogCardsProps) {
   const visiblePosts = typeof limit === "number" ? posts.slice(0, limit) : posts;
 
   if (visiblePosts.length === 0) {
@@ -24,13 +26,14 @@ export function BlogCards({ content, posts, limit }: BlogCardsProps) {
   return (
     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
       {visiblePosts.map((post) => (
-        <BlogCard key={post.slug} content={content} post={post} />
+        <BlogCard key={post.slug} content={content} post={post} level={level} />
       ))}
     </div>
   );
 }
 
-function BlogCard({ content, post }: { content: SiteContent; post: BlogPost }) {
+function BlogCard({ content, post, level }: { content: SiteContent; post: BlogPost; level: 2 | 3 }) {
+  const Title = level === 2 ? "h2" : "h3";
   return (
     <article className="industrial-card group flex min-h-full flex-col overflow-hidden rounded-[2rem] transition duration-300 hover:-translate-y-1 hover:border-aqua-200/36">
       <Link
@@ -65,7 +68,7 @@ function BlogCard({ content, post }: { content: SiteContent; post: BlogPost }) {
             {post.readTime}
           </span>
         </div>
-        <h3 className="mt-4 text-2xl font-black leading-[1.45] text-ink">{post.title}</h3>
+        <Title className="mt-4 text-2xl font-black leading-[1.45] text-ink">{post.title}</Title>
         <p className="mt-4 line-clamp-3 leading-8 text-ink-62">{post.excerpt}</p>
         <Link
           href={`/${content.lang}/blog/${post.slug}`}

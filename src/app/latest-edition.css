@@ -1,0 +1,166 @@
+/* The exhibition held most recently (LatestEdition.tsx): its poster, its figures and one row of films and photos. */
+
+.latest__card {
+  display: grid;
+  margin-top: 1.75rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--hue) 34%, transparent);
+  border-radius: 2rem;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--hue) 9%, #10161c), #0a0e13 62%);
+  box-shadow: 0 2.4rem 5rem -3rem color-mix(in srgb, var(--hue) 45%, transparent);
+}
+
+:root[data-theme="light"] .latest__card {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--hue) 6%, #fffdf9), #f8f2e7 62%);
+}
+
+.latest__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 1.35rem;
+}
+
+.latest__figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.latest__figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  border-radius: 1.2rem;
+  padding: 0.8rem 1rem;
+}
+
+.media-rail {
+  --tile: 20rem;
+  display: flex;
+  gap: 0.9rem;
+  margin: 1rem calc(var(--gutter, 1.25rem) * -1) 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 0.25rem var(--gutter, 1.25rem) 0.75rem;
+  scroll-padding-inline: var(--gutter, 1.25rem);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.media-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.media-rail > ul,
+.media-rail .films {
+  display: flex;
+  flex: none;
+  gap: 0.9rem;
+  margin: 0;
+  overflow: visible;
+  padding: 0;
+}
+
+.media-rail li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.media-rail .films > li {
+  width: calc(var(--tile) * 9 / 16);
+}
+
+.media-rail .films p {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.media-rail__set > li {
+  width: calc(var(--tile) * 2 / 3);
+}
+
+.media-rail__photo {
+  aspect-ratio: 2 / 3;
+}
+
+/* On wide screens the row fades where there is more to see, and is clear at either end of it. */
+@property --rail-before {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --rail-after {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes rail-edges {
+  0% {
+    --rail-before: 0px;
+    --rail-after: 5rem;
+  }
+
+  8%,
+  92% {
+    --rail-before: 5rem;
+    --rail-after: 5rem;
+  }
+
+  100% {
+    --rail-before: 5rem;
+    --rail-after: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 1024px) {
+    .media-rail {
+      animation: rail-edges linear both;
+      animation-timeline: scroll(self inline);
+      mask-image: linear-gradient(var(--rail-way, to left), transparent, #000 var(--rail-before), #000 calc(100% - var(--rail-after)), transparent);
+    }
+
+    [dir="ltr"] .media-rail {
+      --rail-way: to right;
+    }
+  }
+}
+
+@media (min-width: 640px) {
+  .media-rail {
+    --tile: 26rem;
+  }
+
+  .latest__copy {
+    padding: 2rem;
+  }
+
+  .latest__figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .latest__card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.66fr);
+  }
+
+  .latest__card > .poster-stage {
+    order: 1;
+  }
+
+  .latest__copy {
+    justify-content: center;
+    padding: 2.5rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .latest__figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

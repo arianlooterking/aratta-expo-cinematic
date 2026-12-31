@@ -99,7 +99,7 @@ export default async function PrivacyPage({ params }: Props) {
   return (
     <>
       <SiteChrome content={getContent(lang)} />
-      <main id="main-content" className="section-shell min-h-screen pb-20 pt-36">
+      <main id="main-content" data-hue="lapis" className="hue-wash relative isolate section-shell min-h-screen pb-20 pt-36">
         <h1 className="text-3xl font-bold sm:text-5xl">{fa ? "حریم خصوصی" : "Privacy"}</h1>
         <p className="mt-4 text-sm text-ink-50">{fa ? `آخرین به‌روزرسانی: ${updated.fa}` : `Last updated: ${updated.en}`}</p>
         <div className="mt-10 max-w-3xl space-y-10">

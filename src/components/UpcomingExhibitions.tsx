@@ -5,6 +5,7 @@ import { BellRing, CalendarCheck2, CalendarClock, CalendarPlus, Clock3, Download
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { PosterStage } from "@/components/Poster";
+import { ShareButton } from "@/components/ShareButton";
 import { QuickRequest } from "@/components/requests/QuickRequest";
 import { heldEditions, type HeldEdition } from "@/data/past-editions";
 import type { CalendarCard as UpcomingCard, CalendarStatus } from "@/lib/public-calendar";
@@ -158,6 +159,8 @@ function CalendarLinks({ item, fa, className = "" }: { item: UpcomingCard; fa: b
   );
 }
 
+const termHues = ["gold", "pistachio", "copper"] as const;
+
 const countdownText = (item: UpcomingCard, fa: boolean) =>
   item.daysToOpen != null && item.daysToOpen > 0
     ? fa
@@ -199,8 +202,18 @@ function FeaturedCard({ item, lang }: { item: UpcomingCard; lang: "fa" | "en" })
           <MapPin size={17} className="shrink-0 text-[var(--gold)]" />
           {[item.venue, item.city].filter(Boolean).join(fa ? "، " : ", ")}
         </p>
+        {item.terms?.length ? (
+          <dl className="mt-5 grid gap-2 sm:grid-cols-3" aria-label={fa ? "شرایط غرفه در فرم رسمی" : "Stand terms on the official form"}>
+            {item.terms.map((term, i) => (
+              <div key={term.label} data-hue={termHues[i % termHues.length]} className="hue-term rounded-2xl px-4 py-2.5 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-3 sm:py-3">
+                <dt className="text-xs font-bold leading-6 text-ink-70">{term.label}</dt>
+                <dd className="whitespace-nowrap font-black leading-8 text-[var(--hue)]">{term.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
         <div className="mt-6 grid gap-2 sm:grid-cols-2">
-          <Link href={`/${lang}/registration?for=${encodeURIComponent(item.key)}#booth-request`} className="liquid-button inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 font-black text-ink">
+          <Link href={`/${lang}/registration?for=${encodeURIComponent(item.key)}#booth-request`} className="liquid-button liquid-button--gold inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 font-black">
             <Send size={18} />
             {fa ? "درخواست غرفه" : "Request a booth"}
           </Link>
@@ -227,6 +240,7 @@ function FeaturedCard({ item, lang }: { item: UpcomingCard; lang: "fa" | "en" })
               {doc.label}
             </a>
           ))}
+          {item.sourceHref?.startsWith("/") ? <ShareButton path={item.sourceHref} title={item.shortName ?? item.name} lang={lang} className="text-[var(--gold)] hover:text-ink" /> : null}
         </div>
       </div>
     </article>

@@ -10,6 +10,9 @@ const actionIcon: Record<QuickAction["id"], typeof LayoutGrid> = {
   contact: Headphones,
 };
 
+const actionHue: Record<QuickAction["id"], string> = { booth: "gold", forms: "lapis", equipment: "copper", contact: "pistachio" };
+const stepHues = ["gold", "copper", "ruby", "lapis", "turquoise", "pistachio"] as const;
+
 /** Four doors into the site, placed straight after the hero. */
 export function QuickActions({ lang }: { lang: Lang }) {
   const Arrow = lang === "fa" ? ArrowUpLeft : ArrowUpRight;
@@ -21,13 +24,14 @@ export function QuickActions({ lang }: { lang: Lang }) {
           <Link
             key={a.id}
             href={`/${lang}${a.href}`}
+            data-hue={actionHue[a.id]}
             className="industrial-card group flex min-h-[8.5rem] flex-col justify-between rounded-[1.6rem] p-4 transition hover:-translate-y-0.5 hover:border-aqua-200/35 sm:p-5"
           >
             <span className="flex items-start justify-between gap-3">
-              <span className="grid h-11 w-11 place-items-center rounded-2xl border border-aqua-200/22 bg-aqua-200/8 text-[var(--cyan)]">
+              <span className="hue-tile grid h-12 w-12 place-items-center rounded-2xl">
                 <Icon size={20} />
               </span>
-              <Arrow size={18} className="text-ink-35 transition group-hover:text-[var(--gold)]" />
+              <Arrow size={18} className="text-ink-35 transition group-hover:text-[var(--hue)]" />
             </span>
             <span>
               <span className="block text-base font-black text-ink sm:text-lg">{t(lang, a.title)}</span>
@@ -62,16 +66,16 @@ export function ExhibitorJourney({ lang, heading = true }: { lang: Lang; heading
       ) : null}
       <ol className={`${heading ? "mt-9" : ""} grid gap-3 sm:grid-cols-2 lg:grid-cols-3`}>
         {journey.map((step, i) => (
-          <li key={step.kicker.en} className="industrial-card relative overflow-hidden rounded-[1.6rem] p-5 sm:p-6">
-            <span className="pointer-events-none absolute -bottom-5 end-3 font-latin text-[5rem] font-black leading-none text-ink/[0.04]">
+          <li key={step.kicker.en} data-hue={stepHues[i % stepHues.length]} className="industrial-card hue-top relative overflow-hidden rounded-[1.6rem] p-5 sm:p-6">
+            <span className="pointer-events-none absolute top-4 font-latin ltr:right-5 rtl:left-5 text-[2.6rem] font-black leading-none text-[var(--hue)] opacity-25">
               {String(i + 1).padStart(2, "0")}
             </span>
             {lang === "fa" ? (
-              <span className="text-xs font-black text-[var(--gold)]">
+              <span className="text-xs font-black text-[var(--hue)]">
                 گام {(i + 1).toLocaleString("fa-IR")} · {step.kicker.fa}
               </span>
             ) : (
-              <span className="font-latin text-xs font-black uppercase tracking-[0.2em] text-[var(--gold)]">
+              <span className="font-latin text-xs font-black uppercase tracking-[0.2em] text-[var(--hue)]">
                 {String(i + 1).padStart(2, "0")} · {step.kicker.en}
               </span>
             )}
@@ -93,7 +97,7 @@ export function FaqList({ lang, limit }: { lang: Lang; limit?: number }) {
         <details key={item.q.en} className="industrial-card group rounded-[1.4rem] px-5 py-1 open:border-gilt-200/25" open={i === 0}>
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-base font-black text-ink [&::-webkit-details-marker]:hidden">
             {t(lang, item.q)}
-            <ChevronDown size={19} className="shrink-0 text-[var(--gold)] transition group-open:rotate-180" />
+            <ChevronDown size={19} className="shrink-0 text-[var(--hue,var(--gold))] transition group-open:rotate-180" />
           </summary>
           <p className="site-copy pb-5 text-ink-66">{t(lang, item.a)}</p>
         </details>

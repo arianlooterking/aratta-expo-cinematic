@@ -32,7 +32,7 @@
 
 .xo__grid {
   display: grid;
-  width: min(1360px, calc(100% - 2 * clamp(1.25rem, 4vw, 3.5rem)));
+  width: min(max(1360px, var(--shell)), calc(100% - 2 * clamp(1.25rem, 4vw, 3.5rem)));
   margin-inline: auto;
   grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
   gap: clamp(2rem, 5vw, 6.5rem);

@@ -13,6 +13,8 @@ import { BuildBackdrop } from "@/components/backdrops/BuildBackdrop";
 const sectorIcons = [Mountain, Factory, Cog, Users];
 const sectorRoutes = ["exhibitions", "exhibitions", "equipment", "participants"] as const;
 const sectorFrames = [2, 3, 4, 5] as const;
+const sectorHues = ["gold", "copper", "turquoise", "pistachio"] as const;
+const metricHues = ["gold", "turquoise", "copper", "pistachio"] as const;
 
 const aboutDetails = {
   fa: {
@@ -56,8 +58,8 @@ export function AboutExperience({ content }: AboutExperienceProps) {
   const frame = sectorFrames[active] ?? 5;
 
   return (
-    <section id="about" className="relative isolate overflow-hidden section-pad">
-      <BuildBackdrop motif="logo" lang={lang} className="end-[-6%] top-[-0.5rem] w-[min(420px,68vw)] lg:end-[calc(50%-min(590px,47%)-19rem)] lg:top-auto lg:bottom-8 lg:w-[22rem] min-[1600px]:end-[calc(50%-590px-25.5rem)] min-[1600px]:w-[24rem]" />
+    <section id="about" data-hue="lapis" className="hue-wash relative isolate overflow-hidden section-pad">
+      <BuildBackdrop motif="logo" lang={lang} className="end-[-6%] top-[-0.5rem] w-[min(420px,68vw)] lg:end-[calc(50%-min(var(--shell-half),47%)-19rem)] lg:top-auto lg:bottom-8 lg:w-[22rem] min-[1600px]:end-[calc(50%-var(--shell-half)-25.5rem)] min-[1600px]:w-[24rem]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-ink/12 to-transparent" />
       <div className="section-shell grid gap-6 lg:grid-cols-[1fr_1.05fr] lg:items-stretch">
         <motion.div
@@ -88,14 +90,15 @@ export function AboutExperience({ content }: AboutExperienceProps) {
               </Link>
             </div>
             <dl className="grid grid-cols-2 gap-2.5 sm:gap-3">
-              {content.hero.metrics.map((metric) => (
+              {content.hero.metrics.map((metric, i) => (
                 <div
                   key={metric.label}
+                  data-hue={metricHues[i % metricHues.length]}
                   className="industrial-card rounded-[1.35rem] px-4 py-4 sm:px-5"
                 >
                   <dt className="sr-only">{metric.label}</dt>
                   <dd>
-                    <span className="block text-3xl font-black leading-none text-[var(--gold)] sm:text-4xl">
+                    <span className="block text-3xl font-black leading-none text-[var(--hue)] sm:text-4xl">
                       {metric.value}
                     </span>
                     <span className="mt-2 block text-xs font-semibold leading-5 text-ink-56 sm:text-[0.8rem]">
@@ -146,9 +149,9 @@ export function AboutExperience({ content }: AboutExperienceProps) {
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0.05)_0%,rgba(0,0,0,0.35)_45%,rgba(0,0,0,0.86)_100%)]" />
 
           <div className="flex min-h-[560px] flex-col justify-end gap-4 p-4 sm:min-h-[600px] sm:p-6">
-            <div className="glass rounded-[1.6rem] p-5 sm:p-6">
+            <div data-hue={sectorHues[active]} className="glass rounded-[1.6rem] p-5 sm:p-6">
               <div className="mb-4 flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-ink/14 bg-ink/8 text-[var(--gold)]">
+                <span className="hue-tile grid h-11 w-11 shrink-0 place-items-center rounded-2xl">
                   <ActiveIcon size={21} strokeWidth={1.8} />
                 </span>
                 <AnimatePresence mode="wait" initial={false}>
@@ -184,17 +187,18 @@ export function AboutExperience({ content }: AboutExperienceProps) {
                   <button
                     key={item}
                     type="button"
+                    data-hue={sectorHues[index]}
                     aria-pressed={isActive}
                     onClick={() => setActive(index)}
                     onMouseEnter={() => setActive(index)}
                     className={cn(
                       "flex min-h-12 items-center gap-2 rounded-2xl border px-3 py-2.5 text-start text-xs font-bold backdrop-blur-xl transition sm:text-[0.8rem]",
                       isActive
-                        ? "border-[var(--gold)]/50 bg-shade/55 text-ink shadow-[0_0_24px_-8px_rgba(214,174,101,0.6)]"
+                        ? "border-[var(--hue)] bg-shade/55 text-ink shadow-[0_0_24px_-8px_var(--hue)]"
                         : "border-ink/10 bg-shade/40 text-ink-70 hover:border-ink/25 hover:text-ink",
                     )}
                   >
-                    <Icon size={15} className={isActive ? "shrink-0 text-[var(--gold)]" : "shrink-0 text-ink-45"} />
+                    <Icon size={15} className={isActive ? "shrink-0 text-[var(--hue)]" : "shrink-0 text-[var(--hue)] opacity-70"} />
                     <span className="leading-5">{item}</span>
                   </button>
                 );

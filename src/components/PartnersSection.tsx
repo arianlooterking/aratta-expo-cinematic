@@ -46,10 +46,11 @@ export function PartnersSection({
     <section
       id={compact ? undefined : "partners"}
       aria-labelledby={compact ? undefined : "partners-title"}
-      className={compact ? "" : "section-pad relative isolate"}
+      data-hue="pistachio"
+      className={compact ? "" : "section-pad hue-wash relative isolate"}
     >
       {compact ? null : (
-        <BuildBackdrop motif="presswall" lang={lang} className="end-[-30%] top-0 w-[140vw] lg:end-[calc(50%-min(590px,47%)-4rem)] lg:top-[-1rem] lg:w-[min(640px,46vw)]" />
+        <BuildBackdrop motif="presswall" lang={lang} className="end-[-30%] top-0 w-[140vw] lg:end-[calc(50%-min(var(--shell-half),47%)-4rem)] lg:top-[-1rem] lg:w-[min(640px,46vw)]" />
       )}
       <div className={compact ? "" : "section-shell"}>
         {compact ? null : (
@@ -99,7 +100,7 @@ export function PartnersSection({
               >
                 <span
                   aria-hidden="true"
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl sm:h-12 sm:w-12 sm:rounded-2xl border border-[var(--gold)]/35 bg-[radial-gradient(circle_at_30%_25%,rgba(255,236,196,0.35),rgba(214,174,101,0.12)_55%,rgba(0,0,0,0.2))] text-lg font-black text-[var(--gold)] shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl sm:h-12 sm:w-12 sm:rounded-2xl hue-tile text-lg font-black"
                 >
                   {monogram(item.name[lang])}
                 </span>
@@ -128,7 +129,7 @@ export function PartnersSection({
                     dir={lang === "fa" ? "rtl" : "ltr"}
                     className="industrial-card flex min-h-14 items-center gap-3 whitespace-nowrap rounded-full px-5 text-sm font-bold text-ink-80 transition hover:text-ink"
                   >
-                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--gold)]" />
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--hue)]" />
                     {item.name[lang]}
                   </Link>
                 </li>

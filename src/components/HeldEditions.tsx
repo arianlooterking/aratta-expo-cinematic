@@ -4,27 +4,24 @@ import Link from "next/link";
 import { ArrowUpLeft, ArrowUpRight, CalendarCheck2, ChevronLeft, ChevronRight, Download, Expand, Info, MapPin, Newspaper, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "@/app/held-editions.css";
-import { Films } from "@/components/Films";
 import { EDITION_FAMILIES, heldEditions, type EditionFamily, type HeldEdition } from "@/data/past-editions";
 
 const digits = (value: number, fa: boolean) => (fa ? value.toLocaleString("fa-IR") : String(value));
 
 /**
- * Every exhibition Aratta has held, each with its own official poster: the latest one large,
- * the others as a wall that opens to full size. `limit` keeps the home page to a few.
+ * Every exhibition Aratta has held, each with its own official poster, as a wall that opens to
+ * full size. `limit` keeps the home page to a few; `latest` is the edition with its own section
+ * above this one (LatestEdition.tsx).
  */
-export function HeldEditions({ lang, limit }: { lang: "fa" | "en"; limit?: number }) {
+export function HeldEditions({ lang, latest, limit }: { lang: "fa" | "en"; latest: string; limit?: number }) {
   const fa = lang === "fa";
   const all = useMemo(() => heldEditions(lang), [lang]);
   const [family, setFamily] = useState<EditionFamily | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
-  const [latest] = all;
   const shown = family ? all.filter((e) => e.family === family) : all;
-  // On the exhibitions page the latest edition has the large card, unless the visitor asked for one kind.
-  const large = !limit && !family;
-  const wall = shown.filter((e) => e.poster && !(large && e === latest)).slice(0, limit);
-  const openings = all.filter((e) => e.cover?.photo).slice(0, 5);
+  const wall = shown.filter((e) => e.poster && !(limit && e.key === latest)).slice(0, limit);
+  const openings = all.filter((e) => e.cover?.photo && e.key !== latest).slice(0, 5);
   const unposted = limit ? [] : shown.filter((e) => !e.poster);
   const pages = shown.filter((e) => e.poster);
   const cities = new Set(all.map((e) => e.city)).size;
@@ -48,8 +45,8 @@ export function HeldEditions({ lang, limit }: { lang: "fa" | "en"; limit?: numbe
           </h2>
           <p className="site-copy mt-4 text-ink-62">
             {fa
-              ? `از سیمکس ۲۰۱۹ تا کیمکس ۱۰: معدن، فولاد، مس و ماشین‌آلات، در ${digits(cities, true)} شهر استان کرمان. خبر، عکس و فیلم آن‌ها را ببینید یا روی هر پوستر رسمی بزنید تا بزرگ شود.`
-              : `From SIMEX 2019 to KIMEX 10: mining, steel, copper and machinery, in ${cities} cities of Kerman Province. See their news, photos and films, or tap an official poster to enlarge it.`}
+              ? `از سیمکس ۲۰۱۹ تا کیمکس ۱۰: معدن، فولاد، مس و ماشین‌آلات، در ${digits(cities, true)} شهر استان کرمان. خبر و عکس آن‌ها را ببینید یا روی هر پوستر رسمی بزنید تا بزرگ شود.`
+              : `From SIMEX 2019 to KIMEX 10: mining, steel, copper and machinery, in ${cities} cities of Kerman Province. See their news and photos, or tap an official poster to enlarge it.`}
           </p>
         </div>
         {limit ? (
@@ -74,24 +71,6 @@ export function HeldEditions({ lang, limit }: { lang: "fa" | "en"; limit?: numbe
       ) : null}
 
       {!family ? <Openings items={openings} lang={lang} /> : null}
-      {!family && latest.films.length ? (
-        <section className="films-row" aria-labelledby="films">
-          <div>
-            <h3 id="films" className="text-2xl font-black leading-[1.6] text-ink sm:text-3xl sm:leading-[1.55]">
-              {fa ? `${latest.short} را ببینید` : `Watch ${latest.short}`}
-            </h3>
-            <p className="site-copy mt-3 text-ink-66">
-              {fa ? "از بریدن روبان تا آیین اختتامیه، در سه فیلم کوتاه از رفسنجان." : "From cutting the ribbon to the closing ceremony, in three short films from Rafsanjan."}
-            </p>
-            <Link href={latest.report} className="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-[var(--gold)] hover:text-ink">
-              <Newspaper size={17} aria-hidden="true" />
-              {fa ? "خبر و عکس‌ها" : "News and photos"}
-            </Link>
-          </div>
-          <Films films={latest.films} lang={lang} />
-        </section>
-      ) : null}
-      {large ? <LatestCard item={latest} lang={lang} onOpen={() => setOpen(latest.key)} /> : null}
 
       <ul className={`held__wall ${limit ? "held__wall--strip" : ""}`}>
         {wall.map((item) => (
@@ -142,7 +121,7 @@ function Openings({ items, lang }: { items: HeldEdition[]; lang: "fa" | "en" }) 
               {i === 0 ? (
                 <span className="held__more">
                   <Newspaper size={16} aria-hidden="true" />
-                  {item.films.length ? (fa ? "خبر، عکس و فیلم" : "News, photos and films") : fa ? "خبر و عکس افتتاحیه" : "News and photos of the opening"}
+                  {fa ? "خبر و عکس افتتاحیه" : "News and photos of the opening"}
                 </span>
               ) : null}
             </span>
@@ -159,7 +138,7 @@ function posterAlt(item: HeldEdition, fa: boolean) {
 }
 
 /** The poster, whole, on its own colours: no poster is cropped to fit the wall. */
-function Poster({ item, lang, eager = false }: { item: HeldEdition; lang: "fa" | "en"; eager?: boolean }) {
+function Poster({ item, lang }: { item: HeldEdition; lang: "fa" | "en" }) {
   const poster = item.poster!;
   return (
     <span className="held__poster on-photo">
@@ -169,8 +148,6 @@ function Poster({ item, lang, eager = false }: { item: HeldEdition; lang: "fa" |
       <img
         className="held__print"
         src={poster.small}
-        srcSet={eager ? `${poster.small} 420w, ${poster.large} ${poster.width}w` : undefined}
-        sizes={eager ? "(min-width: 1024px) 26rem, 80vw" : undefined}
         alt={posterAlt(item, lang === "fa")}
         width={poster.width}
         height={poster.height}
@@ -181,39 +158,6 @@ function Poster({ item, lang, eager = false }: { item: HeldEdition; lang: "fa" |
         <Expand size={15} />
       </span>
     </span>
-  );
-}
-
-function LatestCard({ item, lang, onOpen }: { item: HeldEdition; lang: "fa" | "en"; onOpen: () => void }) {
-  const fa = lang === "fa";
-  return (
-    <article className="held__latest industrial-card" id={item.key}>
-      <button type="button" className="held__item" onClick={onOpen} aria-label={fa ? `بزرگ‌نمایی پوستر ${item.short}` : `Enlarge the ${item.short} poster`}>
-        <Poster item={item} lang={lang} eager />
-      </button>
-      <div className="flex min-w-0 flex-col justify-center">
-        <p className="inline-flex w-fit items-center gap-2 rounded-full border border-jade-200/35 bg-shade/20 px-3 py-1 text-xs font-black text-[var(--success)]">
-          <CalendarCheck2 size={14} aria-hidden="true" />
-          {fa ? "تازه‌ترین نمایشگاه برگزارشده" : "Most recently held"}
-        </p>
-        <h3 className="mt-4 text-2xl font-black leading-[1.6] text-ink sm:text-3xl sm:leading-[1.55]">
-          {fa ? `${item.short}، این بار در ${item.city}` : `${item.short}, this time in ${item.city}`}
-        </h3>
-        <p className="mt-2 leading-8 text-ink-66">{item.name}</p>
-        <Facts item={item} lang={lang} />
-        {item.printed ? <Printed text={item.printed} /> : null}
-        <div className="mt-6 flex flex-wrap gap-2">
-          <Link href={item.report} className="liquid-button inline-flex min-h-12 items-center gap-2 rounded-2xl px-5 font-black text-ink">
-            <Newspaper size={17} aria-hidden="true" />
-            {fa ? "گزارش این دوره" : "Read about it"}
-          </Link>
-          <button type="button" onClick={onOpen} className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-ink/14 bg-ink/[0.05] px-5 font-black text-ink transition hover:border-ink/28">
-            <Expand size={17} aria-hidden="true" />
-            {fa ? "پوستر در اندازهٔ کامل" : "Full-size poster"}
-          </button>
-        </div>
-      </div>
-    </article>
   );
 }
 

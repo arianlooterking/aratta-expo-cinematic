@@ -81,7 +81,8 @@ export default async function ArchivePage({ params, searchParams }: Props) {
       <SiteChrome content={getContent(lang)} />
       <main
         id="main-content"
-        className="section-shell min-h-screen pb-20 pt-36"
+        data-hue="copper"
+        className="hue-wash relative isolate section-shell min-h-screen pb-20 pt-36"
       >
         <Link href={`/${lang}/news`} className="text-sm text-[var(--gold)]">
           {fa ? "اخبار اَرَتَ" : "Aratta news"}

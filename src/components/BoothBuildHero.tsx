@@ -416,7 +416,7 @@ export function BoothBuildHero({ content, next = null, notice = null }: BoothBui
   const stills = view === "3d" ? [] : [...new Set([under, shown, wanted, `${theme}-${Math.min(STILL_COUNT - 1, still + 1)}`])].filter((key) => !key.endsWith("-0"));
 
   return (
-    <section id="home" ref={rootRef} data-view={view} className="booth3d relative bg-[var(--booth-bg)]" aria-label={next?.shortName ?? content.hero.title}>
+    <section id="home" ref={rootRef} data-view={view} className="booth3d relative bg-[var(--booth-bg)]" aria-label={content.lang === "fa" ? "ساخت یک غرفه، از زمین خالی تا روز افتتاح" : "A booth being built, from bare floor to opening day"}>
       <div className="sticky top-0 h-[100svh] overflow-hidden bg-[var(--booth-bg)]">
         {/* Rendered pictures of the same scene: on screen from the first moment, and all there is on slow
             devices. The opening picture is in the page itself; the light one loads only in the light theme. */}

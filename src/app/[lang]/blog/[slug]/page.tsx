@@ -74,7 +74,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   return (
     <>
       <SiteChrome content={content} />
-      <main id="main-content" dir={content.dir} lang={content.lang} className="min-h-screen pt-28 sm:pt-32">
+      <main id="main-content" dir={content.dir} lang={content.lang} data-hue="pistachio" className="hue-wash relative isolate min-h-screen pt-28 sm:pt-32">
         <article className="section-shell pb-24">
           <Link
             href={`/${content.lang}/blog`}

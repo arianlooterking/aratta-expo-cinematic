@@ -20,6 +20,7 @@ type SeriesText = {
   shortName?: string;
   /** Smallest stand and where stands are, as printed on the edition's form. */
   stand?: PublicExhibition["stand"];
+  terms?: PublicExhibition["terms"];
 };
 
 type SeriesSpec = {
@@ -67,6 +68,12 @@ const SERIES: SeriesSpec[] = [
     fa: {
       shortName: "جیمکس ۱۴۰۵",
       stand: { size: "از ۱۵ متر مربع", note: "سالن سرپوشیده و فضای باز" },
+      // Page 2 of the form.
+      terms: [
+        { label: "سالن سرپوشیده، بدون تجهیزات", value: "متری ۴٬۵۰۰٬۰۰۰ تومان" },
+        { label: "فضای باز", value: "متری ۲٬۲۰۰٬۰۰۰ تومان" },
+        { label: "کوچک‌ترین غرفه", value: "۱۵ متر مربع" },
+      ],
       name: "دومین نمایشگاه تخصصی اکتشاف، معدن، صنایع معدنی و ماشین‌آلات راه‌سازی جنوب استان کرمان (جیمکس ۱۴۰۵)",
       summary: "اکتشاف، معدن، صنایع معدنی و ماشین‌آلات راه‌سازی. فرم رسمی ثبت‌نام منتشر شده و جانمایی غرفه‌ها آغاز شده است.",
       city: "جیرفت",
@@ -76,6 +83,11 @@ const SERIES: SeriesSpec[] = [
     en: {
       shortName: "JIMEX 1405",
       stand: { size: "From 15 m²", note: "Covered hall and open air" },
+      terms: [
+        { label: "Covered hall, without equipment", value: "4,500,000 toman per m²" },
+        { label: "Open air", value: "2,200,000 toman per m²" },
+        { label: "Smallest stand", value: "15 m²" },
+      ],
       name: "2nd Specialised Exhibition of Exploration, Mining, Mineral Industries and Road-building Machinery of Southern Kerman (JIMEX 1405)",
       summary: "Exploration, mining, mineral industries and road-building machinery. The official registration form is out and stand placement is under way.",
       city: "Jiroft",
@@ -132,6 +144,7 @@ export function getExhibitionSeries(lang: CalendarLang): PublicExhibition[] {
       poster: s.poster,
       shortName: s[lang].shortName,
       stand: s[lang].stand,
+      terms: s[lang].terms,
       phones: s.phones,
     };
   });

@@ -21,6 +21,22 @@
   /* Bright gold for fills and the main call-to-action, the same in both themes
      (--gold is the text gold and darkens in the light theme). */
   --gold-fill: #d6ae65;
+
+  /* Width of the page's content; wider on big screens, so they are not left half empty. */
+  --shell: 1180px;
+  --shell-half: calc(var(--shell) / 2);
+}
+
+@media (min-width: 1600px) {
+  :root {
+    --shell: 1340px;
+  }
+}
+
+@media (min-width: 1880px) {
+  :root {
+    --shell: 1480px;
+  }
 }
 
 /* ---------------------------------------------------------- Theme: surface tokens
@@ -63,6 +79,112 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
+/* ---------------------------------------------------------- Colours of Kerman
+   Six colours, each with a job: a section or a card carries data-hue, and its
+   label, icons, rims, washes and line drawing follow from --hue. All of them
+   read as text (4.5:1) on the page, in both themes; .on-photo keeps the dark set. */
+:root,
+.on-photo {
+  --hue-gold: #dcb469;
+  --hue-turquoise: #7ddce8;
+  --hue-copper: #f0986f;
+  --hue-lapis: #97adff;
+  --hue-pistachio: #a9d48d;
+  --hue-ruby: #ff8c93;
+}
+
+[data-hue="gold"],
+[data-hue="gold"] .on-photo { --hue: var(--hue-gold); }
+[data-hue="turquoise"],
+[data-hue="turquoise"] .on-photo { --hue: var(--hue-turquoise); }
+[data-hue="copper"],
+[data-hue="copper"] .on-photo { --hue: var(--hue-copper); }
+[data-hue="lapis"],
+[data-hue="lapis"] .on-photo { --hue: var(--hue-lapis); }
+[data-hue="pistachio"],
+[data-hue="pistachio"] .on-photo { --hue: var(--hue-pistachio); }
+[data-hue="ruby"],
+[data-hue="ruby"] .on-photo { --hue: var(--hue-ruby); }
+
+/* Inside a coloured section the second accent (labels, icons, fine borders) is its colour; gold stays the colour of links and actions. */
+[data-hue],
+[data-hue] .on-photo {
+  --cyan: var(--hue);
+  --aqua-100: var(--hue);
+  --aqua-200: var(--hue);
+  --aqua-300: var(--hue);
+}
+
+/* A soft light in the section's colour, behind its line drawing. */
+.hue-wash::before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  content: "";
+  background:
+    radial-gradient(58rem 34rem at 88% 34%, color-mix(in srgb, var(--hue) 19%, transparent), transparent 72%),
+    radial-gradient(50rem 30rem at 6% 72%, color-mix(in srgb, var(--hue) 12%, transparent), transparent 72%);
+  /* Fades out before the next section's light begins. */
+  mask-image: linear-gradient(to bottom, transparent, #000 14rem, #000 calc(100% - 14rem), transparent);
+}
+
+/* On a whole page the light stays at its top. */
+main.hue-wash::before {
+  inset: 0 calc(50% - 50vw) auto;
+  height: 72rem;
+}
+
+/* The square an icon sits in. */
+.hue-tile {
+  border: 1px solid color-mix(in srgb, var(--hue) 34%, transparent);
+  background: color-mix(in srgb, var(--hue) 13%, transparent);
+  color: var(--hue);
+}
+
+/* A small fact or figure in its own colour. */
+.hue-term {
+  border: 1px solid color-mix(in srgb, var(--hue) 30%, transparent);
+  background: color-mix(in srgb, var(--hue) 9%, transparent);
+}
+
+/* Over the picture of a service: dark where its words are, clear above them on wide screens. */
+.service-shade {
+  background:
+    linear-gradient(270deg, rgba(1, 8, 10, 0.94) 0%, rgba(1, 8, 10, 0.8) 45%, rgba(1, 8, 10, 0.5) 100%),
+    linear-gradient(180deg, transparent 12%, rgba(0, 0, 0, 0.2) 30%, rgba(0, 0, 0, 0.84) 54%, rgba(0, 0, 0, 0.9) 100%);
+}
+
+[dir="ltr"] .service-shade {
+  background:
+    linear-gradient(90deg, rgba(1, 8, 10, 0.94) 0%, rgba(1, 8, 10, 0.8) 45%, rgba(1, 8, 10, 0.5) 100%),
+    linear-gradient(180deg, transparent 12%, rgba(0, 0, 0, 0.2) 30%, rgba(0, 0, 0, 0.84) 54%, rgba(0, 0, 0, 0.9) 100%);
+}
+
+@media (min-width: 1024px) {
+  .service-shade,
+  [dir="ltr"] .service-shade {
+    background:
+      radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--hue) 10%, transparent), transparent 70%),
+      linear-gradient(180deg, rgba(1, 8, 10, 0.3) 0%, rgba(1, 8, 10, 0.2) 18%, rgba(1, 8, 10, 0.88) 44%, rgba(1, 8, 10, 0.95) 100%);
+  }
+}
+
+/* A thin edge in the card's own colour. */
+.hue-top::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  content: "";
+  background: linear-gradient(90deg, transparent, var(--hue), transparent);
+}
+
+/* The six colours in one thin line: the reading progress and the edge of the footer. */
+.hue-line {
+  background: linear-gradient(90deg, var(--hue-gold), var(--hue-copper), var(--hue-ruby), var(--hue-lapis), var(--hue-turquoise), var(--hue-pistachio));
+}
+/* ---------------------------------------------------------- end colours of Kerman */
+
 /* ---------------------------------------------------------- end theme: surface tokens */
 
 /* ---------------------------------------------------------- Theme: light tokens
@@ -104,6 +226,13 @@
   --jade-200: #0d6e4a;
   --blush-100: #9e1b24;
   --blush-200: #9e1b24;
+
+  --hue-gold: #845a12;
+  --hue-turquoise: #0e6670;
+  --hue-copper: #9a4519;
+  --hue-lapis: #2f4aa8;
+  --hue-pistachio: #436619;
+  --hue-ruby: #a3203a;
 }
 /* ---------------------------------------------------------- end theme: light tokens */
 
@@ -386,7 +515,7 @@ dt {
   border: 1px solid transparent;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.09)) padding-box,
-    linear-gradient(120deg, rgba(125, 220, 232, 0.14), rgba(214, 174, 101, 0.2)) padding-box,
+    linear-gradient(120deg, color-mix(in srgb, var(--hue, #7ddce8) 18%, transparent), rgba(214, 174, 101, 0.2)) padding-box,
     linear-gradient(rgba(14, 19, 24, 0.46), rgba(14, 19, 24, 0.46)) padding-box,
     linear-gradient(150deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.12) 38%, rgba(255, 255, 255, 0.05) 62%, rgba(214, 174, 101, 0.55)) border-box;
   box-shadow:
@@ -626,7 +755,7 @@ dt {
 /* One gutter for every section: 20px on phones, growing to 36px. */
 .section-shell {
   --gutter: clamp(1.25rem, 4vw, 2.25rem);
-  width: min(1180px, calc(100% - 2 * var(--gutter)));
+  width: min(var(--shell), calc(100% - 2 * var(--gutter)));
   margin-inline: auto;
 }
 
@@ -1446,7 +1575,7 @@ html[lang="fa"] .site-copy {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  color: var(--cyan);
+  color: var(--hue, var(--cyan));
   font-family: var(--font-geist-sans), Inter, Arial, sans-serif;
   font-size: 0.72rem;
   font-weight: 800;
@@ -1458,11 +1587,18 @@ html[lang="fa"] .site-copy {
   width: 2.5rem;
   height: 1px;
   content: "";
-  background: linear-gradient(90deg, transparent, var(--cyan));
+  background: linear-gradient(90deg, transparent, var(--hue, var(--cyan)));
+}
+
+/* Persian has no capitals to widen, and reads better a little larger. */
+html[lang="fa"] .section-kicker {
+  font-family: var(--font-persian), Tahoma, sans-serif;
+  font-size: 0.86rem;
+  letter-spacing: 0;
 }
 
 [dir="ltr"] .section-kicker::before {
-  background: linear-gradient(90deg, var(--cyan), transparent);
+  background: linear-gradient(90deg, var(--hue, var(--cyan)), transparent);
 }
 
 /* Solid cousin of .glass for the many content cards: same rim and sheen,
@@ -1472,7 +1608,7 @@ html[lang="fa"] .site-copy {
   background:
     linear-gradient(160deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.012) 42%, rgba(255, 255, 255, 0.025)) padding-box,
     linear-gradient(rgba(9, 13, 17, 0.86), rgba(9, 13, 17, 0.86)) padding-box,
-    linear-gradient(155deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.07) 34%, rgba(255, 255, 255, 0.035) 66%, rgba(125, 220, 232, 0.16)) border-box;
+    linear-gradient(155deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.07) 34%, rgba(255, 255, 255, 0.035) 66%, color-mix(in srgb, var(--hue, #7ddce8) 30%, transparent)) border-box;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     0 20px 54px -24px rgba(0, 0, 0, 0.7);
@@ -1483,8 +1619,9 @@ a.industrial-card:hover,
 a .industrial-card:hover {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 0 1px rgba(125, 220, 232, 0.16),
-    0 26px 60px -24px rgba(0, 0, 0, 0.75);
+    0 0 0 1px color-mix(in srgb, var(--hue, #7ddce8) 34%, transparent),
+    0 26px 60px -24px rgba(0, 0, 0, 0.75),
+    0 20px 46px -34px var(--hue, transparent);
 }
 
 /* ---------------------------------------------------------- Theme: light cards and rules
@@ -1494,7 +1631,7 @@ a .industrial-card:hover {
   background:
     linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.35) 42%, rgba(255, 255, 255, 0.55)) padding-box,
     linear-gradient(rgba(255, 253, 249, 0.8), rgba(255, 253, 249, 0.8)) padding-box,
-    linear-gradient(155deg, #fff, rgba(29, 24, 18, 0.1) 34%, rgba(29, 24, 18, 0.08) 66%, rgba(178, 135, 60, 0.36)) border-box;
+    linear-gradient(155deg, #fff, rgba(29, 24, 18, 0.1) 34%, rgba(29, 24, 18, 0.08) 66%, color-mix(in srgb, var(--hue, #b2873c) 40%, transparent)) border-box;
   box-shadow:
     inset 0 1px 0 #fff,
     0 18px 44px -26px rgba(59, 42, 23, 0.3);
@@ -1504,17 +1641,17 @@ a .industrial-card:hover {
 :root[data-theme="light"] a .industrial-card:hover {
   box-shadow:
     inset 0 1px 0 #fff,
-    0 0 0 1px rgba(158, 27, 36, 0.16),
+    0 0 0 1px color-mix(in srgb, var(--hue, #9e1b24) 26%, transparent),
     0 22px 50px -24px rgba(59, 42, 23, 0.36);
 }
 
 :root[data-theme="light"] .section-kicker:not(.on-photo *)::before {
-  background: linear-gradient(90deg, transparent, var(--carpet));
+  background: linear-gradient(90deg, transparent, var(--hue, var(--carpet)));
 }
 
 :root[data-theme="light"] [dir="ltr"] .section-kicker:not(.on-photo *)::before,
 :root[data-theme="light"][dir="ltr"] .section-kicker:not(.on-photo *)::before {
-  background: linear-gradient(90deg, var(--carpet), transparent);
+  background: linear-gradient(90deg, var(--hue, var(--carpet)), transparent);
 }
 /* The page you are on, in the header pill and the menu: carpet-red label on a
    faint carpet tint, the theme's small active marker. */
@@ -1705,6 +1842,23 @@ a .industrial-card:hover {
   fill: rgba(158, 27, 36, 0.03);
 }
 /* ---------------------------------------------------------- end theme: light backdrops */
+
+/* A drawing behind a coloured section is drawn in that colour. */
+:root [data-hue] .bb {
+  --bb-gold: color-mix(in srgb, var(--hue) 21%, transparent);
+  --bb-gold-faint: color-mix(in srgb, var(--hue) 11%, transparent);
+  --bb-label: color-mix(in srgb, var(--hue) 54%, transparent);
+  --bb-fill-gold: color-mix(in srgb, var(--hue) 8%, transparent);
+  --bb-beam-gold: color-mix(in srgb, var(--hue) 10%, transparent);
+}
+
+:root [data-hue] .bb--quiet {
+  --bb-gold: color-mix(in srgb, var(--hue) 15%, transparent);
+  --bb-gold-faint: color-mix(in srgb, var(--hue) 8%, transparent);
+  --bb-label: color-mix(in srgb, var(--hue) 40%, transparent);
+  --bb-fill-gold: color-mix(in srgb, var(--hue) 6%, transparent);
+  --bb-beam-gold: color-mix(in srgb, var(--hue) 7%, transparent);
+}
 
 .bb-ln {
   fill: none;

@@ -208,3 +208,18 @@ test("public components use theme tokens instead of hard-coded white text", asyn
   const lightbox = await read("src/components/GalleryLightbox.tsx");
   assert.match(lightbox, /on-photo fixed inset-0[^"]*bg-black\/95[^"]*text-white/);
 });
+
+test("the six section colours read as text on the page in both themes", () => {
+  const light = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+  for (const hue of ["gold", "turquoise", "copper", "lapis", "pistachio", "ruby"]) {
+    const [onDark, onLight, ...more] = [...globals.matchAll(new RegExp(`--hue-${hue}: (#[0-9a-f]{6});`, "g"))].map((m) => m[1]);
+    assert.equal(more.length, 0, hue);
+    assert.ok(contrast(onDark, "#12181c") >= 4.5, `${hue} on dark`);
+    assert.ok(contrast(onLight, "#f1e9dd") >= 4.5, `${hue} on light ${contrast(onLight, "#f1e9dd")}`);
+    assert.match(globals, new RegExp(`\\[data-hue="${hue}"\\]`));
+  }
+});

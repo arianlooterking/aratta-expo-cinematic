@@ -8,8 +8,8 @@ import type { SitePhoto } from "@/lib/site-news";
 
 const digits = (value: number, fa: boolean) => (fa ? value.toLocaleString("fa-IR") : String(value));
 
-/** The photos of a news post; each opens large, with the arrow keys and buttons to move between them. */
-export function PhotoGallery({ photos, lang }: { photos: readonly SitePhoto[]; lang: "fa" | "en" }) {
+/** The photos of a news post; each opens large, with the arrow keys and buttons to move between them. `rail` lays them in one row, for a scroller. */
+export function PhotoGallery({ photos, lang, rail = false }: { photos: readonly SitePhoto[]; lang: "fa" | "en"; rail?: boolean }) {
   const fa = lang === "fa";
   const [open, setOpen] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement | null>(null);
@@ -37,14 +37,14 @@ export function PhotoGallery({ photos, lang }: { photos: readonly SitePhoto[]; l
 
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+      <ul className={rail ? "media-rail__set" : "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"}>
         {photos.map((p, i) => (
           <li key={p.src} className="min-w-0">
             <button type="button" onClick={() => setOpen(i)} className="group block w-full text-start" aria-label={fa ? `بزرگ‌نمایی عکس: ${p.alt}` : `Enlarge the photo: ${p.alt}`}>
-              <span className={`on-photo relative block overflow-hidden rounded-2xl border border-ink/12 ${upright ? "aspect-[4/5]" : "aspect-[3/2]"}`}>
-                <Image src={p.src} alt={p.alt} fill unoptimized sizes="(min-width: 1024px) 18rem, 50vw" className="object-cover transition duration-500 group-hover:scale-[1.04]" />
+              <span className={`on-photo relative block overflow-hidden rounded-2xl border border-ink/12 ${rail ? "media-rail__photo" : upright ? "aspect-[4/5]" : "aspect-[3/2]"}`}>
+                <Image src={p.src} alt="" fill unoptimized sizes="(min-width: 1024px) 18rem, 50vw" className="object-cover transition duration-500 group-hover:scale-[1.04]" />
               </span>
-              <span className="mt-2 block text-xs leading-6 text-ink-60 sm:text-sm">{p.alt}</span>
+              <span className={`mt-2 block text-ink-60 ${rail ? "line-clamp-2 text-xs leading-6" : "text-xs leading-6 sm:text-sm"}`}>{p.alt}</span>
             </button>
           </li>
         ))}

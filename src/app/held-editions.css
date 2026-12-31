@@ -134,14 +134,6 @@
   }
 }
 
-.held__latest {
-  display: grid;
-  gap: 1.75rem;
-  margin-top: 2rem;
-  border-radius: 2rem;
-  padding: 1.25rem;
-}
-
 .held__wall {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -222,22 +214,11 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2rem 1.25rem;
   }
-
-  .held__latest {
-    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
-    padding: 1.75rem;
-  }
 }
 
 @media (min-width: 1024px) {
   .held__wall {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .held__latest {
-    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
-    gap: 3rem;
-    padding: 2rem;
   }
 }
 

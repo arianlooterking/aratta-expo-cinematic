@@ -48,7 +48,7 @@ export function SiteFooter({ content }: { content: SiteContent }) {
   return (
     <footer className="relative isolate mt-10 border-t border-ink/8 pb-8 pt-14 sm:pt-16">
       <BuildBackdrop motif="stand" lang={lang} tone="quiet" className="inset-x-0 bottom-[4.6rem] mx-auto w-[min(1040px,170vw)] max-sm:hidden" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--gold)]/40 to-transparent" />
+      <div className="hue-line pointer-events-none absolute inset-x-0 top-0 h-[2px] opacity-70 [mask-image:linear-gradient(90deg,transparent,black_18%,black_82%,transparent)]" />
       <div className="section-shell">
         <div className="glass relative isolate overflow-hidden rounded-[2rem] p-6 sm:p-8 lg:p-10">
           <div className="pointer-events-none absolute -end-24 -top-24 -z-10 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(214,174,101,0.22),transparent_65%)]" />

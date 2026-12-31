@@ -21,26 +21,31 @@ import { BuildBackdrop } from "@/components/backdrops/BuildBackdrop";
 const serviceMeta = [
   {
     icon: Handshake,
+    hue: "gold",
     route: "exhibitions",
     frame: boothStageFrames[1].src,
   },
   {
     icon: DraftingCompass,
+    hue: "turquoise",
     route: "registration",
     frame: boothStageFrames[4].src,
   },
   {
     icon: FileText,
+    hue: "lapis",
     route: "forms",
     frame: boothStageFrames[2].src,
   },
   {
     icon: Cpu,
+    hue: "copper",
     route: "equipment",
     frame: boothStageFrames[3].src,
   },
   {
     icon: Images,
+    hue: "ruby",
     route: "gallery",
     frame: boothStageFrames[5].src,
   },
@@ -98,8 +103,8 @@ export function AnimatedTabs({ content }: AnimatedTabsProps) {
     content.lang === "fa" ? faDigits(index + 1) : String(index + 1).padStart(2, "0");
 
   return (
-    <section id="forms" className="relative isolate overflow-hidden section-pad">
-      <BuildBackdrop motif="truss" lang={content.lang} className="end-[-25%] top-0 w-[140vw] lg:end-[calc(50%-min(590px,47%)-5rem)] lg:top-[-4rem] lg:w-[min(720px,50vw)]" />
+    <section id="forms" data-hue={activeMeta.hue} className="hue-wash relative isolate overflow-hidden section-pad">
+      <BuildBackdrop motif="truss" lang={content.lang} className="end-[-25%] top-0 w-[140vw] lg:end-[calc(50%-min(var(--shell-half),47%)-5rem)] lg:top-[-4rem] lg:w-[min(720px,50vw)]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-aqua-200/22 to-transparent" />
       <div className="section-shell">
         <div className="grid gap-8 lg:grid-cols-[0.92fr_1.08fr] lg:items-end">
@@ -131,18 +136,17 @@ export function AnimatedTabs({ content }: AnimatedTabsProps) {
               className="object-cover"
               priority={false}
             />
-            <div className="absolute inset-0 bg-[linear-gradient(270deg,rgba(1,8,10,0.94)_0%,rgba(1,8,10,0.8)_45%,rgba(1,8,10,0.5)_100%)] ltr:bg-[linear-gradient(90deg,rgba(1,8,10,0.94)_0%,rgba(1,8,10,0.8)_45%,rgba(1,8,10,0.5)_100%)]" />
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0)_12%,rgba(0,0,0,0.2)_30%,rgba(0,0,0,0.84)_54%,rgba(0,0,0,0.9)_100%)]" />
+            <div className="service-shade absolute inset-0" />
 
-            <div className="relative z-10 flex min-h-[500px] max-w-2xl lg:min-h-[600px] flex-col justify-between p-5 sm:p-8 lg:p-10">
-              <div>
+            <div className="relative z-10 flex min-h-[500px] max-w-2xl lg:h-full lg:min-h-[600px] flex-col p-5 sm:p-8 lg:p-10">
+              <div className="flex flex-1 flex-col">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="inline-flex items-center gap-2 rounded-full border border-aqua-100/22 bg-aqua-100/8 px-4 py-2 text-xs font-black text-[var(--cyan)]">
                     {copy.serviceLabel} {number(active)}
                   </span>
                 </div>
 
-                <div className="mt-9 grid h-20 w-20 place-items-center rounded-[1.4rem] border border-ink/18 bg-ink/12 text-[var(--cyan)] shadow-[0_20px_90px_rgba(62,231,255,0.18)] backdrop-blur-2xl">
+                <div className="mt-9 grid h-20 w-20 place-items-center lg:mt-auto rounded-[1.4rem] border border-ink/18 bg-ink/12 text-[var(--cyan)] shadow-[0_20px_90px_color-mix(in_srgb,var(--hue)_22%,transparent)] backdrop-blur-2xl">
                   <ActiveIcon size={34} strokeWidth={1.7} />
                 </div>
 
@@ -203,15 +207,17 @@ export function AnimatedTabs({ content }: AnimatedTabsProps) {
                 <button
                   key={item.title}
                   type="button"
+                  data-hue={meta.hue}
+                  aria-pressed={isActive}
                   onClick={() => setActive(index)}
                   className={cn(
                     "group relative overflow-hidden rounded-[1.5rem] border p-4 text-start transition duration-300 sm:p-5",
                     isActive
-                      ? "border-aqua-200/45 bg-aqua-200/12 shadow-[0_22px_80px_rgba(62,231,255,0.12)]"
+                      ? "border-aqua-200/45 bg-aqua-200/12 shadow-[0_22px_80px_color-mix(in_srgb,var(--hue)_14%,transparent)]"
                       : "border-ink/10 bg-ink/[0.035] hover:border-ink/24 hover:bg-ink/[0.06]",
                   )}
                 >
-                  <div className="absolute inset-y-0 start-0 w-1 bg-gradient-to-b from-[var(--cyan)] to-[var(--gold)] opacity-0 transition group-hover:opacity-80" />
+                  <div className="absolute inset-y-0 start-0 w-1 bg-gradient-to-b from-[var(--hue)] to-transparent opacity-0 transition group-hover:opacity-80" />
                   <div
                     className={cn(
                       "absolute inset-y-5 end-5 w-px bg-gradient-to-b from-transparent via-ink/16 to-transparent transition",
@@ -223,8 +229,8 @@ export function AnimatedTabs({ content }: AnimatedTabsProps) {
                       className={cn(
                         "grid h-11 w-11 shrink-0 place-items-center rounded-[0.95rem] border transition sm:h-[3.25rem] sm:w-[3.25rem] sm:rounded-[1.1rem]",
                         isActive
-                          ? "border-aqua-100/32 bg-aqua-100/12 text-[var(--cyan)]"
-                          : "border-ink/12 bg-shade/28 text-[var(--gold)]",
+                          ? "border-[var(--hue)] bg-aqua-100/18 text-[var(--hue)]"
+                          : "hue-tile",
                       )}
                     >
                       <RowIcon size={23} strokeWidth={1.7} />

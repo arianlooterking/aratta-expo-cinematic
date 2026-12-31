@@ -15,6 +15,12 @@ type InquiryFormProps = {
 const initialState = { name: "", company: "", email: "", phone: "", interest: "", message: "", website: "" };
 type FormState = typeof initialState;
 
+/** One tap fills in the subject; anything else can still be typed. */
+const topics = {
+  fa: ["درخواست غرفه", "اجاره تجهیزات", "غرفه‌سازی", "حمایت و همکاری", "رسانه و خبر"],
+  en: ["Booth request", "Equipment rental", "Stand building", "Sponsorship", "Press"],
+};
+
 const secondary =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-ink/20 px-5 py-3 text-sm text-ink-85 transition hover:border-ink/35";
 
@@ -97,7 +103,22 @@ export function InquiryForm({ content, compact = false }: InquiryFormProps) {
         <Field label={fields.email} value={form.email} onChange={update("email")} type="email" autoComplete="email" invalid={flagged("email")} />
       </div>
 
-      <Field label={fields.interest} value={form.interest} onChange={update("interest")} />
+      <div className="grid gap-3">
+        <Field label={fields.interest} value={form.interest} onChange={update("interest")} />
+        <div className="flex flex-wrap gap-2" role="group" aria-label={fa ? "موضوع‌های آماده" : "Ready subjects"}>
+          {(fa ? topics.fa : topics.en).map((topic) => (
+            <button
+              key={topic}
+              type="button"
+              aria-pressed={form.interest === topic}
+              onClick={() => update("interest")(form.interest === topic ? "" : topic)}
+              className={`min-h-10 rounded-full border px-4 text-sm font-semibold transition ${form.interest === topic ? "hue-term text-[var(--hue)]" : "border-ink/14 text-ink-75 hover:border-ink/35 hover:text-ink"}`}
+            >
+              {topic}
+            </button>
+          ))}
+        </div>
+      </div>
       <label className="grid gap-2">
         <span className="text-sm font-semibold text-ink-82">{fields.message}</span>
         <textarea

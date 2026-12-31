@@ -131,14 +131,14 @@ export function SiteChrome({ content }: SiteChromeProps) {
         className="fixed inset-x-0 top-0 z-50 h-[3px] bg-ink/5"
       >
         <div
-          className="scroll-progress h-full bg-gradient-to-r from-[var(--gold)] via-[var(--cyan)] to-[var(--steel)] ltr:origin-left rtl:origin-right"
+          className="scroll-progress hue-line h-full ltr:origin-left rtl:origin-right"
           style={{ transform: `scaleX(${scrollProgress})` }}
         />
       </div>
       <header className="fixed inset-x-0 top-3 z-40 px-3 sm:top-4 sm:px-4">
         <div
           data-scrolled={scrolled || isOpen}
-          className="glass-header mx-auto flex w-full max-w-[1380px] items-center justify-between gap-2 rounded-[1.6rem] px-2 py-2 sm:gap-3 sm:rounded-[2rem] sm:px-3"
+          className="glass-header mx-auto flex w-full max-w-[max(1380px,var(--shell))] items-center justify-between gap-2 rounded-[1.6rem] px-2 py-2 sm:gap-3 sm:rounded-[2rem] sm:px-3"
         >
           <Link
             href={`/${lang}`}
@@ -256,7 +256,7 @@ export function SiteChrome({ content }: SiteChromeProps) {
       />
       <div
         className={cn(
-          "fixed inset-x-3 top-[5.25rem] z-30 mx-auto max-w-[1380px] origin-top transition duration-300 sm:inset-x-4 sm:top-[6rem]",
+          "fixed inset-x-3 top-[5.25rem] z-30 mx-auto max-w-[max(1380px,var(--shell))] origin-top transition duration-300 sm:inset-x-4 sm:top-[6rem]",
           isOpen
             ? "translate-y-0 scale-100 opacity-100"
             : "pointer-events-none -translate-y-2 scale-[0.98] opacity-0",

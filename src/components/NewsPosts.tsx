@@ -24,7 +24,7 @@ export function LatestPosts({ posts, lang, limit = 4, headingLevel = "h2" }: { p
           <Kind post={first} lang={lang} />
         </div>
         <div className="flex min-w-0 flex-col p-5 sm:p-7">
-          <time dateTime={first.date} className="text-sm font-bold text-[var(--gold)]">
+          <time dateTime={first.date} className="text-sm font-bold text-[var(--hue,var(--gold))]">
             {postDate(lang, first.date)}
           </time>
           <Heading className="mt-3 text-xl font-black leading-9 text-ink sm:text-2xl sm:leading-10" {...original(first)}>
@@ -57,7 +57,7 @@ export function PostRow({ post, lang }: { post: SitePost; lang: Lang }) {
         <Image src={post.image} alt="" fill unoptimized sizes="112px" className="object-cover" />
       </span>
       <span className="min-w-0 py-1">
-        <time dateTime={post.date} className="text-xs font-bold text-[var(--gold)]">
+        <time dateTime={post.date} className="text-xs font-bold text-[var(--hue,var(--gold))]">
           {postDate(lang, post.date)}
         </time>
         <span className="mt-1 line-clamp-3 block font-bold leading-7 text-ink" {...original(post)}>
@@ -86,7 +86,7 @@ export function PostCards({ posts, lang, rail = false }: { posts: readonly SiteP
               ) : null}
             </span>
             <span className="flex flex-1 flex-col p-5">
-              <time dateTime={post.date} className="text-xs font-bold text-[var(--gold)]">
+              <time dateTime={post.date} className="text-xs font-bold text-[var(--hue,var(--gold))]">
                 {postDate(lang, post.date)}
               </time>
               <span className="mt-2 block text-lg font-black leading-8 text-ink" {...original(post)}>
