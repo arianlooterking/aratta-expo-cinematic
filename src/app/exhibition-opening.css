@@ -591,47 +591,6 @@
   }
 }
 
-/* ---- Full-size poster */
-.xo__viewer {
-  width: min(64rem, calc(100vw - 1.5rem));
-  max-height: calc(100dvh - 1.5rem);
-  margin: auto;
-  overflow: auto;
-  overscroll-behavior: contain;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 1.25rem;
-  background: #0b0e12;
-  padding: 0;
-}
-
-.xo__viewer::backdrop {
-  background: rgba(3, 5, 7, 0.86);
-}
-
-.xo__viewer > img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.xo__viewer-bar {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  background: rgba(11, 14, 18, 0.9);
-  padding: 0.7rem;
-}
-
-.xo__viewer-bar .xo__button {
-  min-height: 2.75rem;
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
-}
-
 /* ---- Upright tablets and phones: the poster right under the name, then the card */
 @media (max-width: 899px), (max-aspect-ratio: 1/1) {
   .xo {

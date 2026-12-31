@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertCircle, ArrowLeft, ArrowRight, Check, Download, Eye, LoaderCircle, Mail, Plus, Printer, RotateCcw, Send, Share2, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import "@/app/registration-form.css";
 import { FormPreview } from "@/components/registration-form/FormPreview";
 import { SignaturePad, StampPicker } from "@/components/registration-form/SignaturePad";
@@ -10,7 +10,7 @@ import { SendProblem, SentNote } from "@/components/requests/SentNote";
 import { makePdf, type Extras } from "@/lib/form-canvas";
 import { OFFICE_EMAIL } from "@/lib/public-requests";
 import { STEPS, STEP_PAGE, TERMS, emptyForm, fasciaLetters, formProblems, formSummary, namedPeople, persianDigits, SLOTS, totals, type FormValues, type StepKey } from "@/lib/registration-form";
-import { cleanPhone } from "@/lib/website-inquiry";
+import { firstPhone } from "@/lib/website-inquiry";
 
 type Lang = "fa" | "en";
 
@@ -69,6 +69,8 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
   const [failed, setFailed] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [canShare, setCanShare] = useState(false);
+  /** The answers asked for beside the send button; they stay there while they are being typed. */
+  const [asked, setAsked] = useState<ReadonlyArray<keyof FormValues>>([]);
   const restored = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -113,6 +115,7 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
   const go = useCallback((next: StepKey) => {
     setVisited((old) => new Set(old).add(step));
     setStep(next);
+    setAsked([]);
     setPage(STEP_PAGE[next]);
     setField(null);
     // The next questions start at the top of the card, also on a phone.
@@ -188,7 +191,7 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
 
   const needed = problems.filter((p) => p.needed);
   const optional = problems.filter((p) => !p.needed);
-  const contactName = (v.manager.trim() || v.ceo.trim() || v.signer.trim()).slice(0, 120);
+  const contactName = ([v.manager, v.ceo, v.signer].map((name) => name.trim()).find((name) => name.length > 1) ?? "").slice(0, 120);
   const summary = useMemo(() => formSummary(lang, v, exhibition), [lang, v, exhibition]);
   const mail = useMemo(() => {
     const subject = fa ? `فرم ثبت‌نام جیمکس ۱۴۰۵ - ${v.nameFa}` : `JIMEX 1405 registration form - ${v.nameEn || v.nameFa}`;
@@ -203,7 +206,15 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
     return `mailto:${OFFICE_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }, [fa, v.nameFa, v.nameEn, v.phone, contactName, sum.all]);
   const submit = () => {
-    const contact = { name: contactName, company: v.nameFa.trim(), email: v.email.trim(), phone: cleanPhone(v.phone) };
+    if (needed.length) {
+      // The button always answers: what is still missing is asked for right here.
+      const fields = Array.from(new Set(needed.map((p) => p.field)));
+      setAsked((old) => [...old, ...fields.filter((key) => !old.includes(key))]);
+      setTouched((old) => new Set([...old, ...fields]));
+      setTimeout(() => document.getElementById(`rf-${fields[0]}`)?.focus(), 60);
+      return;
+    }
+    const contact = { name: contactName, company: v.nameFa.trim(), email: v.email.trim(), phone: firstPhone(v.phone) };
     rememberContact(contact);
     void send({ kind: "booth", lang, contact, exhibition, area: sum.all || null, message: summary });
   };
@@ -217,6 +228,7 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
     setExtras({ signature: [], stamp: null });
     setTouched(new Set());
     setVisited(new Set());
+    setAsked([]);
     setClearing(false);
     resetSending();
     go("company");
@@ -242,6 +254,15 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
     </div>
   );
   const ltr = { dir: "ltr" as const, style: { textAlign: fa ? ("right" as const) : ("left" as const) } };
+  /** The answers the request cannot do without: in their own step, and beside the send button when one is missing. */
+  const sendFields = {
+    nameFa: () => field_("nameFa", t("نام شرکت به فارسی", "Company name in Persian"), <input {...line("nameFa")} dir="auto" autoComplete="organization" maxLength={80} />, { needed: true }),
+    phone: () => field_("phone", t("تلفن", "Phone"), <input {...line("phone")} {...ltr} type="tel" autoComplete="tel" maxLength={24} />, { needed: true }),
+    email: () => field_("email", t("ایمیل", "Email"), <input {...line("email")} {...ltr} type="email" autoComplete="email" maxLength={90} />),
+    manager: () => field_("manager", t("نام مسئول غرفه", "Stand manager"), <input {...line("manager")} dir="auto" autoComplete="name" maxLength={50} />, { needed: true }),
+    hallArea: () => field_("hallArea", t("سالن سرپوشیده", "Covered hall"), <input {...line("hallArea")} {...ltr} placeholder={t("متر مربع", "m²")} inputMode="decimal" maxLength={7} />, { hint: t("متری ۴٬۵۰۰٬۰۰۰ تومان", "4,500,000 toman per m²"), needed: true }),
+    openArea: () => field_("openArea", t("فضای باز", "Open air"), <input {...line("openArea")} {...ltr} placeholder={t("متر مربع", "m²")} inputMode="decimal" maxLength={7} />, { hint: t("متری ۲٬۲۰۰٬۰۰۰ تومان", "2,200,000 toman per m²") }),
+  } satisfies Partial<Record<keyof FormValues, () => ReactNode>>;
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] lg:items-start [&>*]:min-w-0">
@@ -268,19 +289,19 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
 
         <div ref={top} tabIndex={-1} className="glass mt-4 scroll-mt-28 rounded-[2rem] p-5 outline-none sm:p-7">
           {step === "company" ? (
-            <Part title={t("مشخصات شرکت", "Your company")} note={t("بخش‌های ستاره‌دار برای ارسال به دفتر لازم است؛ بقیه را هر وقت خواستید کامل کنید.", "The starred lines are needed to send the form to the office. The rest can wait.")}>
+            <Part title={t("مشخصات شرکت", "Your company")} note={t("بخش‌های ستاره‌دار برای ارسال به شرکت اَرَتَ لازم است؛ بقیه را هر وقت خواستید کامل کنید.", "The starred lines are needed to send the form to Aratta. The rest can wait.")}>
               <div className="grid gap-5 sm:grid-cols-2">
-                {field_("nameFa", t("نام شرکت به فارسی", "Company name in Persian"), <input {...line("nameFa")} dir="auto" autoComplete="organization" maxLength={80} />, { needed: true })}
+                {sendFields.nameFa()}
                 {field_("nameEn", t("نام شرکت به انگلیسی", "Company name in English"), <input {...line("nameEn")} {...ltr} maxLength={60} />)}
                 {field_("nationalId", t("شناسهٔ ملی شرکت", "Company national ID"), <input {...line("nationalId")} {...ltr} inputMode="numeric" maxLength={14} />, { hint: t("۱۱ رقم", "11 digits") })}
                 {field_("activity", t("زمینهٔ فعالیت", "Field of activity"), <input {...line("activity")} dir="auto" maxLength={90} />)}
                 {field_("address", t("نشانی دفتر مرکزی", "Head office address"), <input {...line("address")} dir="auto" autoComplete="street-address" maxLength={150} />, { wide: true })}
                 {field_("postalCode", t("کد پستی", "Postal code"), <input {...line("postalCode")} {...ltr} inputMode="numeric" autoComplete="postal-code" maxLength={14} />, { hint: t("۱۰ رقم", "10 digits") })}
-                {field_("phone", t("تلفن", "Phone"), <input {...line("phone")} {...ltr} type="tel" autoComplete="tel" maxLength={24} />, { needed: true })}
+                {sendFields.phone()}
                 {field_("fax", t("فکس", "Fax"), <input {...line("fax")} {...ltr} type="tel" maxLength={24} />)}
-                {field_("email", t("ایمیل", "Email"), <input {...line("email")} {...ltr} type="email" autoComplete="email" maxLength={90} />)}
+                {sendFields.email()}
                 {field_("website", t("وب‌سایت", "Website"), <input {...line("website")} {...ltr} inputMode="url" autoComplete="url" maxLength={90} />, { wide: true })}
-                {field_("manager", t("نام مسئول غرفه", "Stand manager"), <input {...line("manager")} dir="auto" autoComplete="name" maxLength={50} />, { needed: true })}
+                {sendFields.manager()}
                 {field_("managerMobile", t("همراه مسئول غرفه", "Stand manager's mobile"), <input {...line("managerMobile")} {...ltr} type="tel" maxLength={20} />)}
                 {field_("ceo", t("نام مدیرعامل", "Chief executive"), <input {...line("ceo")} dir="auto" maxLength={50} />)}
                 {field_("ceoMobile", t("همراه مدیرعامل", "Chief executive's mobile"), <input {...line("ceoMobile")} {...ltr} type="tel" maxLength={20} />)}
@@ -291,8 +312,8 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
           {step === "stand" ? (
             <Part title={t("متراژ غرفه", "Stand area")} note={t("نرخ‌ها همان است که در صفحهٔ ۲ فرم رسمی چاپ شده؛ حداقل متراژ ۱۵ متر مربع است.", "The rates are the ones printed on page 2 of the official form. The smallest stand is 15 m².")}>
               <div className="grid gap-5 sm:grid-cols-2">
-                {field_("hallArea", t("سالن سرپوشیده", "Covered hall"), <input {...line("hallArea")} {...ltr} placeholder={t("متر مربع", "m²")} inputMode="decimal" maxLength={7} />, { hint: t("متری ۴٬۵۰۰٬۰۰۰ تومان", "4,500,000 toman per m²"), needed: true })}
-                {field_("openArea", t("فضای باز", "Open air"), <input {...line("openArea")} {...ltr} placeholder={t("متر مربع", "m²")} inputMode="decimal" maxLength={7} />, { hint: t("متری ۲٬۲۰۰٬۰۰۰ تومان", "2,200,000 toman per m²") })}
+                {sendFields.hallArea()}
+                {sendFields.openArea()}
               </div>
               <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t("متراژهای پرکاربرد سالن", "Common hall sizes")}>
                 {AREAS.map((m) => (
@@ -305,14 +326,14 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
                 <input type="checkbox" checked={v.foreign} onChange={(e) => set("foreign", e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[var(--gold)]" />
                 <span>
                   <span className="block font-bold text-ink">{t("شرکت خارجی هستیم یا برند خارجی نمایش می‌دهیم", "We are a foreign company or will show a foreign brand")}</span>
-                  <span className="mt-1 block text-sm leading-7 text-ink-62">{t("طبق فرم، شرکت خارجی متری ۱۵۰ یورو می‌پردازد؛ برای نمایندهٔ برند خارجی ۷۰ درصد متراژ ریالی و ۳۰ درصد با نرخ متری ۱۰۰ یورو حساب می‌شود. دفتر مبلغ دقیق را اعلام می‌کند.", "By the form, a foreign company pays 150 euro per m². For representatives of a foreign brand, 70% of the area is charged in rial and 30% at 100 euro per m². The office works out the exact amount.")}</span>
+                  <span className="mt-1 block text-sm leading-7 text-ink-62">{t("طبق فرم، شرکت خارجی متری ۱۵۰ یورو می‌پردازد؛ برای نمایندهٔ برند خارجی ۷۰ درصد متراژ ریالی و ۳۰ درصد با نرخ متری ۱۰۰ یورو حساب می‌شود. شرکت اَرَتَ مبلغ دقیق را اعلام می‌کند.", "By the form, a foreign company pays 150 euro per m². For representatives of a foreign brand, 70% of the area is charged in rial and 30% at 100 euro per m². The office works out the exact amount.")}</span>
                 </span>
               </label>
               {sum.all ? (
                 <dl className="mt-5 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-2xl border border-gilt-200/30 bg-gilt-200/[0.07] p-4">
                     <dt className="text-sm text-ink-70">{t("جمع با نرخ چاپ‌شده در فرم", "Total at the form's printed rate")}</dt>
-                    <dd className="mt-1 text-xl font-black text-ink">{sum.toman ? t(`${n(sum.toman)} تومان`, `${n(sum.toman)} toman`) : t("با دفتر حساب می‌شود", "Worked out with the office")}</dd>
+                    <dd className="mt-1 text-xl font-black text-ink">{sum.toman ? t(`${n(sum.toman)} تومان`, `${n(sum.toman)} toman`) : t("با شرکت اَرَتَ حساب می‌شود", "Worked out with Aratta")}</dd>
                   </div>
                   <div className="rounded-2xl border border-ink/12 bg-ink/[0.03] p-4">
                     <dt className="text-sm text-ink-70">{t("سهم کارت شناسایی", "Badges for this area")}</dt>
@@ -436,7 +457,7 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
                 <div className="mb-6 rounded-2xl border border-ink/12 bg-ink/[0.03] p-4">
                   <p className="flex items-center gap-2 font-bold text-ink">
                     <AlertCircle size={18} className="shrink-0 text-[var(--gold)]" />
-                    {needed.length ? t("برای ارسال به دفتر، این‌ها لازم است", "Needed before it can go to the office") : t("این‌ها هنوز خالی است یا بازبینی می‌خواهد", "Still empty, or worth another look")}
+                    {needed.length ? t("برای ارسال به شرکت اَرَتَ، این‌ها لازم است", "Needed before it can go to Aratta") : t("این‌ها هنوز خالی است یا بازبینی می‌خواهد", "Still empty, or worth another look")}
                   </p>
                   <ul className="mt-2">
                     {[...needed, ...optional].map((p) => (
@@ -475,24 +496,43 @@ export function RegistrationForm({ lang, exhibition }: { lang: Lang; exhibition:
               ) : null}
 
               <div className="mt-7 border-t border-ink/12 pt-6">
-                <h4 className="text-lg font-black text-ink">{t("ارسال به دفتر اَرَتَ", "Send it to the Aratta office")}</h4>
+                <h4 className="text-lg font-black text-ink">{t("ارسال به شرکت اَرَتَ", "Send it to Aratta")}</h4>
                 {sending.status === "sent" ? (
                   <div className="mt-4">
-                    <SentNote lang={lang} reference={sending.reference} />
+                    <SentNote lang={lang} reference={sending.reference} onAgain={resetSending} againLabel={t("ارسال دوباره پس از ویرایش", "Send again after a change")} />
                   </div>
                 ) : inbox ? (
                   <>
-                    <p className="mt-2 text-sm leading-7 text-ink-66">{t("پاسخ‌های فرم همین حالا به صندوق دفتر می‌رسد و شمارهٔ پیگیری می‌گیرید. نسخهٔ مهر و امضاشده را بعداً با ایمیل یا حضوری تحویل می‌دهید.", "Your answers reach the office at once and you get a reference number. The stamped, signed copy follows by email or in person.")}</p>
-                    {sending.status === "failed" ? <div className="mt-3"><SendProblem lang={lang} problem={sending.problem} /></div> : null}
-                    <button type="button" onClick={submit} disabled={needed.length > 0 || sending.status === "sending"} className="liquid-button mt-4 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl px-5 font-black text-ink disabled:opacity-50">
+                    <p className="mt-2 text-sm leading-7 text-ink-66">{t("فرم پرشده همین حالا به کارشناسان اَرَتَ می‌رسد و شمارهٔ پیگیری می‌گیرید. نسخهٔ مهر و امضاشده را بعداً با ایمیل یا حضوری تحویل می‌دهید.", "The filled-in form reaches the Aratta team at once and you get a reference number. The stamped, signed copy follows by email or in person.")}</p>
+                    {sending.status === "failed" ? (
+                      <div className="mt-3">
+                        <SendProblem lang={lang} problem={sending.problem} />
+                        <a href={mail} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--gold)] hover:text-ink">
+                          <Mail size={16} />
+                          {t("فرستادن با ایمیل", "Send it by email instead")}
+                        </a>
+                      </div>
+                    ) : null}
+                    {asked.length ? (
+                      <div className="mt-4 rounded-2xl border border-gilt-200/35 bg-gilt-200/[0.06] p-4 sm:p-5">
+                        <p role="status" className="flex items-center gap-2 font-bold text-ink">
+                          {needed.length ? <AlertCircle size={18} className="shrink-0 text-[var(--gold)]" /> : <Check size={18} className="shrink-0 text-[var(--success)]" />}
+                          {needed.length ? t("فقط همین مانده است؛ همین‌جا کامل کنید", "Only this is left; complete it right here") : t("کامل شد. حالا دکمهٔ ارسال را بزنید", "All set. Now press send")}
+                        </p>
+                        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                          {asked.map((key) => (key in sendFields ? <Fragment key={key}>{sendFields[key as keyof typeof sendFields]()}</Fragment> : null))}
+                        </div>
+                      </div>
+                    ) : null}
+                    <button type="button" onClick={submit} disabled={sending.status === "sending"} className="liquid-button liquid-button--gold mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl px-5 font-black disabled:opacity-60">
                       {sending.status === "sending" ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={18} />}
-                      {t("ارسال پاسخ‌ها به دفتر", "Send my answers to the office")}
+                      {sending.status === "sending" ? t("در حال ارسال…", "Sending…") : t("ارسال پاسخ‌ها به شرکت اَرَتَ", "Send my answers to Aratta")}
                     </button>
                   </>
                 ) : (
                   <>
                     <p className="mt-2 text-sm leading-7 text-ink-66">
-                      {t("اول فایل را دانلود کنید، بعد ایمیل آماده را باز کنید و فایل را به آن پیوست کنید. نشانی دفتر: ", "Download the file first, then open the ready email and attach it. The office's address: ")}
+                      {t("اول فایل را دانلود کنید، بعد ایمیل آماده را باز کنید و فایل را به آن پیوست کنید. نشانی شرکت: ", "Download the file first, then open the ready email and attach it. Aratta's address: ")}
                       <bdi className="font-latin font-bold text-ink">{OFFICE_EMAIL}</bdi>
                     </p>
                     <a href={mail} className="liquid-button mt-4 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl px-5 font-black text-ink">

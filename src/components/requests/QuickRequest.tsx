@@ -129,7 +129,7 @@ export function QuickRequest({
               </div>
               <button type="submit" disabled={state.status === "sending"} className="liquid-button inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 font-black text-ink disabled:opacity-60">
                 {state.status === "sending" ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={18} />}
-                {fa ? "ارسال به دفتر اَرَتَ" : "Send to the Aratta office"}
+                {fa ? "ارسال به شرکت اَرَتَ" : "Send to Aratta"}
               </button>
               <a href={mailto} className="inline-flex min-h-11 items-center justify-center gap-2 text-sm font-bold text-ink-60 hover:text-ink">
                 <Mail size={15} />

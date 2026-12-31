@@ -28,8 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const fa = lang === "fa";
   const title = fa ? "پر کردن فرم ثبت‌نام جیمکس ۱۴۰۵ | اَرَتَ" : "Fill in the JIMEX 1405 registration form | Aratta";
   const description = fa
-    ? "فرم رسمی ثبت‌نام نمایشگاه جیمکس ۱۴۰۵ را در سایت پر کنید، دانلود یا چاپ کنید و برای دفتر اَرَتَ بفرستید."
-    : "Fill in the official JIMEX 1405 registration form on the site, download or print it, and send it to the Aratta office.";
+    ? "فرم رسمی ثبت‌نام نمایشگاه جیمکس ۱۴۰۵ را در سایت پر کنید، دانلود یا چاپ کنید و برای شرکت اَرَتَ بفرستید."
+    : "Fill in the official JIMEX 1405 registration form on the site, download or print it, and send it to Aratta.";
   return {
     title,
     description,
@@ -68,7 +68,7 @@ export default async function RegistrationFormPage({ params }: Props) {
                 </p>
                 <h1 className="mt-3 text-3xl font-black leading-[1.55] text-ink sm:text-4xl sm:leading-[1.5]">{fa ? "فرم رسمی ثبت‌نام را همین‌جا پر کنید" : "Fill in the official registration form here"}</h1>
                 <p className="mt-3 text-lg leading-9 text-ink-70">
-                  {fa ? "هر چه می‌نویسید همان لحظه روی برگهٔ رسمی می‌نشیند. در پایان، فرم کامل را دانلود یا چاپ کنید، یا برای دفتر اَرَتَ بفرستید." : "What you type appears on the official page as you go. At the end, download or print the finished form, or send it to the Aratta office."}
+                  {fa ? "هر چه می‌نویسید همان لحظه روی برگهٔ رسمی می‌نشیند. در پایان، فرم کامل را دانلود یا چاپ کنید، یا برای شرکت اَرَتَ بفرستید." : "What you type appears on the official page as you go. At the end, download or print the finished form, or send it to Aratta."}
                 </p>
               </div>
               {pdf ? (

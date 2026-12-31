@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Archive, BriefcaseBusiness, Check, ChevronLeft, ChevronRight, Inbox, Mail, MessageCircle, Phone, ShieldAlert, Undo2 } from "lucide-react";
+import { Archive, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, Inbox, Mail, MessageCircle, Phone, ShieldAlert, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
+import { firstPhone } from "@/lib/website-inquiry";
 import { num, pick, relativeTime } from "@/lib/portal/format";
 import { newId } from "@/lib/portal/store";
 import type { Company, Contact, Deal, WebsiteInquiry } from "@/lib/portal/types";
-import { inquiryKindLabel, inquiryRecords, inquiryStateLabel, matchInquiryCompany, replyLinks, sortInquiries, type InquiryState } from "@/lib/portal/website";
+import { inquiryForm, inquiryLabel, inquiryRecords, inquiryStateLabel, matchInquiryCompany, replyLinks, sortInquiries, type InquiryState } from "@/lib/portal/website";
 import { useExhibition } from "../ExhibitionProvider";
 import { personName, StaffAvatar } from "../people";
 import { useCollection, usePortal } from "../PortalProvider";
 import { Button, Card, Empty, Field, Pill, Segmented, Select, Sheet, Skeleton, Textarea } from "../ui";
+import { FilledForm } from "./FilledForm";
 import { NotReady } from "./NotReady";
 
 type View = "open" | "mine" | "done";
@@ -62,7 +64,7 @@ export function Inquiries({ openId }: { openId: string | null }) {
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className={cn("truncate text-[15px]", q.state === "new" ? "font-bold" : "font-medium")}>{q.company ?? q.full_name}</span>
-                        <Pill tone="gold">{inquiryKindLabel[q.kind][lang]}</Pill>
+                        <Pill tone="gold">{inquiryLabel(q)[lang]}</Pill>
                         {q.state !== "new" ? <Pill tone={state.tone}>{state[lang]}</Pill> : null}
                       </span>
                       <span dir="auto" className="mt-1 block truncate text-[13px] text-p-ink-3">
@@ -101,7 +103,11 @@ function InquiryDetail({ q, onClose }: { q: WebsiteInquiry; onClose: () => void 
   const [busy, setBusy] = useState(false);
   const [exhibitionId, setExhibitionId] = useState(q.exhibition_id ?? x.exhibition?.id ?? "");
   const deals = useCollection("deals", { column: "exhibition_id", value: exhibitionId }, Boolean(exhibitionId)).rows as Deal[];
-  const links = replyLinks(q);
+  // Kept for the open request, so its pages are not redrawn on every change around them.
+  const form = useMemo(() => inquiryForm({ kind: q.kind, message: q.message })?.values ?? null, [q.kind, q.message]);
+  const mobile = form ? firstPhone(form.managerMobile) || firstPhone(form.ceoMobile) : "";
+  // The company's line is often a landline; the mobile on the form is the one WhatsApp knows.
+  const links = { ...replyLinks(q), ...(mobile ? { whatsapp: replyLinks({ ...q, phone: mobile }).whatsapp } : {}) };
   const existing = matchInquiryCompany(q, x.companies as Company[], contacts);
   const state = inquiryStateLabel[q.state as InquiryState];
   const linkStyle = "inline-flex h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-p-line bg-p-surface px-3 text-sm font-medium hover:border-p-line-strong";
@@ -144,7 +150,7 @@ function InquiryDetail({ q, onClose }: { q: WebsiteInquiry; onClose: () => void 
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-p-ink-3">
-        <Pill tone="gold">{inquiryKindLabel[q.kind][lang]}</Pill>
+        <Pill tone="gold">{inquiryLabel(q)[lang]}</Pill>
         <Pill tone={state.tone}>{state[lang]}</Pill>
         <span>{relativeTime(lang, q.created_at)}</span>
         <span dir="ltr" className="font-medium tracking-wider">
@@ -154,7 +160,7 @@ function InquiryDetail({ q, onClose }: { q: WebsiteInquiry; onClose: () => void 
       <div>
         <p className="text-lg font-bold">{q.full_name}</p>
         <p className="mt-0.5 text-sm text-p-ink-2">
-          {[q.phone, q.email].filter(Boolean).map((v, i) => (
+          {[q.phone, mobile === q.phone ? null : mobile, q.email].filter(Boolean).map((v, i) => (
             <span key={v}>
               {i ? " · " : ""}
               <bdi dir="ltr">{v}</bdi>
@@ -183,11 +189,16 @@ function InquiryDetail({ q, onClose }: { q: WebsiteInquiry; onClose: () => void 
         </div>
       </div>
 
-      <div className="rounded-2xl bg-p-sunken p-4">
-        <p dir="auto" className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-sm leading-7">
+      {form ? <FilledForm values={form} reference={q.id.slice(0, 8).toUpperCase()} /> : null}
+      <details open={!form} className="group rounded-2xl bg-p-sunken">
+        <summary className={cn("flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-medium", !form && "hidden")}>
+          {fa ? "پاسخ ها به صورت متن" : "The answers as text"}
+          <ChevronDown className="size-4 text-p-ink-3 transition-transform group-open:rotate-180" />
+        </summary>
+        <p dir="auto" className={cn("whitespace-pre-wrap break-words px-4 pb-4 text-sm leading-7", form ? "pt-1" : "max-h-72 overflow-y-auto pt-4")}>
           {q.message}
         </p>
-      </div>
+      </details>
 
       {can.edit && q.state !== "converted" ? (
         <div className="grid gap-3 rounded-2xl border border-p-line p-4">

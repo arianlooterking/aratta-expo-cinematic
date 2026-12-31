@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canManageWebsite, inquiryRecords, matchInquiryCompany, nameKey, phoneKey, replyLinks, sortInquiries } from "../src/lib/portal/website.ts";
+import { emptyForm, formSummary } from "../src/lib/registration-form.ts";
+import { canManageWebsite, inquiryForm, inquiryLabel, inquiryRecords, matchInquiryCompany, nameKey, phoneKey, replyLinks, sortInquiries } from "../src/lib/portal/website.ts";
 
 const inquiry = (over = {}) => ({
   id: "q1",
@@ -65,4 +66,19 @@ test("publishing follows the database rule", () => {
 test("new requests come first", () => {
   const rows = [inquiry({ id: "a", state: "contacted", created_at: "2026-12-30" }), inquiry({ id: "b", created_at: "2026-12-28" }), inquiry({ id: "c", created_at: "2026-12-29" })];
   assert.deepEqual(sortInquiries(rows).map((q) => q.id), ["c", "b", "a"]);
+});
+
+test("a filled-in registration form is recognised, and its answers go into the new company", () => {
+  const values = { ...emptyForm, nameFa: "سنگ نمونه", nameEn: "Sang Co", nationalId: "۱۴۰۰۰۰۰۰۰۰۰", activity: "سنگ", address: "جیرفت", website: "sang.example", phone: "03432110044", manager: "سارا نمونه", managerMobile: "۰۹۱۳ ۰۰۰ ۰۰۴۴", hallArea: "۳۶" };
+  const q = inquiry({ kind: "booth", company: "سنگ نمونه", message: formSummary("fa", values, "جیمکس ۱۴۰۵") });
+  assert.equal(inquiryLabel(q).fa, "فرم ثبت نام");
+  assert.equal(inquiryForm(q).values.nameEn, "Sang Co");
+  assert.equal(inquiryLabel(inquiry()).fa, "درخواست غرفه");
+  assert.equal(inquiryForm({ ...q, kind: "contact" }), null);
+  const ids = { company: "n1", contact: "n2", deal: "n3" };
+  const made = inquiryRecords(q, ids, { existing: null, exhibitionId: "e1", ownerId: "s1" });
+  assert.deepEqual([made.company.name_en, made.company.national_id, made.company.sector, made.company.address, made.company.website], ["Sang Co", "14000000000", "سنگ", "جیرفت", "sang.example"]);
+  assert.equal(made.contact.phone_alt, "09130000044");
+  // A company already on file keeps its own details.
+  assert.equal(inquiryRecords(q, ids, { existing: { id: "c1" }, exhibitionId: "e1", ownerId: "s1" }).company, null);
 });

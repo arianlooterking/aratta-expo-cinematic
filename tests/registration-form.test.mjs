@@ -4,7 +4,7 @@ import { inflateSync, deflateSync } from "node:zlib";
 import { test } from "node:test";
 
 import { buildPdf, runLength } from "../src/lib/image-pdf.ts";
-import { PAGE, SIGN_BOXES, SLOTS, STEPS, STEP_PAGE, TERMS, area, dateParts, emptyForm, fasciaLetters, formMarks, formProblems, formSummary, totals } from "../src/lib/registration-form.ts";
+import { PAGE, SIGN_BOXES, SLOTS, STEPS, STEP_PAGE, TERMS, area, dateParts, emptyForm, fasciaLetters, formMarks, formProblems, formSummary, readSummary, totals } from "../src/lib/registration-form.ts";
 import { inquiryArgs, readInquiry } from "../src/lib/website-inquiry.ts";
 import { getExhibitionSeries } from "../src/data/exhibition-series.ts";
 
@@ -98,6 +98,33 @@ test("the summary fits the office inbox and says it is no booking", () => {
   }
 });
 
+test("the office reads the same form back from the request", () => {
+  const longest = { ...filled, address: "کرمان، بلوار جهاد، کوچه ۴: پلاک ۲", hallArea: "1036", openArea: "22٫5", people: Array.from({ length: 20 }, (_, i) => ({ first: "Mohammad Reza", last: `Rezaei Nejad ${i}` })), managerMobile: "0913 000 0000", ceoMobile: "0913 111 1111", website: "sample.example", fax: "034-1" };
+  for (const v of [filled, longest, { ...filled, foreign: true, agreed: false, nameEn: "", people: [{ first: "", last: "Karimi" }] }, { ...emptyForm, nameFa: "الف: ب", phone: "03432440000", manager: "م م", openArea: "15" }]) {
+    for (const lang of ["fa", "en"]) {
+      // The whole trip: written by the form, checked by the server, read by the portal.
+      const sent = readInquiry({ kind: "booth", locale: lang, name: "سارا محمدی", phone: "03432440000", message: formSummary(lang, v, "جیمکس ۱۴۰۵") });
+      const back = readSummary(sent.value.message);
+      assert.equal(back.lang, lang);
+      assert.equal(back.exhibition, "جیمکس ۱۴۰۵");
+      assert.deepEqual(totals(back.values), totals(v));
+      // The same writing lands on the same lines of the official pages.
+      assert.deepEqual(formMarks(back.values), formMarks(v));
+    }
+  }
+});
+
+test("other requests are not taken for the form, and strange text stays harmless", () => {
+  assert.equal(readSummary("نمایشگاه: جیمکس\nمتراژ تقریبی: ۳۶ متر مربع"), null);
+  assert.equal(readSummary(""), null);
+  assert.equal(readSummary("فرم ثبت‌نام جیمکس\nسلام"), null);
+  const odd = readSummary(`Registration form, x\nCompany: A\nCompany: B\nCovered hall (m²): 20\n__proto__: x\nconstructor: y\nAddress: ${"z".repeat(900)}\n${"- a · b\n".repeat(60)}`);
+  assert.equal(odd.values.nameFa, "A");
+  assert.equal(odd.values.address.length, 160);
+  assert.equal(odd.values.people.length, TERMS.maxBadges);
+  assert.deepEqual(Object.keys(odd.values).sort(), Object.keys(emptyForm).sort());
+});
+
 test("the PDF is well formed: every object is where the table says", async () => {
   const jpeg = new Uint8Array(await readFile("public/registration-form/jimex-1405/page-1.jpg"));
   const mask = new Uint8Array(200 * 100);
@@ -138,6 +165,15 @@ test("the fallback packing gives the same bytes back", () => {
   for (const sample of [[], [1], [1, 1], [1, 2, 3], new Array(700).fill(0), random, [...random, ...new Array(300).fill(9), 4]]) {
     assert.deepEqual(unpack(runLength(Uint8Array.from(sample))), [...sample]);
   }
+});
+
+test("the send button always answers and names the company", async () => {
+  const form = await readFile("src/components/registration-form/RegistrationForm.tsx", "utf8");
+  assert.match(form, /ارسال پاسخ‌ها به شرکت اَرَتَ/);
+  assert.match(form, /onClick=\{submit\} disabled=\{sending\.status === "sending"\}/);
+  // Every answer that can hold the form back can be typed beside the button.
+  const needed = new Set([emptyForm, { ...filled, email: "x", hallArea: "9", openArea: "9" }].flatMap((v) => formProblems(v).filter((p) => p.needed).map((p) => p.field)));
+  for (const field of needed) assert.match(form, new RegExp(`${field}: \\(\\) => field_\\("${field}"`));
 });
 
 test("the form page keeps the plain PDF, stays private and closes itself", async () => {

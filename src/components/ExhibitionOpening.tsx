@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, CalendarClock, CalendarPlus, Download, Expand, FileText, MapPin, Megaphone, Newspaper, PenLine, Phone, Play, Ruler, Send, X } from "lucide-react";
+import { ArrowDown, CalendarClock, CalendarPlus, Download, Expand, FileText, MapPin, Megaphone, Newspaper, PenLine, Phone, Play, Ruler, Send } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "@/app/exhibition-opening.css";
+import { PosterViewer, posterAlt, posterFiles } from "@/components/Poster";
 import { telHref } from "@/data/site-nav";
 import { prefersLessMotion } from "@/lib/hero-motion";
 import { weekdayRange, type CalendarCard } from "@/lib/public-calendar";
@@ -39,13 +40,11 @@ export function ExhibitionOpening({ item, lang, notice = null, onContinue }: Pro
   // The short name in brackets at the end of the full name repeats the title above it.
   const fullName = item.shortName ? item.name.replace(/\s*\([^)]*\)\s*$/, "") : null;
   const form = item.documents?.find((d) => d.type === "PDF");
-  const small = poster.web ? `${poster.web}-640.webp` : poster.src;
-  const large = poster.web ? `${poster.web}-1240.webp` : poster.src;
-  const srcSet = poster.web ? `${small} 640w, ${large} 1240w` : undefined;
+  const { small, srcSet } = posterFiles(poster);
   const days = item.daysToOpen;
   const countdown =
     item.status === "live" ? (fa ? "در حال برگزاری" : "Open now") : days === null ? null : days === 0 ? (fa ? "امروز افتتاح می‌شود" : "Opens today") : null;
-  const posterAlt = fa ? `پوستر رسمی ${item.name}` : `Official poster of the ${item.name} (in Persian)`;
+  const alt = posterAlt(item.name, fa);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -230,10 +229,10 @@ export function ExhibitionOpening({ item, lang, notice = null, onContinue }: Pro
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="xo__halo" src={small} alt="" aria-hidden="true" width={640} height={905} decoding="async" />
             <div className="xo__tilt" ref={tiltRef}>
-              <button type="button" className="xo__panel" onClick={() => viewer.current?.showModal()} aria-label={fa ? `بزرگ‌نمایی ${posterAlt}` : `Enlarge: ${posterAlt}`}>
+              <button type="button" className="xo__panel" onClick={() => viewer.current?.showModal()} aria-label={fa ? `بزرگ‌نمایی ${alt}` : `Enlarge: ${alt}`}>
                 <span className="xo__print">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={small} srcSet={srcSet} sizes="(min-width: 1024px) 34rem, 78vw" alt={posterAlt} width={poster.width} height={poster.height} fetchPriority="high" decoding="async" />
+                  <img src={small} srcSet={srcSet} sizes="(min-width: 1024px) 34rem, 78vw" alt={alt} width={poster.width} height={poster.height} fetchPriority="high" decoding="async" />
                   <span className="xo__glare" aria-hidden="true" />
                 </span>
                 <span className="xo__zoom" aria-hidden="true">
@@ -257,20 +256,7 @@ export function ExhibitionOpening({ item, lang, notice = null, onContinue }: Pro
         <ArrowDown size={16} aria-hidden="true" />
       </button>
 
-      <dialog ref={viewer} className="xo__viewer" aria-label={posterAlt} onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}>
-        <div className="xo__viewer-bar">
-          <a href={poster.src} download className="xo__button xo__button--quiet">
-            <Download size={17} aria-hidden="true" />
-            {fa ? "دانلود پوستر" : "Download the poster"}
-          </a>
-          <button type="button" className="xo__button xo__button--quiet" onClick={() => viewer.current?.close()}>
-            <X size={17} aria-hidden="true" />
-            {fa ? "بستن" : "Close"}
-          </button>
-        </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={large} alt={posterAlt} width={1240} height={1753} loading="lazy" />
-      </dialog>
+      <PosterViewer viewer={viewer} poster={poster} alt={alt} lang={lang} />
     </div>
   );
 }

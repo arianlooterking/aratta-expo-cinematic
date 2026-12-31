@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { cleanPhone, inquiryArgs, inquiryProblem, readInquiry } from "../src/lib/website-inquiry.ts";
+import { cleanPhone, firstPhone, inquiryArgs, inquiryProblem, readInquiry } from "../src/lib/website-inquiry.ts";
 
 const body = (over = {}) => ({ kind: "booth", locale: "fa", name: " سارا  احمدی ", company: "پارس", email: "", phone: "۰۹۱۲ ۱۲۳ ۴۵۶۷", exhibition: "جیمکس", area: 24, message: "درخواست", ...over });
 
@@ -30,6 +30,15 @@ test("incomplete requests say what is missing", () => {
 test("phones in any digits are accepted", () => {
   assert.equal(cleanPhone("+98 (912) 123-4567"), "+989121234567");
   assert.equal(cleanPhone("٠٩١٢"), "0912");
+});
+
+test("a line with two numbers or an extension gives one the office can call", () => {
+  assert.equal(firstPhone("۰۳۴-۳۲۴۴۰۰۰۰ داخلی ۲"), "03432440000");
+  assert.equal(firstPhone("034-32440000 / 0913 123 4567"), "03432440000");
+  assert.equal(firstPhone("03432440000 09131234567"), "03432440000");
+  assert.equal(firstPhone("تلفن: +98 (912) 123-4567"), "+989121234567");
+  assert.equal(firstPhone("۲"), "");
+  assert.equal(firstPhone("نمی‌دانم"), "");
 });
 
 test("database refusals map to reasons, a missing function to the email route", () => {

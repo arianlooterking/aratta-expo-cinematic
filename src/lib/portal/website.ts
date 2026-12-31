@@ -1,5 +1,7 @@
 // The website side of the portal: requests visitors send, and news. Pure
 // helpers, shared by the screens and the tests.
+import { latinDigits, readSummary } from "../registration-form.ts";
+import { cleanPhone } from "../website-inquiry.ts";
 import type { Company, Insert, WebsiteInquiry } from "./types";
 import type { PortalUser } from "./user";
 
@@ -20,6 +22,12 @@ export const inquiryStateLabel: Record<InquiryState, { fa: string; en: string; t
   closed: { fa: "بسته", en: "Closed", tone: "neutral" },
   spam: { fa: "هرزنامه", en: "Spam", tone: "neutral" },
 };
+
+/** The official registration form, when a request carries one filled in on the website. */
+export const inquiryForm = (q: Pick<WebsiteInquiry, "kind" | "message">) => (q.kind === "booth" ? readSummary(q.message) : null);
+
+/** What a request is called in the list; a filled-in form is more than a booth request. */
+export const inquiryLabel = (q: Pick<WebsiteInquiry, "kind" | "message">) => (inquiryForm(q) ? { fa: "فرم ثبت نام", en: "Registration form" } : inquiryKindLabel[q.kind]);
 
 /** The same rule the database enforces: managers, and editors in marketing. */
 export function canManageWebsite(user: Pick<PortalUser, "role" | "departments">) {
@@ -70,6 +78,7 @@ export function matchInquiryCompany<C extends CompanyLike>(q: Pick<WebsiteInquir
 /** What a request becomes: a company, its contact person and a lead in the sales board. */
 export function inquiryRecords(q: WebsiteInquiry, ids: { company: string; contact: string; deal: string }, options: { existing: { id: string } | null; exhibitionId: string; ownerId: string }) {
   const companyId = options.existing?.id ?? ids.company;
+  const form = inquiryForm(q)?.values;
   const company: Insert<"companies"> & { id: string } = {
     id: ids.company,
     name_fa: q.company ?? q.full_name,
@@ -78,8 +87,12 @@ export function inquiryRecords(q: WebsiteInquiry, ids: { company: string; contac
     email: q.email,
     owner_id: options.ownerId,
     tags: ["وب‌سایت"],
+    // A filled-in form already says all this; nobody has to type it again.
+    ...(form
+      ? { name_en: form.nameEn || null, national_id: latinDigits(form.nationalId).replace(/\s/g, "") || null, sector: form.activity || null, address: form.address || null, website: form.website || null }
+      : {}),
   };
-  const contact: Insert<"contacts"> & { id: string } = { id: ids.contact, company_id: companyId, full_name: q.full_name, phone: q.phone, email: q.email, is_primary: !options.existing };
+  const contact: Insert<"contacts"> & { id: string } = { id: ids.contact, company_id: companyId, full_name: q.full_name, phone: q.phone, phone_alt: (form && cleanPhone(form.manager ? form.managerMobile : form.ceoMobile)) || null, email: q.email, is_primary: !options.existing };
   const deal: Insert<"deals"> & { id: string } = {
     id: ids.deal,
     exhibition_id: options.exhibitionId,

@@ -29,6 +29,15 @@ export function cleanPhone(value: string) {
   return latinDigits(value).replace(/[\s().-]/g, "");
 }
 
+/** What the database accepts as an email address. */
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The first full number in a line that may hold two numbers or an extension, or "" when there is none. */
+export function firstPhone(value: string) {
+  const parts = latinDigits(value).split(/[^\d+()\s.-]+/);
+  return [...parts, ...parts.flatMap((p) => p.trim().split(/\s+/))].map(cleanPhone).find((p) => /^\+?\d{8,15}$/.test(p)) ?? "";
+}
+
 export type InquiryCheck = { ok: true; value: InquiryPayload } | { ok: false; problem: InquiryProblem } | { ok: false; problem: "trap" };
 
 /** Reads an untrusted request body. "trap" means the hidden field was filled in, as only bots do. */
@@ -50,7 +59,7 @@ export function readInquiry(body: unknown): InquiryCheck {
   if (!kind) return { ok: false, problem: "text" };
   if (value.name.length < 2) return { ok: false, problem: "name" };
   if (value.phone && !/^\+?\d{7,15}$/.test(value.phone)) return { ok: false, problem: "phone" };
-  if (value.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)) return { ok: false, problem: "email" };
+  if (value.email && !EMAIL.test(value.email)) return { ok: false, problem: "email" };
   if (!value.phone && !value.email) return { ok: false, problem: "reach" };
   if (!value.message) return { ok: false, problem: "text" };
   return { ok: true, value };

@@ -13,7 +13,7 @@ export function SentNote({ lang, reference, onAgain, againLabel }: { lang: "fa" 
     <div ref={ref} tabIndex={-1} role="status" className="rounded-2xl border border-jade-200/35 bg-jade-200/[0.07] p-5 outline-none">
       <p className="flex items-center gap-2 text-lg font-black text-ink">
         <CheckCircle2 size={22} className="shrink-0 text-[var(--success)]" />
-        {fa ? "درخواست شما به دفتر رسید" : "The office has your request"}
+        {fa ? "درخواست شما به شرکت اَرَتَ رسید" : "Aratta has your request"}
       </p>
       <p className="mt-2 text-sm leading-7 text-ink-70">
         {fa ? "همکاران اَرَتَ با شما تماس می‌گیرند. این درخواست رزرو یا تخصیص غرفه نیست." : "The Aratta team will contact you. This request is not a booking or a stand allocation."}

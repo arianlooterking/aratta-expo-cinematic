@@ -3,6 +3,8 @@
 // shared by the form page and the tests. The rates, sizes and limits are the
 // ones printed on the form itself (public/downloads/jimex-1405-registration-form.pdf).
 
+import { EMAIL, firstPhone } from "./website-inquiry.ts";
+
 export type FormLang = "fa" | "en";
 
 /** The printed pages are 1240 x 1753 pixels; every position below is in those pixels. */
@@ -121,7 +123,6 @@ export const STEP_PAGE: Record<StepKey, number> = { company: 2, stand: 2, fascia
 type Text = Record<FormLang, string>;
 export type FormProblem = { field: keyof FormValues; step: StepKey; /** Needed before it can be sent to the office. */ needed: boolean; text: Text };
 
-const EMAIL = /^\S+@\S+\.\S+$/;
 const LATIN = /^[A-Za-z][A-Za-z .'-]*$/;
 
 export function formProblems(v: FormValues): FormProblem[] {
@@ -135,8 +136,7 @@ export function formProblems(v: FormValues): FormProblem[] {
   else if (digitsOnly(v.nationalId).length !== 11) add("nationalId", "company", false, "شناسهٔ ملی شرکت ۱۱ رقم دارد.", "A company national ID has 11 digits.");
   if (!filled(v.address)) add("address", "company", false, "نشانی دفتر مرکزی خالی است.", "The head office address is empty.");
   if (v.postalCode.trim() && digitsOnly(v.postalCode).length !== 10) add("postalCode", "company", false, "کد پستی ۱۰ رقم دارد.", "A postal code has 10 digits.");
-  const phone = digitsOnly(v.phone);
-  if (phone.length < 8 || phone.length > 15) add("phone", "company", true, "شمارهٔ تلفن شرکت را کامل بنویسید.", "Enter the company's full phone number.");
+  if (!firstPhone(v.phone)) add("phone", "company", true, "شمارهٔ تلفن شرکت را کامل بنویسید.", "Enter the company's full phone number.");
   for (const field of ["ceoMobile", "managerMobile"] as const) {
     const n = digitsOnly(v[field]);
     if (v[field].trim() && (n.length < 10 || n.length > 15)) add(field, "company", false, "شمارهٔ همراه کامل نیست.", "The mobile number is not complete.");
@@ -305,40 +305,68 @@ export const SIGN_BOXES: ReadonlyArray<{ page: number; signature: [number, numbe
   { page: 6, signature: [700, 590, 130, 54], stamp: [592, 588, 68, 68] },
 ];
 
-/** Everything on the form as text, for the office inbox or an email. */
+/** The labels of the summary, one answer to a line, so the portal can read the form back from it. */
+const LABELS = {
+  nameFa: { fa: "نام شرکت", en: "Company" },
+  nameEn: { fa: "نام انگلیسی شرکت", en: "Company in English" },
+  nationalId: { fa: "شناسهٔ ملی", en: "National ID" },
+  activity: { fa: "زمینهٔ فعالیت", en: "Field of activity" },
+  address: { fa: "نشانی", en: "Address" },
+  postalCode: { fa: "کد پستی", en: "Postal code" },
+  phone: { fa: "تلفن", en: "Phone" },
+  fax: { fa: "فکس", en: "Fax" },
+  email: { fa: "ایمیل", en: "Email" },
+  website: { fa: "وب‌سایت", en: "Website" },
+  manager: { fa: "مسئول غرفه", en: "Stand manager" },
+  managerMobile: { fa: "همراه مسئول غرفه", en: "Stand manager's mobile" },
+  ceo: { fa: "مدیرعامل", en: "Chief executive" },
+  ceoMobile: { fa: "همراه مدیرعامل", en: "Chief executive's mobile" },
+  hallArea: { fa: "سالن سرپوشیده (متر مربع)", en: "Covered hall (m²)" },
+  openArea: { fa: "فضای باز (متر مربع)", en: "Open air (m²)" },
+  fasciaFa: { fa: "سردر فارسی", en: "Fascia in Persian" },
+  fasciaEn: { fa: "سردر لاتین", en: "Fascia in Latin letters" },
+  signer: { fa: "امضاکننده", en: "Signatory" },
+  signerRole: { fa: "سمت امضاکننده", en: "Signatory's position" },
+  signedOn: { fa: "تاریخ فرم", en: "Date on the form" },
+} as const satisfies Partial<Record<keyof FormValues, Text>>;
+type Line = keyof typeof LABELS;
+
+const HEADING: Text = { fa: "فرم ثبت‌نام ", en: "Registration form, " };
+const FOREIGN: Text = { fa: "شرکت یا برند خارجی: محاسبهٔ ارزی و ریالی با شرکت اَرَتَ", en: "Foreign company or brand: euro and rial share to be worked out by Aratta" };
+const AGREED: Text = { fa: "متن تعهد فرم را پذیرفته است.", en: "Has accepted the form's declaration." };
+/** Between a first and a last name on a badge line. */
+const NAME_GAP = " · ";
+
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** Everything on the form as text, for the office inbox or an email. `readSummary` turns it back into the form. */
 export function formSummary(lang: FormLang, v: FormValues, exhibition: string) {
   const fa = lang === "fa";
   const t = totals(v);
   const n = (value: number) => (fa ? value.toLocaleString("fa-IR") : value.toLocaleString("en-US"));
-  const line = (label: Text, value: string) => (value.trim() ? `${label[lang]}: ${value.trim()}` : null);
+  const metres = (value: number) => (fa ? persianDigits(value).replace(".", "٫") : String(value));
+  const line = (key: Line, value: string = v[key]) => (oneLine(value) ? `${LABELS[key][lang]}: ${oneLine(value)}` : null);
   const people = namedPeople(v.people);
   const lines = [
-    fa ? `فرم ثبت‌نام ${exhibition}` : `Registration form, ${exhibition}`,
+    `${HEADING[lang]}${oneLine(exhibition)}`,
     "",
-    line({ fa: "شرکت", en: "Company" }, [v.nameFa, v.nameEn].map((x) => x.trim()).filter(Boolean).join(" / ")),
-    line({ fa: "شناسهٔ ملی", en: "National ID" }, v.nationalId),
-    line({ fa: "زمینهٔ فعالیت", en: "Field of activity" }, v.activity),
-    line({ fa: "نشانی", en: "Address" }, v.address),
-    line({ fa: "کد پستی", en: "Postal code" }, v.postalCode),
-    line({ fa: "تلفن", en: "Phone" }, v.phone),
-    line({ fa: "فکس", en: "Fax" }, v.fax),
-    line({ fa: "مدیرعامل", en: "Chief executive" }, [v.ceo, v.ceoMobile].map((x) => x.trim()).filter(Boolean).join("، ")),
-    line({ fa: "مسئول غرفه", en: "Stand manager" }, [v.manager, v.managerMobile].map((x) => x.trim()).filter(Boolean).join("، ")),
-    line({ fa: "ایمیل", en: "Email" }, v.email),
-    line({ fa: "وب‌سایت", en: "Website" }, v.website),
+    ...(["nameFa", "nameEn", "nationalId", "activity", "address", "postalCode", "phone", "fax", "email", "website"] as const).map((key) => line(key)),
     "",
-    t.hall ? (fa ? `سالن سرپوشیده: ${n(t.hall)} متر مربع` : `Covered hall: ${n(t.hall)} m²`) : null,
-    t.open ? (fa ? `فضای باز: ${n(t.open)} متر مربع` : `Open air: ${n(t.open)} m²`) : null,
+    ...(["manager", "managerMobile", "ceo", "ceoMobile"] as const).map((key) => line(key)),
+    "",
+    t.hall ? line("hallArea", metres(t.hall)) : null,
+    t.open ? line("openArea", metres(t.open)) : null,
     t.toman ? (fa ? `جمع با نرخ چاپ‌شده در فرم: ${n(t.toman)} تومان` : `Total at the form's printed rate: ${n(t.toman)} toman`) : null,
-    v.foreign ? (fa ? "شرکت یا برند خارجی: محاسبهٔ ارزی و ریالی با دفتر" : "Foreign company or brand: euro and rial share to be worked out by the office") : null,
+    v.foreign ? FOREIGN[lang] : null,
     "",
-    line({ fa: "نام سردر", en: "Fascia name" }, [fasciaLetters(v.fasciaFa).join(""), fasciaLetters(v.fasciaEn).join("")].filter(Boolean).join(" / ")),
+    line("fasciaFa", fasciaLetters(v.fasciaFa).join("")),
+    line("fasciaEn", fasciaLetters(v.fasciaEn).join("")),
+    "",
     people.length ? (fa ? `کارت شناسایی (${n(people.length)} نفر):` : `Badges (${people.length}):`) : null,
-    ...people.map((p) => `- ${p.first} ${p.last}`),
+    ...people.map((p) => `- ${oneLine(p.first)}${NAME_GAP}${oneLine(p.last)}`),
     "",
-    line({ fa: "امضاکننده", en: "Signatory" }, [v.signer, v.signerRole].map((x) => x.trim()).filter(Boolean).join("، ")),
-    line({ fa: "تاریخ", en: "Date" }, v.signedOn),
-    v.agreed ? (fa ? "متن تعهد فرم را پذیرفته است." : "Has accepted the form's declaration.") : null,
+    ...(["signer", "signerRole", "signedOn"] as const).map((key) => line(key)),
+    v.agreed ? AGREED[lang] : null,
     "",
     fa ? "این فرم درخواست است و به معنی رزرو یا تخصیص غرفه نیست." : "This form is a request, not a booking or a stand allocation.",
   ];
@@ -347,4 +375,30 @@ export function formSummary(lang: FormLang, v: FormValues, exhibition: string) {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .slice(0, 5900);
+}
+
+/** The filled-in form inside a website request, or null when the request is something else. Visitors write this text, so it is only ever data. */
+export function readSummary(message: string): { lang: FormLang; exhibition: string; values: FormValues } | null {
+  const rows = message.split(/\r?\n/);
+  const lang = (["fa", "en"] as const).find((l) => rows[0].startsWith(HEADING[l]));
+  if (!lang) return null;
+  const byLabel = new Map((Object.keys(LABELS) as Line[]).map((key) => [LABELS[key][lang] as string, key]));
+  const values: FormValues = { ...emptyForm, people: [] };
+  for (const raw of rows.slice(1)) {
+    const row = raw.trim();
+    if (row === FOREIGN[lang]) values.foreign = true;
+    else if (row === AGREED[lang]) values.agreed = true;
+    else if (row.startsWith("- ")) {
+      const [first, ...last] = raw.trimStart().slice(2).split(NAME_GAP.trim());
+      if (values.people.length < TERMS.maxBadges) values.people.push({ first: first.trim().slice(0, 40), last: last.join(" ").trim().slice(0, 40) });
+    } else {
+      const colon = row.indexOf(": ");
+      const key = colon > 0 ? byLabel.get(row.slice(0, colon)) : undefined;
+      if (key && !values[key]) values[key] = row.slice(colon + 2).slice(0, 160);
+    }
+  }
+  // A request that only begins like the form has nothing to print.
+  if (!values.nameFa || !(values.hallArea || values.openArea)) return null;
+  if (!values.people.length) values.people = emptyForm.people;
+  return { lang, exhibition: rows[0].slice(HEADING[lang].length).trim(), values };
 }

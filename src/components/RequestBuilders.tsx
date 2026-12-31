@@ -459,7 +459,7 @@ function DraftPanel({
             className="liquid-button inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 py-3 font-black text-ink disabled:opacity-60"
           >
             {state.status === "sending" ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={18} />}
-            {fa ? "ارسال به دفتر اَرَتَ" : "Send to the Aratta office"}
+            {fa ? "ارسال به شرکت اَرَتَ" : "Send to Aratta"}
           </button>
         ) : null}
         <a

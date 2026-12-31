@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { isNativeApp, shareTextFile } from "@/lib/native/app";
+import { isNativeApp, shareFile, shareTextFile } from "@/lib/native/app";
 import { dealStageLabel } from "@/lib/portal/i18n";
 import type { DealStage } from "@/lib/portal/types";
 import { usePortal } from "../PortalProvider";
@@ -55,7 +55,13 @@ function browserDownload(filename: string, text: string, type: string) {
   downloadBlob(filename, new Blob([text], { type: `${type};charset=utf-8` }));
 }
 
-/** A download in the browser. The phone app can't save one; it shares text files instead. */
+/** Saves any file: a download in the browser, the share sheet in the app. */
+export async function saveFile(filename: string, blob: Blob) {
+  if (isNativeApp()) await shareFile(filename, blob);
+  else downloadBlob(filename, blob);
+}
+
+/** A download in the browser. The phone app can't save one; it shares files instead. */
 export function downloadBlob(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

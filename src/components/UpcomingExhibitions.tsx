@@ -4,6 +4,7 @@ import Image from "next/image";
 import { BellRing, CalendarCheck2, CalendarClock, CalendarPlus, Clock3, Download, Images, MapPin, Newspaper, PenLine, Send, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { PosterStage } from "@/components/Poster";
 import { QuickRequest } from "@/components/requests/QuickRequest";
 import { heldEditions, type HeldEdition } from "@/data/past-editions";
 import type { CalendarCard as UpcomingCard, CalendarStatus } from "@/lib/public-calendar";
@@ -170,19 +171,24 @@ function FeaturedCard({ item, lang }: { item: UpcomingCard; lang: "fa" | "en" })
   const status = statusCopy[item.status];
   const countdown = countdownText(item, fa);
   return (
-    <article className="mt-7 grid overflow-hidden rounded-[1.8rem] border border-gilt-200/30 bg-shade/24 lg:grid-cols-[0.85fr_1.15fr]">
-      <div className="on-photo relative min-h-52 sm:min-h-64">
-        <Image src={item.image} alt="" fill unoptimized sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-        <span className={`absolute start-4 top-4 rounded-full border bg-shade/60 px-3 py-1 text-xs font-black backdrop-blur-xl ${status.tone}`}>{status[lang]}</span>
-        {countdown ? (
-          <span className="absolute bottom-4 start-4 inline-flex items-center gap-1.5 rounded-full border border-ink/16 bg-shade/60 px-3 py-1.5 text-sm font-black text-ink backdrop-blur-xl">
-            <Clock3 size={15} />
-            {countdown}
-          </span>
-        ) : null}
-      </div>
-      <div className="p-5 sm:p-7">
+    <article className="featured-event mt-7 grid overflow-hidden rounded-[1.8rem] border border-gilt-200/30 lg:grid-cols-[minmax(0,0.68fr)_minmax(0,1fr)]">
+      {item.poster ? (
+        <PosterStage poster={item.poster} name={item.name} lang={lang} />
+      ) : (
+        <div className="on-photo relative min-h-52 sm:min-h-64">
+          <Image src={item.image} alt="" fill unoptimized sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
+        </div>
+      )}
+      <div className="flex flex-col p-5 sm:p-7 lg:justify-center lg:p-9">
+        <p className="mb-5 flex flex-wrap items-center gap-2">
+          <span className={`rounded-full border px-3 py-1.5 text-sm font-black ${status.tone}`}>{status[lang]}</span>
+          {countdown ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/16 px-3 py-1.5 text-sm font-black text-ink">
+              <Clock3 size={15} aria-hidden="true" />
+              {countdown}
+            </span>
+          ) : null}
+        </p>
         <p className="flex items-center gap-2 font-bold text-[var(--cyan)]">
           <CalendarClock size={18} className="shrink-0" />
           {item.dateText}

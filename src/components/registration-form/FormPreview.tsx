@@ -8,7 +8,7 @@ import { PAGE, SLOTS, persianDigits, type FormValues } from "@/lib/registration-
 type Props = { lang: "fa" | "en"; values: FormValues; extras: Extras; page: number; onPage: (page: number) => void; field: keyof FormValues | null };
 
 /** The official page with the answers on it, redrawn a moment after each change. */
-function Sheet({ lang, values, extras, page, field }: Omit<Props, "onPage">) {
+export function FormSheet({ lang, values, extras, page, field }: Omit<Props, "onPage">) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<"waiting" | "ready" | "failed">("waiting");
   const drawn = useRef(false);
@@ -37,7 +37,7 @@ function Sheet({ lang, values, extras, page, field }: Omit<Props, "onPage">) {
   const fa = lang === "fa";
   return (
     <div className="rf-sheet" data-state={state}>
-      <canvas ref={canvas} width={PAGE.width} height={PAGE.height} role="img" aria-label={fa ? `صفحهٔ ${persianDigits(page)} فرم رسمی با پاسخ‌های شما` : `Page ${page} of the official form with your answers`} />
+      <canvas ref={canvas} width={PAGE.width} height={PAGE.height} role="img" aria-label={fa ? `صفحهٔ ${persianDigits(page)} فرم رسمی با پاسخ‌ها` : `Page ${page} of the official form with the answers`} />
       {slot && slot[0] === page ? (
         <span
           className="rf-mark"
@@ -45,7 +45,7 @@ function Sheet({ lang, values, extras, page, field }: Omit<Props, "onPage">) {
           style={{ left: `${((slot[1] - 6) / PAGE.width) * 100}%`, width: `${((slot[2] - slot[1] + 12) / PAGE.width) * 100}%`, top: `${((slot[3] - (slot[0] === 3 && slot[3] < 1300 ? 56 : 27)) / PAGE.height) * 100}%`, height: `${((slot[0] === 3 && slot[3] < 1300 ? 80 : 38) / PAGE.height) * 100}%` }}
         />
       ) : null}
-      {state === "failed" ? <p className="rf-sheet__note">{fa ? "تصویر این صفحه نرسید. پاسخ‌هایتان سر جایشان است؛ کمی بعد دوباره باز کنید." : "This page's picture did not arrive. Your answers are safe; open it again in a moment."}</p> : null}
+      {state === "failed" ? <p className="rf-sheet__note">{fa ? "تصویر این صفحه نرسید. پاسخ‌ها سر جایشان است؛ کمی بعد دوباره باز کنید." : "This page's picture did not arrive. The answers are safe; open it again in a moment."}</p> : null}
     </div>
   );
 }
@@ -90,7 +90,7 @@ export function FormPreview({ dialog, ...props }: Props & { dialog: RefObject<HT
           </button>
         </div>
         <button type="button" className="block w-full cursor-zoom-in text-start" onClick={() => dialog.current?.showModal()} tabIndex={-1} aria-hidden="true">
-          <Sheet {...props} />
+          <FormSheet {...props} />
         </button>
       </aside>
       <dialog ref={dialog} className="rf-dialog" aria-label={fa ? "پیش‌نمایش فرم" : "Form preview"} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
@@ -100,7 +100,7 @@ export function FormPreview({ dialog, ...props }: Props & { dialog: RefObject<HT
             <X size={19} />
           </button>
         </div>
-        <div className="rf-dialog__body">{open ? <Sheet {...props} field={null} /> : null}</div>
+        <div className="rf-dialog__body">{open ? <FormSheet {...props} field={null} /> : null}</div>
       </dialog>
     </>
   );

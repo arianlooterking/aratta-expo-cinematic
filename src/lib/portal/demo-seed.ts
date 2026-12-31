@@ -2,6 +2,7 @@
 // made up. Dates are relative to today so the demo always looks current:
 // one show is being built this week, one just ended (collection under way),
 // and one is still selling space months ahead.
+import { emptyForm, formSummary } from "../registration-form.ts";
 import type { DemoSnapshot } from "./demo-store";
 import type { AnyRow } from "./store";
 
@@ -1044,6 +1045,17 @@ export function demoSeed(): DemoSnapshot {
     exhibition_name: "نمایشگاه معدن و صنایع معدنی کرمان", exhibition_id: firstShow.id, area_m2: 36,
     message: "نمایشگاه: نمایشگاه معدن و صنایع معدنی کرمان\nنوع غرفه: غرفه‌سازی اختصاصی\nمتراژ تقریبی: ۳۶ متر مربع\nموقعیت دلخواه: نبش (دو بر باز)\nخدمات مورد نیاز: نورپردازی، تلویزیون و صوت\n\nتوضیحات: دو دستگاه سنگ‌شکن کوچک را می‌آوریم.",
     state: "new", assignee_id: null, company_id: null, deal_id: null, staff_note: null, handled_by: null, handled_at: null, created_at: hoursAgo(1), updated_at: hoursAgo(1),
+  });
+  // The registration form, filled in on the website: the sheet shows it on the official pages.
+  push("website_inquiries", {
+    id: id(), kind: "booth", locale: "fa", full_name: "سارا نمونه", company: "شرکت سنگ نمونه جیرفت", phone: "03432110044", email: "info@sang.example",
+    exhibition_name: "جیمکس ۱۴۰۵", exhibition_id: firstShow.id, area_m2: 36,
+    message: formSummary("fa", {
+      ...emptyForm, nameFa: "شرکت سنگ نمونه جیرفت", nameEn: "Sang Nemuneh Co", nationalId: "۱۴۰۰۰۰۰۰۰۰۰", activity: "استخراج و فرآوری سنگ", address: "جیرفت، شهرک صنعتی، خیابان نمونه ۲", postalCode: "7860000000",
+      phone: "034-32110044", email: "info@sang.example", website: "sang.example", manager: "سارا نمونه", managerMobile: "09130000044", ceo: "رضا نمونه", hallArea: "۳۶", fasciaFa: "سنگ نمونه", fasciaEn: "SANG NEMUNEH",
+      people: [{ first: "Sara", last: "Nemuneh" }, { first: "Mohammad Reza", last: "Nemuneh" }], signer: "رضا نمونه", signerRole: "مدیرعامل", signedOn: "۱۴۰۵/۱۰/۱۰", agreed: true,
+    }, "جیمکس ۱۴۰۵"),
+    state: "new", assignee_id: null, company_id: null, deal_id: null, staff_note: null, handled_by: null, handled_at: null, created_at: hoursAgo(2), updated_at: hoursAgo(2),
   });
   push("website_inquiries", {
     id: id(), kind: "equipment", locale: "fa", full_name: "مینا نمونه", company: "ابزار دقیق سنجش گستر", phone: "09132220033", email: null,
