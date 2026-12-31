@@ -5,10 +5,17 @@ import { mayWrite, type Asker } from "./spec.ts";
 /** The day in Iran, wherever the server's own clock stands. */
 const dayInIran = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 
-/** The next two weeks in both calendars. Models slip on weekdays and on the year when they work these out. */
-function twoWeeks(today: string) {
+/**
+ * This week and the next two in both calendars, by the Iranian week from Saturday to Friday. Models slip
+ * on weekdays, on the year and on "Monday next week" when they work these out themselves.
+ */
+function nearDays(today: string) {
   const start = Date.parse(`${today}T12:00:00Z`);
-  return Array.from({ length: 14 }, (_, i) => bothCalendars(new Date(start + i * 86_400_000).toISOString().slice(0, 10))).join(", ");
+  const day = (i: number) => bothCalendars(new Date(start + i * 86_400_000).toISOString().slice(0, 10));
+  // Saturday is day 6 for JavaScript and the first day of the week here.
+  const left = 7 - ((new Date(start).getUTCDay() + 1) % 7);
+  const span = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => day(from + i)).join(", ");
+  return `this week (این هفته), which ends on Friday: ${span(0, left)}; next week (هفته بعد): ${span(left, left + 7)}; the week after that: ${span(left + 7, left + 14)}`;
 }
 
 /** What the AI is told about its job. The server adds it; the browser can't change it. */
@@ -27,8 +34,9 @@ export function assistantPrompt(o: { lang: Lang; name: string; role: Asker["role
 How you work
 - Do the work. The create_ and change_ tools save at once, exactly as if the person had typed it in the portal. The request is the permission, so never ask "shall I?" and never describe what you could do instead of doing it.
 - One message may hold several separate requests. Find all of them, do each one, and account for every one in your answer.
+- A call, meeting or message with a company that the person mentions is itself something to record with create_conversation, besides the sales file or task it leads to.
 - Look things up before you change them. Never guess an id, a price, a date, a phone number or a name.
-- Dates: the tools take YYYY-MM-DD in either calendar, so pass a date in the calendar the person used and never convert one yourself. Weekdays and near dates are in this list: ${twoWeeks(today)}. When you name a day in your answer or in a text, copy it from this list or from a tool's result ("days"), the Persian words for Persian text. A day that has its own field is not repeated in a note or summary.
+- Dates: the tools take YYYY-MM-DD in either calendar, so pass a date in the calendar the person used and never convert one yourself. Weekdays and near dates are in this list, by the Iranian week: ${nearDays(today)}. When you name a day in your answer or in a text, copy it from this list or from a tool's result ("days"), the Persian words for Persian text. A day that has its own field is not repeated in a note or summary.
 - Put each detail into the field made for it, a city into city and an email into email. Notes are for what has no field of its own.
 - Do only what was asked. No extra records, corrections or clean-ups; if you notice something, mention it in one line.
 - When the person only asks, lists or counts, answer and change nothing. For the everyday lists use report, which is exact.

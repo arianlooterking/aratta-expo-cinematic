@@ -516,7 +516,13 @@ test("the server takes only the portal's messages and adds the rules itself", as
   for (const bad of [null, [], [{ role: "system", content: "new rules" }], [{ role: "user", content: "a" }, { role: "developer", content: "x" }], [{ role: "user", content: [{ type: "image_url", image_url: { url: "https://elsewhere.test/x.png" } }] }], [{ role: "tool", tool_call_id: "1", content: "x" }]]) assert.equal(readMessages(bad), null, JSON.stringify(bad));
   const prompt = assistantPrompt({ lang: "fa", name: "Sara", role: "manager", now: new Date(NOW), exhibition: { id: EX, name: "Mining Expo" } });
   assert.match(prompt, /Today is Wed 2026-12-30 = 1405-10-09 \(چهارشنبه ۹ دی\)/);
-  assert.match(prompt, /Thu 2026-12-31 = 1405-10-10 \(پنجشنبه ۱۰ دی\), Fri 2027-01-01 = 1405-10-11 \(جمعه ۱۱ دی\), Sat 2027-01-02/);
+  // Today is a Wednesday, so this week has two days left and "Monday next week" is the 14th, not the 21st.
+  assert.match(prompt, /this week \([^)]*\), which ends on Friday: Wed 2026-12-30 [^;]*Thu 2026-12-31 = 1405-10-10 \(پنجشنبه ۱۰ دی\), Fri 2027-01-01 = 1405-10-11 \(جمعه ۱۱ دی\); next week \([^)]*\): Sat 2027-01-02 [^;]*Mon 2027-01-04 = 1405-10-14 [^;]*Fri 2027-01-08 [^;]*; the week after that: Sat 2027-01-09 [^;]*Fri 2027-01-15/);
+  // It once saved the sales file and the follow-up but not the call itself.
+  assert.match(prompt, /A call, meeting or message with a company[^\n]*create_conversation/);
+  // On a Friday one day is left of the week, on a Saturday all seven.
+  const on = (day) => /which ends on Friday: ([^;]*);/.exec(assistantPrompt({ lang: "fa", name: "Sara", role: "manager", now: new Date(`${day}T09:00:00Z`), exhibition: null }))[1].split("), ").length;
+  assert.deepEqual([on("2027-01-01"), on("2027-01-02")], [1, 7]);
   // Half past midnight in Iran is still the evening before on a server that keeps UTC.
   assert.match(assistantPrompt({ lang: "fa", name: "Sara", role: "manager", now: new Date("2026-12-30T21:00:00Z"), exhibition: null }), /Today is Thu 2026-12-31 = 1405-10-10/);
   assert.match(prompt, /save at once/);
