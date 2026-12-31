@@ -76,7 +76,8 @@ export function HomeSections({ content, upcoming, posts }: HomeProps & { posts: 
 
 function UpcomingSection({ content, upcoming }: HomeProps) {
   return (
-    <section id="exhibitions" className="section-pad relative isolate">
+    // As high as the quick links above it, whose drawing reaches down here: it stays behind this panel, not on its words.
+    <section id="exhibitions" className="section-pad relative isolate z-10">
       <div className="section-shell">
         <UpcomingExhibitions
           lang={content.lang}

@@ -3,6 +3,8 @@
 
 /* The next exhibition's card in the calendar. Solid, so the drawing behind the section does not show through its words. */
 .featured-event {
+  position: relative;
+  z-index: 1;
   background: linear-gradient(160deg, #10161c, #0a0e13 62%);
 }
 
