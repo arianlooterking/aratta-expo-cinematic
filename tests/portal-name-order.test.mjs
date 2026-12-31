@@ -17,6 +17,10 @@ test("a Persian name that begins with a number stays with the Persian ones, in n
   assert.deepEqual(sort(["Alfa", "۱۰ ستاره", "۲ ستاره", "بهار"]), ["۲ ستاره", "۱۰ ستاره", "بهار", "Alfa"]);
 });
 
+test("names are filed word by word, with a half space counting as a space", () => {
+  assert.deepEqual(sort(["آبتین", "آباد گران", "آب نیرو", "آب\u200cثمین"]), ["آب\u200cثمین", "آب نیرو", "آباد گران", "آبتین"]);
+});
+
 test("the list itself is left as it was", () => {
   const names = ["ب", "الف"];
   sort(names);

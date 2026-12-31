@@ -4,6 +4,7 @@ import type { RealtimePostgresChangesPayload, SupabaseClient } from "@supabase/s
 import type { Database } from "@/lib/platform/database.types";
 import { removeAvatar, uploadAvatar } from "../platform/pictures.ts";
 import { googlePhotoUrl } from "./avatar.ts";
+import { cutsAfter } from "./id-ranges.ts";
 import { isLastingError, mergeReload, PortalStore, type AccessChoice, type AnyRow, type Collection, type FileBucket, type HistoryQuery, type MyProfilePatch } from "./store.ts";
 import type { AuditEntry, Insert, MutationResult, Patch, PortalTable, Row } from "./types";
 
@@ -166,23 +167,38 @@ export class LiveStore extends PortalStore {
   }
 
   private async readAll(table: PortalTable, filter: Collection["filter"]): Promise<{ rows: AnyRow[]; error: string | null }> {
+    const first = await this.readPage(table, filter, null, null);
+    if (first.error || first.rows.length < PAGE) return first;
+    // A long list: the rest comes in a few ranges at the same time.
+    const last = first.rows[first.rows.length - 1].id;
+    const cuts = cutsAfter(last, PAGE);
+    const rest = await Promise.all([last, ...cuts].map((from, i) => this.readRange(table, filter, from, cuts[i] ?? null)));
+    return { rows: [...first.rows, ...rest.flatMap((r) => r.rows)], error: rest.find((r) => r.error)?.error ?? null };
+  }
+
+  /** Every row after `from`, up to and including `to`. */
+  private async readRange(table: PortalTable, filter: Collection["filter"], from: string, to: string | null): Promise<{ rows: AnyRow[]; error: string | null }> {
     const rows: AnyRow[] = [];
+    // Each page starts after the last id of the one before. Counting rows from
+    // the top instead would read every earlier page again, and would skip a row
+    // when a colleague deletes one in between.
+    for (;;) {
+      const page = await this.readPage(table, filter, rows.at(-1)?.id ?? from, to);
+      rows.push(...page.rows);
+      if (page.error || page.rows.length < PAGE) return { rows, error: page.error };
+    }
+  }
+
+  private async readPage(table: PortalTable, filter: Collection["filter"], after: string | null, to: string | null): Promise<{ rows: AnyRow[]; error: string | null }> {
     try {
-      // Each page starts after the last id of the one before. Counting rows from
-      // the top instead would read every earlier page again, and would skip a row
-      // when a colleague deletes one in between.
-      for (;;) {
-        let query = this.from(table).select("*").order("id").limit(PAGE);
-        const last = rows.at(-1)?.id;
-        if (last) query = query.gt("id", last);
-        if (filter) query = query.eq(filter.column as "id", filter.value);
-        const { data, error } = await query;
-        if (error) return { rows, error: error.message || "offline" };
-        rows.push(...(data as unknown as AnyRow[]));
-        if (!data || data.length < PAGE) return { rows, error: null };
-      }
+      let query = this.from(table).select("*").order("id").limit(PAGE);
+      if (after) query = query.gt("id", after);
+      if (to) query = query.lte("id", to);
+      if (filter) query = query.eq(filter.column as "id", filter.value);
+      const { data, error } = await query;
+      return error ? { rows: [], error: error.message || "offline" } : { rows: (data ?? []) as unknown as AnyRow[], error: null };
     } catch (e) {
-      return { rows, error: e instanceof Error ? e.message : "offline" };
+      return { rows: [], error: e instanceof Error ? e.message : "offline" };
     }
   }
 
