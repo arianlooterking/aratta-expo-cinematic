@@ -396,7 +396,7 @@ export function toolDefinitions(who: Asker = { role: "owner", departments: [] })
       `Find things in the portal. Use it before changing anything, to get ids and current values. Kinds: ${THING_NAMES.map((n) => `${n} (${THINGS[n].about.split(/[.:]/)[0]})`).join("; ")}.`,
       {
         what: { type: "string", enum: THING_NAMES, description: "What to look for." },
-        text: { type: "string", description: "Part of a name, code, phone or email. Leave out to list." },
+        text: { type: "string", description: "Part of a name, code, phone or email, or of the company it belongs to. Leave out to list." },
         where: { type: "object", description: 'Only rows with these exact values, such as {"stage":"won"}, {"company_id":"…"} or {"exhibition_id":"…"}.', additionalProperties: true },
         limit: { type: "integer", description: "Up to 100, default 25." },
       },

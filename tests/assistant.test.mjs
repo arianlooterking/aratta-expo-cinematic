@@ -294,6 +294,9 @@ test("looking up finds by any spelling, hides former colleagues, and shows what 
   assert.equal((await o.planner.run("look_up", { what: "company", text: "سرچشمة".replace("ة", "ه") })).total, 1);
   assert.equal((await o.planner.run("look_up", { what: "booth", text: "a-12" })).rows[0].id, "b1");
   assert.deepEqual((await o.planner.run("look_up", { what: "colleague" })).rows.map((r) => r.id), ["s1", "s2"]);
+  assert.deepEqual((await o.planner.run("look_up", { what: "booth", text: "Sarcheshmeh" })).rows.map((r) => r.id), ["b2"], "a booth is found by its company");
+  assert.equal((await o.planner.run("look_up", { what: "furniture", text: "مس سرچشمه" })).total, 1);
+  assert.equal((await o.planner.run("look_up", { what: "booth", text: "someone else" })).total, 0);
   const fair = await o.planner.run("look_up", { what: "exhibition" });
   assert.match(fair.rows[0].starts_on, /^20\d\d-\d\d-\d\d = 14\d\d-\d\d-\d\d$/);
   const sold = await o.planner.run("look_up", { what: "booth", where: { status: "contracted" } });

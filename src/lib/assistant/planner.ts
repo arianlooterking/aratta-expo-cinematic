@@ -473,11 +473,18 @@ export class Planner {
     const waiting = new Set(this.steps.filter((s) => s.state === "waiting").flatMap((s) => s.ops.map((o) => (o.kind === "insert" ? o.row.id : o.id))));
     const hits: Array<Record<string, unknown>> = [];
     let total = 0;
+    // "Which booth does … have?": a booth, task or contact is also found by its company.
+    const companies = new Map(wanted.length && what !== "company" ? (await this.rows("companies")).map((c) => [c.id, c]) : []);
+    const deals = new Map(companies.size ? (await this.rows("deals")).map((d) => [d.id, d]) : []);
+    const companyOf = (r: AnyRow) => {
+      const c = companies.get(String(r.company_id ?? deals.get(String(r.deal_id ?? ""))?.company_id ?? ""));
+      return c ? [c.name_fa, c.name_en] : [];
+    };
     for (const r of rows) {
       if (!where.every(([k, value]) => String(r[columnOf(k)] ?? "") === String(value ?? ""))) continue;
       const name = await this.nameOf(what, r);
       if (wanted.length) {
-        const hay = fold([name, ...t.names, "name_fa", "name_en", "phone", "email", "city", "zone", "notes", "title", "description"].map((k, i) => (i ? (r[k] ?? "") : k)).join(" "));
+        const hay = fold([name, ...[...t.names, "name_fa", "name_en", "phone", "email", "city", "zone", "notes", "title", "description"].map((k) => r[k] ?? ""), ...companyOf(r).map((n) => n ?? "")].join(" "));
         const packed = hay.replace(/\s/g, "");
         if (!wanted.every((w) => hay.includes(w) || packed.includes(w))) continue;
       }
