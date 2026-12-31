@@ -22,6 +22,7 @@ import { area, compact, currencyName, date, daysUntil, moneyCompact, num, percen
 import { boothStatusLabel, dealStageLabel } from "@/lib/portal/i18n";
 import { dueFollowUps, summariseMoney, summariseSpace, type Phase } from "@/lib/portal/metrics";
 import type { BoothStatus, DealStage } from "@/lib/portal/types";
+import { AskBox } from "./assistant/AskBox";
 import { BackupReminder } from "./BackupReminder";
 import { useExhibition } from "./ExhibitionProvider";
 import { StaffAvatar } from "./people";
@@ -128,6 +129,8 @@ export function Overview() {
           </Link>
         </div>
       </div>
+
+      <AskBox />
 
       {/* Phase timeline */}
       <Card className="px-4 py-3">

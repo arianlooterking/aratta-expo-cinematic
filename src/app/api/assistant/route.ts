@@ -6,9 +6,8 @@ import { getStaffSession } from "@/lib/platform/session";
 /**
  * One turn of the portal's assistant: passes the talk to the AI service and
  * returns its next message. It never touches the database. The portal page runs
- * the tools in the person's browser, under that person's own rights, and saves
- * only what they confirm. Everyone on the team may use it; what it offers to
- * change depends on the person's role.
+ * the tools in the person's browser, under that person's own rights. Everyone on
+ * the team may use it; what it offers to change depends on the person's role.
  *
  * Settings (docs/assistant.md): ASSISTANT_URL, ASSISTANT_MODEL, ASSISTANT_KEY,
  * and the same with ASSISTANT_BACKUP_ for a second service.

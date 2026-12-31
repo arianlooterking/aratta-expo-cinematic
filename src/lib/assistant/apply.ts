@@ -1,4 +1,4 @@
-// Saves the confirmed steps through the portal's store, one after the other,
+// Saves the assistant's steps through the portal's store, one after the other,
 // with the signed-in person's own rights. Also takes them back.
 import type { AnyRow, PortalStore } from "../portal/store.ts";
 import type { PortalTable } from "../portal/types";
@@ -105,7 +105,7 @@ async function save(tools: ApplyTools, step: Step): Promise<{ ops: Op[]; error: 
   return { ops, error: null };
 }
 
-/** Saves the chosen steps in order. A step whose basis wasn't saved is left out. */
+/** Saves the chosen steps in order. A step whose basis wasn't saved is left out, so pass the saved ones along. */
 export async function applySteps(tools: ApplyTools, steps: readonly Step[], chosen: ReadonlySet<string>): Promise<Step[]> {
   const out = new Map(steps.map((s) => [s.id, s]));
   const put = (s: Step) => {

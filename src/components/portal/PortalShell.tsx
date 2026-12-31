@@ -125,7 +125,7 @@ function Shell({
   const isMap = pathname.startsWith(`${base}/map`);
   const isChat = pathname.startsWith(`${base}/chat`);
   // Full-height screens manage their own scrolling.
-  const isFull = isMap || isChat;
+  const isFull = isMap || isChat || pathname.startsWith(`${base}/assistant`);
   const chat = useChatBadge();
   const accessRequests = useAccessRequestCount();
   const newInquiries = useNewInquiryCount();

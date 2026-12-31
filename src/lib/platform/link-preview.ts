@@ -10,8 +10,8 @@ const words: Record<Portal, Record<Lang, { title: string; description: string }>
     en: { title: "Aratta staff portal", description: "Hall plan, booth sales, handover and team tasks. Sign in with Google or your work email." },
   },
   assistant: {
-    fa: { title: "دستیار هوشمند اَرَتَ", description: "کار را بنویسید یا فایل بفرستید. بعد از تأیید شما، در پورتال و سایت انجام می‌شود." },
-    en: { title: "Aratta AI assistant", description: "Write the job or send a file. Once you confirm, it is done in the portal and on the website." },
+    fa: { title: "دستیار هوشمند اَرَتَ", description: "کار را بنویسید یا فایل بفرستید. همان لحظه در پورتال انجام می‌شود." },
+    en: { title: "Aratta AI assistant", description: "Write the job or send a file. It is done in the portal straight away." },
   },
   access: {
     fa: { title: "مدیریت دسترسی‌های اَرَتَ", description: "درخواست‌های تازه را تأیید کنید و برای هر همکار نقش و واحد بگذارید." },

@@ -1,12 +1,14 @@
 "use client";
 
-import { Armchair, Building2, CalendarRange, Contact, Search, Square } from "lucide-react";
+import { Armchair, Building2, CalendarRange, Contact, Search, Sparkles, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { handOver } from "@/lib/assistant/hand-over";
 import { cn } from "@/lib/cn";
 import { area, date, num, pick, sep } from "@/lib/portal/format";
 import { boothStatusLabel, dealStageLabel, t } from "@/lib/portal/i18n";
 import { companyKindLabel, equipmentCategoryLabel } from "@/lib/portal/labels";
+import { useAssistantLink } from "./assistant/useAssistantLink";
 import { useExhibition } from "./ExhibitionProvider";
 import { usePortal } from "./PortalProvider";
 import { Kbd } from "./ui";
@@ -39,6 +41,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   const { lang } = usePortal();
   const { booths, deals, dealById, companies, companyById, boothsByDeal, halls, items, exhibitions, selectExhibition } = useExhibition();
   const router = useRouter();
+  const assistant = useAssistantLink().state === "on";
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const hallName = useMemo(() => new Map(halls.map((h) => [h.id, pick(lang, h.name_fa, h.name_en)])), [halls, lang]);
@@ -94,6 +97,16 @@ function Palette({ onClose }: { onClose: () => void }) {
     return out;
   }, [query, booths, deals, dealById, companyById, companyText, boothsByDeal, hallName, items, exhibitions, lang]);
 
+  // A request is longer than a booth code: from there on the assistant can take it, as the last line.
+  const words = query.trim();
+  const offer = assistant && words.length > 3;
+  const lastRow = results.length - (offer ? 0 : 1);
+  const tell = () => {
+    onClose();
+    handOver(words);
+    router.push(`/${lang}/staff/assistant`);
+  };
+
   const go = (r: Result) => {
     onClose();
     const base = `/${lang}/staff`;
@@ -124,13 +137,15 @@ function Palette({ onClose }: { onClose: () => void }) {
               if (e.key === "Escape") onClose();
               if (e.key === "ArrowDown") {
                 e.preventDefault();
-                setActive((a) => Math.min(results.length - 1, a + 1));
+                setActive((a) => Math.min(lastRow, a + 1));
               }
               if (e.key === "ArrowUp") {
                 e.preventDefault();
                 setActive((a) => Math.max(0, a - 1));
               }
-              if (e.key === "Enter" && results[active]) go(results[active]);
+              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              if (results[active]) go(results[active]);
+              else if (offer) tell();
             }}
             placeholder={t(lang, "search")}
             className="h-14 flex-1 bg-transparent text-[15px] outline-none placeholder:text-p-ink-3"
@@ -138,12 +153,14 @@ function Palette({ onClose }: { onClose: () => void }) {
           <Kbd>Esc</Kbd>
         </div>
         <div className="thin-scroll max-h-[55dvh] overflow-y-auto p-1.5">
-          {query && results.length === 0 ? (
+          {query && results.length === 0 && !offer ? (
             <p className="px-3 py-10 text-center text-sm text-p-ink-3">{lang === "fa" ? "چیزی پیدا نشد" : "Nothing found"}</p>
           ) : null}
           {!query ? (
             <p className="px-3 py-8 text-center text-sm text-p-ink-3">
-              {lang === "fa" ? "کد غرفه (مثل B04)، نام شرکت، کالای انبار یا نمایشگاه را بنویسید" : "Type a booth code (like B04), a company, a store item or an exhibition"}
+              {lang === "fa"
+                ? `کد غرفه (مثل B04)، نام شرکت، کالای انبار یا نمایشگاه را بنویسید${assistant ? "، یا کاری که دستیار انجام دهد" : ""}`
+                : `Type a booth code (like B04), a company, a store item or an exhibition${assistant ? ", or a job for the assistant" : ""}`}
             </p>
           ) : null}
           {results.map((r, index) => {
@@ -166,6 +183,22 @@ function Palette({ onClose }: { onClose: () => void }) {
               </button>
             );
           })}
+          {offer ? (
+            <button
+              type="button"
+              onMouseEnter={() => setActive(results.length)}
+              onClick={tell}
+              className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start", active >= results.length ? "bg-p-brand-soft" : "hover:bg-p-sunken")}
+            >
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-p-gold-soft text-p-gold">
+                <Sparkles className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span dir="auto" className="line-clamp-2 text-sm font-medium">{words}</span>
+                <span className="block text-xs text-p-ink-3">{lang === "fa" ? "به دستیار هوشمند بگو" : "Tell the AI assistant"}</span>
+              </span>
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

@@ -40,10 +40,38 @@ export function userMessage(text: string, files: readonly Attachment[], vision: 
   return { role: "user", content: [{ type: "text", text: body }, ...pictures.map((url): ContentPart => ({ type: "image_url", image_url: { url } }))] };
 }
 
-/** Tells the AI what became of its plan, so the next request starts from the truth. */
+/** Tells the AI what became of what it did, so the next request starts from the truth. */
 export function outcomeMessage(steps: readonly Step[]): ChatMessage {
-  const word: Record<string, string> = { done: "saved", skipped: "left out by the person", failed: "not saved", undone: "taken back" };
-  return { role: "user", content: `[Portal, not the person: ${steps.map((s) => `step ${s.number} ${word[s.state] ?? s.state}${s.state === "failed" && s.error ? ` (${s.error})` : ""}`).join("; ")}.]` };
+  const word: Record<string, string> = { done: "saved", skipped: "left out by the person", failed: "not saved", undone: "taken back", waiting: "waiting for the person" };
+  return { role: "user", content: `[Portal, not the person: ${steps.map((s) => `step ${s.number} (${s.action} ${s.thing}: ${s.title}) ${word[s.state] ?? s.state}${s.state === "failed" && s.error ? ` (${s.error})` : ""}`).join("; ")}.]` };
+}
+
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[\u200c\u200e\u200f\u064b-\u0652]/g, "")
+    .replace(/ي/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[أإ]/g, "ا")
+    .replace(/[^\p{L}\p{N}\s']/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+const list = (text: string) => new Set(text.split(" "));
+const YES = list("بله بلی اره آره باشه تایید تائید تاییده اوکی اوکیه ok okay yes yep yeah confirm confirmed publish save ذخیره ذخیرهش منتشر منتشرش انتشار انجام انجامش درسته");
+const NO = list("نه خیر لغو لغوش نمیخوام نمیخواهم بیخیال no nope cancel discard");
+const BACK = list("برگردان برگردون برشگردون برشگردان برگردونش برگردانش undo revert");
+const FILLER = list("کن کنید کنم بکن بده بدهید می میکنم لطفا همه همهش رو را هم حتما سایت در تو و it them all please go ahead do now and the that this back take");
+
+/**
+ * A short answer that needs no AI: "yes, publish it", "no", "undo". Only when
+ * the message holds nothing else, so a sentence with a request in it never
+ * counts as a yes.
+ */
+export function shortAnswer(text: string): "yes" | "no" | "undo" | null {
+  const said = words(text);
+  if (!said.length || said.length > 6) return null;
+  const only = (set: Set<string>) => said.some((w) => set.has(w)) && said.every((w) => set.has(w) || FILLER.has(w));
+  return only(BACK) ? "undo" : only(NO) ? "no" : only(YES) ? "yes" : null;
 }
 
 const sizeOf = (m: ChatMessage) => (typeof m.content === "string" ? m.content.length : JSON.stringify(m.content ?? "").length) + ("tool_calls" in m && m.tool_calls ? JSON.stringify(m.tool_calls).length : 0);
@@ -76,7 +104,7 @@ export function trim(messages: readonly ChatMessage[], limit = TALK_SIZE): ChatM
 
 export type Turn = { messages: ChatMessage[]; answer: string; stopped: "answered" | "rounds" };
 
-/** One request of the person: the AI looks things up and plans until it answers. */
+/** One request of the person: the AI looks things up and does the work until it answers. */
 export async function converse(options: {
   messages: ChatMessage[];
   planner: Planner;
@@ -104,12 +132,17 @@ export async function converse(options: {
       } catch {
         // The planner answers a null with "must be a JSON object".
       }
-      options.signal.throwIfAborted();
+      // Stopped halfway: what was done stays in the talk, the rest is marked as never run.
+      if (options.signal.aborted) {
+        results.push({ role: "tool", tool_call_id: call.id, content: '{"error":"The person stopped before this ran."}' });
+        continue;
+      }
       options.onTool?.(call.function.name, (args ?? {}) as Record<string, unknown>);
       results.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(await options.planner.run(call.function.name, args)) });
     }
-    // Together, so a talk that is stopped halfway never holds a call without its result.
+    // Together, so the talk never holds a call without its result.
     push({ role: "assistant", content: reply.content || null, tool_calls: reply.tool_calls }, ...results);
+    options.signal.throwIfAborted();
   }
   return { messages, answer: "", stopped: "rounds" };
 }

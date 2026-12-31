@@ -1,6 +1,6 @@
 // What the portal's assistant can look at and change, described once: the tool
-// list for the AI, the checks on what it sends, and the words on the plan the
-// person confirms all come from here. Plain data, no server or browser code.
+// list for the AI, the checks on what it sends, and the words the person reads
+// all come from here. Plain data, no server or browser code.
 import {
   activityKindLabel,
   companyKindLabel,
@@ -339,7 +339,7 @@ function schemaOf(name: string, f: Field): Record<string, unknown> {
     case "choice":
       return { type: "string", enum: Object.keys(f.options!), description: notes };
     case "ref":
-      return { type: ["string", "null"], description: `${notes}. The id of a ${f.to}, from look_up or from an earlier step.` };
+      return { type: ["string", "null"], description: `${notes}. The id of a ${f.to}, from look_up or from an earlier call.` };
     case "refs":
       return { type: "array", items: { type: "string" }, description: `${notes} Ids of ${f.to}s.` };
     default:
@@ -352,16 +352,27 @@ const tool = (name: string, description: string, properties: Record<string, unkn
   function: { name, description, parameters: { type: "object", properties, required, additionalProperties: false } },
 });
 
-/** The tools the AI is given. Everything that creates or changes only adds a step to the plan. */
+/** Everyday questions the portal works out itself (portal/answers.ts), so the AI never counts by hand. */
+export const REPORTS = [
+  { key: "deliver", about: "equipment still to deliver" },
+  { key: "collect", about: "equipment still to collect" },
+  { key: "free", about: "free booths" },
+  { key: "no_list", about: "sold booths without a furniture list" },
+  { key: "followups", about: "follow-ups due today or late" },
+  { key: "companies", about: "companies with a booth" },
+  { key: "problems", about: "open problems" },
+  { key: "short", about: "stock items running short" },
+] as const;
+
 /** Who the assistant works for. */
 export type Asker = { role: StaffRole; departments: readonly Department[] };
 
 /**
  * Whether this person may add or change such a thing. The database decides when
- * the plan is saved (its access rules say the same); this keeps the AI from
- * planning what would only be refused.
+ * it is saved (its access rules say the same); this keeps the AI from trying
+ * what would only be refused.
  */
-export function mayPlan(who: Asker, thing: ThingName): boolean {
+export function mayWrite(who: Asker, thing: ThingName): boolean {
   if (who.role === "viewer") return false;
   if (who.role !== "member") return true;
   if (thing === "exhibition") return false;
@@ -370,7 +381,7 @@ export function mayPlan(who: Asker, thing: ThingName): boolean {
 
 /** Whether this person may take a new one back: the database lets only managers delete most things. */
 export function mayTakeBack(who: Asker, thing: ThingName): boolean {
-  return mayPlan(who, thing) && (who.role !== "member" || thing === "news" || thing === "problem");
+  return mayWrite(who, thing) && (who.role !== "member" || thing === "news" || thing === "problem");
 }
 
 export function toolDefinitions(who: Asker = { role: "owner", departments: [] }): ToolDefinition[] {
@@ -386,31 +397,32 @@ export function toolDefinitions(who: Asker = { role: "owner", departments: [] })
       },
       ["what"],
     ),
+    tool("report", `The portal's own exact list for the exhibition that is open: ${REPORTS.map((r) => `${r.key} (${r.about})`).join(", ")}. Use it instead of counting look_up results.`, { about: { type: "string", enum: REPORTS.map((r) => r.key) } }, ["about"]),
     tool("read_file", "Read more of a file the person attached.", {
       name: { type: "string", description: "The file's exact name." },
       from: { type: "integer", description: "Character to start from, default 0." },
     }, ["name"]),
-    ...(mayPlan(who, "company")
+    ...(mayWrite(who, "company")
       ? [
-          tool("import_companies", "Add every new company of an attached Excel or CSV list, with its contacts, as one step. Companies already on file are left out. Use this for lists instead of many create_company calls.", {
+          tool("import_companies", "Add every new company of an attached Excel or CSV list, with its contacts, in one go. Companies already on file are left out. Use this for lists instead of many create_company calls.", {
             file: { type: "string", description: "The file's exact name." },
           }, ["file"]),
         ]
       : []),
   ];
   for (const name of THING_NAMES) {
-    if (!mayPlan(who, name)) continue;
+    if (!mayWrite(who, name)) continue;
     const t = THINGS[name];
     const pick = (mode: "create" | "change") => Object.entries(t.fields).filter(([, f]) => !f.only || f.only === mode);
     if (t.create) {
       const fields = pick("create");
-      out.push(tool(`create_${name}`, `Plan a new ${t.label.en.toLowerCase()}. ${t.about}`, Object.fromEntries(fields.map(([k, f]) => [k, schemaOf(k, f)])), fields.filter(([, f]) => f.needed).map(([k]) => k)));
+      out.push(tool(`create_${name}`, `Add a new ${t.label.en.toLowerCase()}. Saves at once. ${t.about}`, Object.fromEntries(fields.map(([k, f]) => [k, schemaOf(k, f)])), fields.filter(([, f]) => f.needed).map(([k]) => k)));
     }
     if (t.change) {
       out.push(
         tool(
           `change_${name}`,
-          `Plan a change to an existing ${t.label.en.toLowerCase()}. Give only the fields that change. ${t.about}`,
+          `Change an existing ${t.label.en.toLowerCase()}. Saves at once. Give only the fields that change. ${t.about}`,
           { id: { type: "string", description: `The id of the ${name}.` }, ...Object.fromEntries(pick("change").map(([k, f]) => [k, schemaOf(k, f)])) },
           ["id"],
         ),

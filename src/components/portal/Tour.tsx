@@ -362,8 +362,9 @@ export function TourProvider({ children }: { children: ReactNode }) {
   }, [pending, pageTour]);
 
   // The welcome tour runs once, the first time someone opens the portal on this device.
+  // Not over the assistant: whoever comes by its own link wants to write, and gets the tour next time.
   useEffect(() => {
-    if (readSeen().has("welcome")) return;
+    if (readSeen().has("welcome") || /\/staff\/assistant\/?$/.test(window.location.pathname)) return;
     const timer = setTimeout(() => setActive({ key: "welcome", index: 0 }), 900);
     return () => clearTimeout(timer);
   }, []);
