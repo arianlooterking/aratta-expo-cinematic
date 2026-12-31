@@ -231,6 +231,18 @@
   outline: 2px solid var(--p-brand);
   outline-offset: 2px;
 }
+/* Text fields: one ring on the border itself, not a second frame around it. */
+.portal :is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus-visible {
+  outline-offset: -1px;
+}
+/* A field without a border of its own leaves the ring to the box around it. */
+.portal :is(input, textarea).bg-transparent:focus-visible {
+  outline: none;
+}
+.portal .focus-within\:border-p-brand:has(:is(input, textarea).bg-transparent:focus-visible) {
+  outline: 2px solid var(--p-brand);
+  outline-offset: -1px;
+}
 
 .portal ::selection {
   background: var(--p-brand-soft);
