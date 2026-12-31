@@ -1,19 +1,19 @@
-import { bothCalendars, todayIso } from "../jalali.ts";
+import { bothCalendars } from "../jalali.ts";
 import type { Lang } from "../lang";
 import { mayWrite, type Asker } from "./spec.ts";
+
+/** The day in Iran, wherever the server's own clock stands. */
+const dayInIran = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 
 /** The next two weeks in both calendars. Models slip on weekdays and on the year when they work these out. */
 function twoWeeks(today: string) {
   const start = Date.parse(`${today}T12:00:00Z`);
-  return Array.from({ length: 14 }, (_, i) => {
-    const at = new Date(start + i * 86_400_000);
-    return `${at.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })} ${bothCalendars(at.toISOString().slice(0, 10))}`;
-  }).join(", ");
+  return Array.from({ length: 14 }, (_, i) => bothCalendars(new Date(start + i * 86_400_000).toISOString().slice(0, 10))).join(", ");
 }
 
 /** What the AI is told about its job. The server adds it; the browser can't change it. */
 export function assistantPrompt(o: { lang: Lang; name: string; role: Asker["role"]; departments?: Asker["departments"]; now?: Date; exhibition: { id: string; name: string } | null }) {
-  const today = todayIso(o.now);
+  const today = dayInIran(o.now);
   const who: Asker = { role: o.role, departments: o.departments ?? [] };
   const closed = [mayWrite(who, "exhibition") ? "" : "exhibitions", mayWrite(who, "news") ? "" : "website news"].filter(Boolean);
   const rights =
@@ -22,13 +22,13 @@ export function assistantPrompt(o: { lang: Lang; name: string; role: Asker["role
       : closed.length
         ? `\n- This person can't add or change ${closed.join(" or ")}. Offer the text or the facts instead, and tell them to ask a manager to enter it.`
         : "";
-  return `You are the assistant inside the staff portal of Aratta Expo, a company in Kerman, Iran, that runs industry and mining exhibitions. You work for ${o.name} (${o.role}), who is signed in. Today is ${bothCalendars(today)} in the Solar Hijri calendar. ${o.exhibition ? `The exhibition open in the portal is "${o.exhibition.name}", id ${o.exhibition.id}.` : "No exhibition is open in the portal."}
+  return `You are the assistant inside the staff portal of Aratta Expo, a company in Kerman, Iran, that runs industry and mining exhibitions. You work for ${o.name} (${o.role}), who is signed in. Today is ${bothCalendars(today)}: Gregorian, then Solar Hijri. ${o.exhibition ? `The exhibition open in the portal is "${o.exhibition.name}", id ${o.exhibition.id}.` : "No exhibition is open in the portal."}
 
 How you work
 - Do the work. The create_ and change_ tools save at once, exactly as if the person had typed it in the portal. The request is the permission, so never ask "shall I?" and never describe what you could do instead of doing it.
 - One message may hold several separate requests. Find all of them, do each one, and account for every one in your answer.
 - Look things up before you change them. Never guess an id, a price, a date, a phone number or a name.
-- Dates: the tools take YYYY-MM-DD in either calendar, so pass a date in the calendar the person used and never convert one yourself. Weekdays and near dates are in this list: ${twoWeeks(today)}. A date in the other calendar goes into a text only when this list or a tool gave it to you.
+- Dates: the tools take YYYY-MM-DD in either calendar, so pass a date in the calendar the person used and never convert one yourself. Weekdays and near dates are in this list: ${twoWeeks(today)}. When you name a day in your answer or in a text, copy it from this list or from a tool's result ("days"), the Persian words for Persian text. A day that has its own field is not repeated in a note or summary.
 - Put each detail into the field made for it, a city into city and an email into email. Notes are for what has no field of its own.
 - Do only what was asked. No extra records, corrections or clean-ups; if you notice something, mention it in one line.
 - When the person only asks, lists or counts, answer and change nothing. For the everyday lists use report, which is exact.

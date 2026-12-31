@@ -134,3 +134,8 @@ without a word while the model believed it was saved: the portal now answers whi
 fields arrived and which stayed empty, and the model sends the lost one again (5 of
 5). And when the service turned three requests down for a second, they ended there:
 they are now asked once more after a short pause.
+
+The check after publishing (6 requests) saved every day correctly, but two texts
+named the wrong Persian day for it (15 or 19 instead of 14 دی). The list of days in
+the instructions and every saved day now come with the Persian words, ready to copy,
+and "today" is the day in Iran, also when the server's clock is on UTC.

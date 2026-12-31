@@ -99,6 +99,8 @@ const HOURS: Record<string, string> = { due_at: "17:00", next_follow_up_at: "10:
 export const FILE_MARK = "attachment:";
 
 const filled = (v: Record<string, unknown>) => Object.keys(v).filter((k) => v[k] !== null && v[k] !== "");
+/** The day of a stored day or moment, written out in both calendars for the AI. */
+const dayOf = (value: unknown) => bothCalendars(/T/.test(String(value)) ? localDayKey(String(value)) : String(value).slice(0, 10));
 const own = (o: object, key: string) => Object.prototype.hasOwnProperty.call(o, key);
 const fold = (v: unknown) => cleanCell(v as string).toLowerCase().replace(/\u200c/g, " ");
 
@@ -308,6 +310,13 @@ export class Planner {
     return { error: `Not saved: ${NOT_SAVED[step.error ?? ""] ?? "the database refused it"}.` };
   }
 
+  /** What arrived, and its days in words, so the answer names the day that was really saved. */
+  private arrived(thing: ThingName, v: Record<string, unknown>) {
+    const wrote = filled(v);
+    const days = wrote.filter((k) => THINGS[thing].fields[k]?.type === "day").map((k) => [k, dayOf(v[k])]);
+    return { wrote, ...(days.length ? { days: Object.fromEntries(days) } : {}) };
+  }
+
   private async create(thing: ThingName, args: Record<string, unknown>) {
     const v = await this.values(thing, "create", args);
     const id = this.ctx.newId();
@@ -383,7 +392,7 @@ export class Planner {
     });
     // Some services lose a field of a call without a word, and the AI believes it is saved. Seeing what stayed empty, it sends it again.
     const empty = Object.entries(fields).filter(([k, f]) => f.only !== "change" && f.type !== "yesno" && f.type !== "choice" && !row[columnOf(k)]).map(([k]) => k);
-    return this.told(step, { id, wrote: filled(v), ...(empty.length ? { empty, check: `If a detail the person gave is listed under empty, it got lost on the way: send it now${THINGS[thing].change ? ` with change_${thing}` : " or say so"}.` } : {}) });
+    return this.told(step, { id, ...this.arrived(thing, v), ...(empty.length ? { empty, check: `If a detail the person gave is listed under empty, it got lost on the way: send it now${THINGS[thing].change ? ` with change_${thing}` : " or say so"}.` } : {}) });
   }
 
   private pathOf(thing: ThingName, row: AnyRow): string | undefined {
@@ -462,7 +471,7 @@ export class Planner {
     const visible = thing === "news" ? Boolean(row.published || patch.published) : thing === "exhibition" ? Boolean(row.website_listed || patch.website_listed) && Object.keys(patch).some((k) => ON_WEBSITE.has(k)) : false;
     const website = thing === "news" || (thing === "exhibition" && Object.keys(patch).some((k) => k.startsWith("website_") || k === "registration_open"));
     const step = await this.add({ thing, action: "change", title: await this.nameOf(thing, row), changes, ops: [{ kind: "update", table: THINGS[thing].table, id: row.id, patch, before }], visible, website, path: this.pathOf(thing, row) });
-    return this.told(step, { id: row.id, wrote: Object.keys(v) });
+    return this.told(step, { id: row.id, ...this.arrived(thing, v), wrote: Object.keys(v) });
   }
 
   private async lookUp(args: Record<string, unknown>) {
@@ -499,7 +508,7 @@ export class Planner {
         const value = r[columnOf(k)];
         if (value === null || value === undefined || value === "" || value === false || t.names.includes(k)) continue;
         if (f.type === "ref") out[k] = { id: value, name: await this.show(f, value) };
-        else if (f.type === "day") out[k] = bothCalendars(/T/.test(String(value)) ? localDayKey(String(value)) : String(value).slice(0, 10));
+        else if (f.type === "day") out[k] = dayOf(value);
         else if (f.type === "refs") out[k] = await Promise.all((value as string[]).map(async (id) => ({ id, name: await this.show({ ...f, type: "ref" }, id) })));
         else out[k] = typeof value === "string" && value.length > 300 ? `${value.slice(0, 300)}…` : value;
       }

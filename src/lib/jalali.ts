@@ -117,10 +117,18 @@ export function isoToJalali(iso: string | null | undefined) {
   return g ? toJalali(g) : null;
 }
 
-/** "2027-02-06 = 1405-11-17", for readers that must not work out the other calendar themselves. */
+const WEEKDAYS = {
+  fa: ["یکشنبه", "دوشنبه", "سه شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+} as const;
+
+/** "Sat 2027-02-06 = 1405-11-17 (شنبه ۱۷ بهمن)", for a reader that must not work out the other calendar or the weekday itself. */
 export function bothCalendars(iso: string) {
-  const j = isoToJalali(iso);
-  return j ? `${iso} = ${[j.y, j.m, j.d].map((n) => String(n).padStart(2, "0")).join("-")}` : iso;
+  const g = isoToParts(iso);
+  if (!g) return iso;
+  const j = toJalali(g);
+  const at = gregorianWeekColumn(g);
+  return `${WEEKDAYS.en[at]} ${iso} = ${partsToIso(j)} (${WEEKDAYS.fa[at]} ${j.d.toLocaleString("fa-IR")} ${jalaliMonths.fa[j.m - 1]})`;
 }
 
 export function jalaliToIso(j: DayParts) {

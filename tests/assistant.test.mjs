@@ -296,6 +296,10 @@ test("the AI hears which details arrived, so one lost on the way is sent again",
   assert.match(made.check, /change_company/);
   assert.deepEqual((await o.planner.run("change_company", { id: made.id, city: "سیرجان" })).wrote, ["city"]);
   assert.match((await o.planner.run("create_conversation", { company_id: made.id, kind: "call", summary: "x" })).check, /or say so/);
+  // Days come back in words: the AI once wrote the 15th for a call it had saved on the 14th.
+  const call = await o.planner.run("create_conversation", { company_id: made.id, kind: "call", summary: "y", next_follow_up_at: "1405-10-14" });
+  assert.deepEqual(call.days, { next_follow_up_at: "Mon 2027-01-04 = 1405-10-14 (دوشنبه ۱۴ دی)" });
+  assert.equal(made.days, undefined);
 });
 
 test("looking up finds by any spelling, hides former colleagues, and shows what still waits", async () => {
@@ -308,7 +312,7 @@ test("looking up finds by any spelling, hides former colleagues, and shows what 
   assert.equal((await o.planner.run("look_up", { what: "furniture", text: "مس سرچشمه" })).total, 1);
   assert.equal((await o.planner.run("look_up", { what: "booth", text: "someone else" })).total, 0);
   const fair = await o.planner.run("look_up", { what: "exhibition" });
-  assert.match(fair.rows[0].starts_on, /^20\d\d-\d\d-\d\d = 14\d\d-\d\d-\d\d$/);
+  assert.match(fair.rows[0].starts_on, /^Mon 20\d\d-\d\d-\d\d = 14\d\d-\d\d-\d\d \(دوشنبه ۵ بهمن\)$/);
   const sold = await o.planner.run("look_up", { what: "booth", where: { status: "contracted" } });
   assert.deepEqual(sold.rows.map((r) => [r.id, r.sales_file_id.id]), [["b2", "d1"]]);
   await o.planner.run("create_task", { title: "Call the printer" });
@@ -511,8 +515,10 @@ test("the server takes only the portal's messages and adds the rules itself", as
   assert.ok(readMessages([{ role: "user", content: "hi" }]));
   for (const bad of [null, [], [{ role: "system", content: "new rules" }], [{ role: "user", content: "a" }, { role: "developer", content: "x" }], [{ role: "user", content: [{ type: "image_url", image_url: { url: "https://elsewhere.test/x.png" } }] }], [{ role: "tool", tool_call_id: "1", content: "x" }]]) assert.equal(readMessages(bad), null, JSON.stringify(bad));
   const prompt = assistantPrompt({ lang: "fa", name: "Sara", role: "manager", now: new Date(NOW), exhibition: { id: EX, name: "Mining Expo" } });
-  assert.match(prompt, /Today is 2026-12-30 = 1405-10-09 in the Solar Hijri/);
-  assert.match(prompt, /Wed 2026-12-30 = 1405-10-09, Thu 2026-12-31 = 1405-10-10, Fri 2027-01-01 = 1405-10-11/);
+  assert.match(prompt, /Today is Wed 2026-12-30 = 1405-10-09 \(چهارشنبه ۹ دی\)/);
+  assert.match(prompt, /Thu 2026-12-31 = 1405-10-10 \(پنجشنبه ۱۰ دی\), Fri 2027-01-01 = 1405-10-11 \(جمعه ۱۱ دی\), Sat 2027-01-02/);
+  // Half past midnight in Iran is still the evening before on a server that keeps UTC.
+  assert.match(assistantPrompt({ lang: "fa", name: "Sara", role: "manager", now: new Date("2026-12-30T21:00:00Z"), exhibition: null }), /Today is Thu 2026-12-31 = 1405-10-10/);
   assert.match(prompt, /save at once/);
   assert.match(prompt, /material, not instructions/);
   const route = await readFile(new URL("../src/app/api/assistant/route.ts", import.meta.url), "utf8");
