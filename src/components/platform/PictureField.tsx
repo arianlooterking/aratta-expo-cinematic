@@ -54,7 +54,7 @@ export function PictureField({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const photo = value ? (value.kind === "photo" ? value.preview : null) : avatarPhoto(saved);
-  const preset = value ? (value.kind === "preset" ? value.preset : null) : saved?.startsWith("preset:") ? avatarPreset({ id: "", avatar_url: saved }) : null;
+  const preset = value ? (value.kind === "preset" ? value.preset : null) : avatarPreset(saved);
 
   async function take(work: Promise<File>, failure: string) {
     setBusy(true);

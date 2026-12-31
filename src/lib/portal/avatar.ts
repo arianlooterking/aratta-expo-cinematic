@@ -3,20 +3,22 @@
 
 /** How many built-in pictures there are. Keep equal to AVATAR_PRESETS in components/avatar-art.tsx. */
 export const AVATAR_COUNT = 28;
-/** People who never chose one get one of the first pictures, so theirs stays the same when more are added. */
-const GIVEN = 16;
-
 function hash(s: string) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
 }
 
-/** Which built-in picture a person shows: their choice, else one picked from their id so it never changes. */
-export function avatarPreset(staff: { id: string; avatar_url: string | null }) {
-  const m = /^preset:(\d{1,2})$/.exec(staff.avatar_url ?? "");
-  if (m && Number(m[1]) < AVATAR_COUNT) return Number(m[1]);
-  return hash(staff.id) % GIVEN;
+/** Which built-in picture a person chose, or null. Nobody is given a face they didn't pick. */
+export function avatarPreset(avatarUrl: string | null | undefined) {
+  const m = /^preset:(\d{1,2})$/.exec(avatarUrl ?? "");
+  return m && Number(m[1]) < AVATAR_COUNT ? Number(m[1]) : null;
+}
+
+/** What stands in until they choose: the first letter of their name on a colour that stays theirs. */
+export function avatarLetter(person: { id: string; display_name: string | null; email: string }) {
+  const letter = /[\p{L}\p{N}]/u.exec(person.display_name?.trim() || person.email)?.[0] ?? "?";
+  return { letter: letter.toLocaleUpperCase("en"), hue: (hash(person.id) % 12) * 30 };
 }
 
 /** Where an uploaded picture lives: a file in the person's own folder ("avatars/<account>/<file>"). */

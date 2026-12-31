@@ -196,7 +196,7 @@ function RequestPicture({ avatar }: { avatar: string }) {
   return (
     <span className="mx-auto block size-20 overflow-hidden rounded-full ring-1 ring-[#10211d]/10">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {photo ? <img src={photo} alt="" className="size-full object-cover" /> : <AvatarArt preset={avatarPreset({ id: "", avatar_url: avatar })} className="size-full" />}
+      {photo ? <img src={photo} alt="" className="size-full object-cover" /> : <AvatarArt preset={avatarPreset(avatar) ?? 0} className="size-full" />}
     </span>
   );
 }

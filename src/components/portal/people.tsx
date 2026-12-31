@@ -3,7 +3,7 @@
 import { Camera, Check, Loader2, UserRoundPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { avatarPhoto, avatarPreset } from "@/lib/portal/avatar";
+import { avatarLetter, avatarPhoto, avatarPreset } from "@/lib/portal/avatar";
 import { DEMO_STAFF_ID } from "@/lib/portal/demo-seed";
 import { copyGooglePhoto, squarePhoto } from "@/lib/portal/image";
 import type { StaffMember } from "@/lib/portal/types";
@@ -11,8 +11,6 @@ import { AVATAR_PRESETS, AvatarArt } from "../avatar-art";
 import { useExhibition } from "./ExhibitionProvider";
 import { usePortal } from "./PortalProvider";
 import { Button, Sheet } from "./ui";
-
-export { avatarPreset };
 
 /* --------------------------------------------------------------- Avatars */
 
@@ -30,10 +28,11 @@ export function shortName(p: Person, lang: "fa" | "en") {
   return p.email.split("@")[0];
 }
 
-/** A staff member as a round picture, their uploaded photo or their illustration. */
+/** A staff member as a round picture: their photo, the illustration they chose, or the first letter of their name. */
 export function StaffAvatar({ staff, size = 24, className, ring }: { staff: Person; size?: number; className?: string; ring?: boolean }) {
   const { lang } = usePortal();
   const photo = avatarPhoto(staff?.avatar_url);
+  const preset = avatarPreset(staff?.avatar_url);
   return (
     <span
       className={cn("inline-grid shrink-0 overflow-hidden rounded-full bg-p-sunken align-middle", ring && "ring-2 ring-p-surface", className)}
@@ -52,9 +51,20 @@ export function StaffAvatar({ staff, size = 24, className, ring }: { staff: Pers
         // Uploaded photos are small and come from our own storage.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={photo} alt="" className="size-full object-cover" referrerPolicy="no-referrer" />
+      ) : preset !== null ? (
+        <AvatarArt preset={preset} className="size-full" />
       ) : (
-        <AvatarArt preset={avatarPreset(staff)} className="size-full" />
+        <Letter person={staff} size={size} />
       )}
+    </span>
+  );
+}
+
+function Letter({ person, size }: { person: NonNullable<Person>; size: number }) {
+  const { letter, hue } = avatarLetter(person);
+  return (
+    <span aria-hidden className="grid size-full place-items-center font-bold leading-none" style={{ background: `hsl(${hue} 42% 88%)`, color: `hsl(${hue} 48% 26%)`, fontSize: Math.round(size * 0.46) }}>
+      {letter}
     </span>
   );
 }
@@ -255,7 +265,7 @@ export function AvatarChooser({ open, onClose }: { open: boolean; onClose: () =>
   const fa = lang === "fa";
   const me = x.staffById.get(user.id) ?? null;
   const photo = avatarPhoto(me?.avatar_url);
-  const current = me && !photo ? avatarPreset(me) : null;
+  const current = me && !photo ? avatarPreset(me.avatar_url) : null;
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [google, setGoogle] = useState<string | null>(null);

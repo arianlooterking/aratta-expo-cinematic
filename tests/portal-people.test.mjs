@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { AVATAR_COUNT, avatarPhoto, avatarPreset, googlePhotoUrl } from "../src/lib/portal/avatar.ts";
+import { AVATAR_COUNT, avatarLetter, avatarPhoto, avatarPreset, googlePhotoUrl } from "../src/lib/portal/avatar.ts";
 import { DemoStore } from "../src/lib/portal/demo-store.ts";
 import { DEMO_STAFF_ID, demoSeed } from "../src/lib/portal/demo-seed.ts";
 import { fromLocal, localDayKey, localTimeKey } from "../src/lib/portal/format.ts";
@@ -15,13 +15,16 @@ async function rows(store, table, filter = null) {
   return store.getSnapshot(collectionKey(table, filter)).rows;
 }
 
-test("a chosen picture wins, otherwise the same one is picked from the id every time", () => {
-  assert.equal(avatarPreset({ id: "a", avatar_url: "preset:7" }), 7);
-  const fallback = avatarPreset({ id: "11111111-2222-4333-8444-555555555555", avatar_url: null });
-  assert.ok(fallback >= 0 && fallback < 16, "one of the first pictures, so it stays the same when more are added");
-  assert.equal(avatarPreset({ id: "a", avatar_url: `preset:${AVATAR_COUNT - 1}` }), AVATAR_COUNT - 1);
-  assert.equal(avatarPreset({ id: "11111111-2222-4333-8444-555555555555", avatar_url: "preset:99" }), fallback, "out of range falls back");
-  assert.equal(avatarPreset({ id: "11111111-2222-4333-8444-555555555555", avatar_url: "avatars/x/y.jpg" }), fallback);
+test("nobody is given a face they didn't choose: a letter stands in", () => {
+  assert.equal(avatarPreset("preset:7"), 7);
+  assert.equal(avatarPreset(`preset:${AVATAR_COUNT - 1}`), AVATAR_COUNT - 1);
+  for (const none of [null, undefined, "", "preset:99", "preset:x", "avatars/x/y.jpg", "https://lh3.googleusercontent.com/a/x"]) assert.equal(avatarPreset(none), null, String(none));
+  const sara = { id: "11111111-2222-4333-8444-555555555555", display_name: null, email: "sara.example@gmail.com" };
+  assert.equal(avatarLetter(sara).letter, "S");
+  assert.equal(avatarLetter({ ...sara, display_name: " سارا " }).letter, "س");
+  assert.equal(avatarLetter({ ...sara, display_name: "(مدیر)" }).letter, "م");
+  assert.equal(avatarLetter({ ...sara, email: "" }).letter, "?");
+  assert.equal(avatarLetter(sara).hue, avatarLetter({ ...sara, display_name: "سارا" }).hue, "the colour stays theirs");
 });
 
 test("only our own uploads, https photos and the demo's inline ones are shown as images", () => {
