@@ -22,6 +22,7 @@ import { area, compact, date, daysUntil, moneyCompact, num, percent, pick, relat
 import { boothStatusLabel, dealStageLabel } from "@/lib/portal/i18n";
 import { dueFollowUps, summariseMoney, summariseSpace, type Phase } from "@/lib/portal/metrics";
 import type { BoothStatus, DealStage } from "@/lib/portal/types";
+import { BackupReminder } from "./BackupReminder";
 import { useExhibition } from "./ExhibitionProvider";
 import { StaffAvatar } from "./people";
 import { ProblemCard } from "./ProblemFlag";
@@ -104,6 +105,7 @@ export function Overview() {
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:py-7">
       <SetupCard />
+      <BackupReminder />
       {/* Heading */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">

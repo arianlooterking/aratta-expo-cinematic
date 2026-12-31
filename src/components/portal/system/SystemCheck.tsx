@@ -6,10 +6,10 @@ import { useState, useSyncExternalStore, useTransition } from "react";
 import { tableRows } from "@/lib/assistant/store-rows";
 import type { Health } from "@/lib/platform/health";
 import { isNativeApp } from "@/lib/native/app";
-import { collectBackup, type BackupReport } from "@/lib/portal/backup";
-import { num } from "@/lib/portal/format";
+import { BACKUP_TAKEN_KEY, collectBackup, type BackupReport } from "@/lib/portal/backup";
+import { num, relativeTime } from "@/lib/portal/format";
 import { downloadBlob, PageHeader } from "../crm/shared";
-import { usePortal } from "../PortalProvider";
+import { usePersistentState, usePortal } from "../PortalProvider";
 import { Button, Card, Empty } from "../ui";
 
 export type SystemFacts = {
@@ -33,6 +33,7 @@ export function SystemCheck({ facts }: { facts: SystemFacts | null }) {
   const [checking, startCheck] = useTransition();
   const [saving, setSaving] = useState(false);
   const [report, setReport] = useState<BackupReport | null>(null);
+  const [taken, setTaken] = usePersistentState<string>(BACKUP_TAKEN_KEY, "");
   const inApp = useSyncExternalStore(noop, isNativeApp, () => false);
 
   if (!facts || !can.admin)
@@ -57,6 +58,8 @@ export function SystemCheck({ facts }: { facts: SystemFacts | null }) {
       const { strToU8, zipSync } = await import("fflate");
       const zip = zipSync(Object.fromEntries(Object.entries(made.files).map(([name, text]) => [name, strToU8(text)])));
       downloadBlob(`aratta-backup-${new Date().toISOString().slice(0, 10)}.zip`, new Blob([zip as BlobPart], { type: "application/zip" }));
+      // A copy with a part missing doesn't count as this week's backup.
+      if (!made.missing.length) setTaken(new Date().toISOString());
     } catch {
       toast(fa ? "فایل ساخته نشد. دوباره امتحان کنید." : "The file wasn't made. Try again.", "error");
     } finally {
@@ -115,7 +118,7 @@ export function SystemCheck({ facts }: { facts: SystemFacts | null }) {
         </Card>
       ))}
 
-      <Card className="p-4">
+      <Card className="scroll-mt-20 p-4" id="backup">
         <h2 className="text-[15px] font-semibold">{fa ? "نسخه پشتیبان" : "Backup copy"}</h2>
         <p className="mt-1 text-[13px] leading-6 text-p-ink-2">
           {fa
@@ -125,6 +128,7 @@ export function SystemCheck({ facts }: { facts: SystemFacts | null }) {
         <Button className="mt-3" tone="primary" disabled={saving || inApp} onClick={() => void backup()} icon={saving ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}>
           {fa ? "دریافت نسخه پشتیبان" : "Download a backup"}
         </Button>
+        {taken && !report ? <p className="mt-2 text-[13px] text-p-ink-3">{fa ? "آخرین نسخه از این رایانه:" : "Last one from this computer:"} {relativeTime(lang, taken)}</p> : null}
         {inApp ? <p className="mt-2 text-[13px] text-p-ink-3">{fa ? "این فایل را از مرورگر رایانه بگیرید." : "Download it from a browser on a computer."}</p> : null}
         {report ? (
           <p role="status" className={report.missing.length ? "mt-3 text-[13px] text-p-danger" : "mt-3 text-[13px] text-p-ink-2"}>

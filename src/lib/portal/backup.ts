@@ -58,3 +58,14 @@ export async function collectBackup(read: (table: PortalTable) => Promise<readon
   files["about.json"] = JSON.stringify({ made_at: now.toISOString(), rows: Object.fromEntries(counts), could_not_be_read: missing, not_included: ["chat", "notifications", "passwords", "pictures", "change history"] }, null, 1);
   return { files, counts, missing };
 }
+
+/** Where a computer remembers when it last saved a backup, and when it was told "next week". */
+export const BACKUP_TAKEN_KEY = "aratta.portal.backup.taken";
+export const BACKUP_LATER_KEY = "aratta.portal.backup.later";
+const WEEK = 7 * 86_400_000;
+
+/** A backup is due a week after the last one from this computer, and a week after "next week". */
+export function backupDue(taken: string, later: string, now: number) {
+  const last = Math.max(Date.parse(taken) || 0, Date.parse(later) || 0);
+  return now > 0 && now - last >= WEEK;
+}

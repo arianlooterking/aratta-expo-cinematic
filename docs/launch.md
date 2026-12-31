@@ -145,6 +145,7 @@ address.
 - **Portal → System check → Download a backup** saves the office's records as JSON
   and CSV. Take one every week and before a big change. It is a copy to read and
   to rebuild from, not a one-click restore. Chats, passwords and pictures are not in it.
+  The overview reminds administrators once a week, on a computer.
 
 ## Where it runs
 
