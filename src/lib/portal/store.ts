@@ -150,12 +150,28 @@ export abstract class PortalStore {
 
   /** Adds complete rows to every open collection with one repaint. */
   protected applyMany(table: PortalTable, added: readonly AnyRow[]) {
+    this.applyChanges(table, added.map((row) => ({ row })));
+  }
+
+  /** Several complete rows and removals at once, in order, with one repaint. */
+  protected applyChanges(table: PortalTable, changes: ReadonlyArray<{ row: AnyRow } | { gone: string }>) {
     for (const c of this.collectionsOf(table)) {
       const byId = new Map(c.state.rows.map((r) => [r.id, r]));
-      for (const row of added) if (matches(row, c.filter)) byId.set(row.id, row);
+      for (const change of changes) {
+        if ("gone" in change) {
+          byId.delete(change.gone);
+          continue;
+        }
+        const merged = { ...byId.get(change.row.id), ...change.row };
+        if (matches(merged, c.filter)) byId.set(merged.id, merged);
+        else byId.delete(merged.id);
+      }
       this.setState(c, { rows: [...byId.values()] });
     }
   }
+
+  /** Every row of a table, read once, also when no screen has it open. Null when it can't be read. */
+  abstract list<T extends PortalTable>(table: T): Promise<Row<T>[] | null>;
 
   abstract insert<T extends PortalTable>(table: T, row: Insert<T> & { id: string }): Promise<MutationResult<Row<T>>>;
   /** Adds many rows at once, e.g. an imported list. Stops at the first refusal and says how many were saved. */

@@ -233,7 +233,24 @@ export function decodeLetters(text: string) {
 
 /** Drops empty text cells, which some programs write and the workbook reader refuses. */
 export function dropEmptyTexts(sheetXml: string) {
-  return sheetXml.replace(/<c\b[^>]*\bt="inlineStr"[^>]*?(?:\/>|>(?:<is>)?(?:<t\b[^>]*?(?:\/>|><\/t>))?(?:<\/is>|<is\/>)?<\/c>)/g, "");
+  return (
+    sheetXml
+      .replace(/<c\b[^>]*\bt="inlineStr"[^>]*?(?:\/>|>(?:<is>)?(?:<t\b[^>]*?(?:\/>|><\/t>))?(?:<\/is>|<is\/>)?<\/c>)/g, "")
+      // Google Sheets: a formula, or a plain cell, whose answer is an empty text.
+      .replace(/<c\b[^>]*\bt="(?:str|s|n|b)"[^>]*?(?:\/>|>(?:<f\b[^>]*?(?:\/>|>[^<]*<\/f>))?(?:<v\s*\/>|<v><\/v>)?<\/c>)/g, "")
+  );
+}
+
+/** The names of the sheets, without reading what is in them. Empty for anything that isn't .xlsx. */
+export async function sheetNames(file: Blob): Promise<string[]> {
+  try {
+    const { strFromU8, unzipSync } = await import("fflate");
+    const book = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: (f) => f.name === "xl/workbook.xml" })["xl/workbook.xml"];
+    const letters: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+    return [...strFromU8(book).matchAll(/<(?:\w+:)?sheet\b[^>]*?\bname="([^"]*)"/g)].map((m) => decodeLetters(m[1]).replace(/&(\w+);/g, (all, n: string) => letters[n] ?? all));
+  } catch {
+    return [];
+  }
 }
 
 async function withoutEmptyTexts(file: File) {

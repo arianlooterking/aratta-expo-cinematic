@@ -414,12 +414,26 @@ export class DemoStore extends PortalStore {
   }
 
   async insertMany<T extends PortalTable>(table: T, rows: ReadonlyArray<Insert<T> & { id: string }>) {
+    const now = new Date().toISOString();
     let saved = 0;
+    let ok = true;
     for (const row of rows) {
-      if (!(await this.insert(table, row)).ok) return { ok: false, saved };
+      const full = this.derive(table, { ...defaults(table, now), ...(row as object), id: row.id } as AnyRow, undefined);
+      if (this.refuse(table, undefined, full)) {
+        ok = false;
+        break;
+      }
+      this.tables[table].set(full.id, full);
+      this.record(table, "insert", undefined, full);
+      this.afterWrite(table, full);
       saved += 1;
     }
-    return { ok: true, saved };
+    this.touched(table);
+    return { ok, saved };
+  }
+
+  async list<T extends PortalTable>(table: T) {
+    return [...this.tables[table].values()] as unknown as Row<T>[];
   }
 
   async update<T extends PortalTable>(table: T, id: string, patch: Patch<T>): Promise<MutationResult<Row<T>>> {

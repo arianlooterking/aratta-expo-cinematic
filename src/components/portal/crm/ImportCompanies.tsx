@@ -3,12 +3,14 @@
 import { CheckCircle2, FileSpreadsheet, Loader2, Upload } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { hasCompanyColumn, IMPORT_FIELDS, importFieldLabel, importRows, openCompanyFile, planSheet, readCompanies, splitKnown, type ImportField, type SheetPlan } from "@/lib/portal/company-import";
+import { hasCompanyColumn, IMPORT_FIELDS, importFieldLabel, importRows, openCompanyFile, planSheet, readCompanies, sheetNames, splitKnown, type ImportField, type SheetPlan } from "@/lib/portal/company-import";
 import { num } from "@/lib/portal/format";
 import { newId } from "@/lib/portal/store";
+import { isOfficeWorkbook, openWorkbook, type OpenedWorkbook } from "@/lib/portal/workbook-import";
 import { useExhibition } from "../ExhibitionProvider";
 import { usePortal } from "../PortalProvider";
 import { Button, Pill, Select, Sheet } from "../ui";
+import { ImportWorkbook } from "./ImportWorkbook";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
@@ -34,6 +36,7 @@ function ImportBody({ onClose }: { onClose: () => void }) {
   const [problem, setProblem] = useState("");
   const [over, setOver] = useState(false);
   const [result, setResult] = useState({ companies: 0, contacts: 0 });
+  const [book, setBook] = useState<OpenedWorkbook | null>(null);
 
   const chosen = useMemo(() => plans.filter((p, i) => !off.has(i) && hasCompanyColumn(p)), [plans, off]);
   const found = useMemo(() => readCompanies(chosen), [chosen]);
@@ -45,6 +48,10 @@ function ImportBody({ onClose }: { onClose: () => void }) {
     if (file.size > MAX_BYTES) return setProblem(fa ? "حجم فایل باید کمتر از ۱۵ مگابایت باشد." : "Use a file smaller than 15 MB.");
     setState("reading");
     try {
+      if (isOfficeWorkbook(await sheetNames(file))) {
+        setBook(await openWorkbook(file));
+        return setState("idle");
+      }
       const next = (await openCompanyFile(file)).filter((s) => s.rows.length > 1).map(planSheet);
       setPlans(next);
       setOff(new Set());
@@ -101,6 +108,8 @@ function ImportBody({ onClose }: { onClose: () => void }) {
         </Button>
       </div>
     );
+
+  if (book) return <ImportWorkbook book={book} onClose={onClose} />;
 
   return (
     <div className="grid gap-4">

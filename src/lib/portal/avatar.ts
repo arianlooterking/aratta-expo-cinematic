@@ -2,7 +2,9 @@
 // The database (set_my_avatar) accepts the same values.
 
 /** How many built-in pictures there are. Keep equal to AVATAR_PRESETS in components/avatar-art.tsx. */
-export const AVATAR_COUNT = 16;
+export const AVATAR_COUNT = 28;
+/** People who never chose one get one of the first pictures, so theirs stays the same when more are added. */
+const GIVEN = 16;
 
 function hash(s: string) {
   let h = 2166136261;
@@ -14,7 +16,7 @@ function hash(s: string) {
 export function avatarPreset(staff: { id: string; avatar_url: string | null }) {
   const m = /^preset:(\d{1,2})$/.exec(staff.avatar_url ?? "");
   if (m && Number(m[1]) < AVATAR_COUNT) return Number(m[1]);
-  return hash(staff.id) % AVATAR_COUNT;
+  return hash(staff.id) % GIVEN;
 }
 
 /** Where an uploaded picture lives: a file in the person's own folder ("avatars/<account>/<file>"). */

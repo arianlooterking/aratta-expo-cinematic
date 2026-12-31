@@ -58,13 +58,27 @@ export class LiveStore extends PortalStore {
   protected start(c: Collection) {
     let cancelled = false;
     const realtimeFilter = c.filter ? `${c.filter.column}=eq.${c.filter.value}` : undefined;
+    // A colleague loading a long list sends thousands of changes: shown in batches.
+    let waiting: Array<{ row: AnyRow } | { gone: string }> = [];
+    let flush: ReturnType<typeof setTimeout> | null = null;
+    let wait = 40;
     const onChange = (payload: RealtimePostgresChangesPayload<AnyRow>) => {
       if (payload.eventType === "DELETE") {
         const id = (payload.old as Partial<AnyRow>).id;
-        if (id) this.applyLocal(c.table, { type: "delete", id });
+        if (id) waiting.push({ gone: id });
       } else {
-        this.applyLocal(c.table, { type: "upsert", row: payload.new as AnyRow, full: true });
+        waiting.push({ row: payload.new as AnyRow });
       }
+      flush ??= setTimeout(
+        () => {
+          flush = null;
+          const changes = waiting;
+          waiting = [];
+          wait = changes.length > 10 ? 600 : 40;
+          if (!cancelled) this.applyChanges(c.table, changes);
+        },
+        wait,
+      );
     };
 
     let channel = this.sb
@@ -90,7 +104,7 @@ export class LiveStore extends PortalStore {
       if (timer) clearTimeout(timer);
       timer = null;
       const before = c.state.rows;
-      const { rows, error } = await this.readAll(c);
+      const { rows, error } = await this.readAll(c.table, c.filter);
       loading = false;
       if (cancelled) return;
       if (error) {
@@ -125,18 +139,25 @@ export class LiveStore extends PortalStore {
 
     return () => {
       cancelled = true;
+      if (flush) clearTimeout(flush);
       if (timer) clearTimeout(timer);
       stopWatching();
       void this.sb.removeChannel(channel);
     };
   }
 
-  private async readAll(c: Collection): Promise<{ rows: AnyRow[]; error: string | null }> {
+  async list<T extends PortalTable>(table: T) {
+    const { rows, error } = await this.readAll(table, null);
+    if (error) this.notify({ kind: "error", message: friendly(error) });
+    return error ? null : (rows as unknown as Row<T>[]);
+  }
+
+  private async readAll(table: PortalTable, filter: Collection["filter"]): Promise<{ rows: AnyRow[]; error: string | null }> {
     const rows: AnyRow[] = [];
     try {
       for (let from = 0; ; from += PAGE) {
-        let query = this.from(c.table).select("*").order("id").range(from, from + PAGE - 1);
-        if (c.filter) query = query.eq(c.filter.column as "id", c.filter.value);
+        let query = this.from(table).select("*").order("id").range(from, from + PAGE - 1);
+        if (filter) query = query.eq(filter.column as "id", filter.value);
         const { data, error } = await query;
         if (error) return { rows, error: error.message || "offline" };
         rows.push(...(data as unknown as AnyRow[]));

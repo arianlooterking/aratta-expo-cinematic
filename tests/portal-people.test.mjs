@@ -18,7 +18,8 @@ async function rows(store, table, filter = null) {
 test("a chosen picture wins, otherwise the same one is picked from the id every time", () => {
   assert.equal(avatarPreset({ id: "a", avatar_url: "preset:7" }), 7);
   const fallback = avatarPreset({ id: "11111111-2222-4333-8444-555555555555", avatar_url: null });
-  assert.ok(fallback >= 0 && fallback < AVATAR_COUNT);
+  assert.ok(fallback >= 0 && fallback < 16, "one of the first pictures, so it stays the same when more are added");
+  assert.equal(avatarPreset({ id: "a", avatar_url: `preset:${AVATAR_COUNT - 1}` }), AVATAR_COUNT - 1);
   assert.equal(avatarPreset({ id: "11111111-2222-4333-8444-555555555555", avatar_url: "preset:99" }), fallback, "out of range falls back");
   assert.equal(avatarPreset({ id: "11111111-2222-4333-8444-555555555555", avatar_url: "avatars/x/y.jpg" }), fallback);
 });

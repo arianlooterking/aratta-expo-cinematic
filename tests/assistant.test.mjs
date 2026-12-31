@@ -382,6 +382,10 @@ test("a workbook with empty text cells opens after they are dropped", async (t) 
   await assert.rejects(read(xml), /inline string/);
   const [sheet] = await read(dropEmptyTexts(xml));
   assert.deepEqual(sheet.data.map((r) => r.map((c) => c ?? null)), [["نام شرکت", "تلفن", "شهر"], ["نمونه", null, "کرمان"], ["دوم", null, null]]);
+  // Google Sheets writes a formula with an empty answer as a text cell without a value.
+  const google = xml.replace("</row></sheetData>", '<c r="D3" t="str"><f>IF(1=2,1,"")</f></c><c r="E3" t="str"><f>A3</f><v>دوم</v></c></row></sheetData>');
+  const [exported] = await read(dropEmptyTexts(google));
+  assert.equal(exported.data[2][4], "دوم");
   assert.equal(decodeLetters("&#1606;&#x627;&#1605; &#0; &amp;"), "نام &#0; &amp;");
 });
 

@@ -14,6 +14,9 @@ import { Button, Field, Input, Segmented, Sheet } from "../ui";
 
 type Mode = "existing" | "new";
 
+/** Companies shown at first, and added each time the list is scrolled to its end. */
+const PAGE = 40;
+
 type Candidate = {
   company: Company;
   /** Deal for the current exhibition, if any. */
@@ -129,6 +132,7 @@ function ExistingPicker({
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState<BoothStatus>("reserved");
+  const [limit, setLimit] = useState(PAGE);
   const assign = useAssign(booth, onUpdate);
 
   const candidates = useMemo<Candidate[]>(() => {
@@ -141,10 +145,11 @@ function ExistingPicker({
       s.add(d.exhibition_id);
       shows.set(d.company_id, s);
     }
+    const dealOf = new Map(x.deals.filter((d) => d.stage !== "lost").map((d) => [d.company_id, d]));
     return x.companies
       .filter((c) => !c.archived_at && (c.kind === "exhibitor" || c.kind === "sponsor"))
       .map((company) => {
-        const deal = x.deals.find((d) => d.company_id === company.id && d.stage !== "lost") ?? null;
+        const deal = dealOf.get(company.id) ?? null;
         const booths = deal ? (x.boothsByDeal.get(deal.id) ?? []).map((b) => b.code) : [];
         const pastShows = shows.get(company.id)?.size ?? 0;
         return { company, deal, booths, pastShows, group: deal ? "current" : pastShows ? "past" : "other" } as Candidate;
@@ -161,6 +166,10 @@ function ExistingPicker({
         normalizeSearch([c.company.name_fa, c.company.name_en, c.company.legal_name, c.company.sector, c.company.city, c.company.phone].filter(Boolean).join(" ")).includes(q),
       )
     : candidates;
+  // The groups follow each other in the list, so scrolling simply shows more of it.
+  const page = shown.slice(0, limit);
+  const sizes = { current: 0, past: 0, other: 0 };
+  for (const c of shown) sizes[c.group] += 1;
   const groups: Array<{ key: Candidate["group"]; title: string }> = [
     { key: "current", title: fa ? "در همین نمایشگاه (مذاکره یا قرارداد)" : "Already in this exhibition" },
     { key: "past", title: fa ? "مشارکت کنندگان دوره های قبل" : "Exhibited with us before" },
@@ -173,22 +182,32 @@ function ExistingPicker({
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-p-ink-3" />
         <Input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setLimit(PAGE);
+          }}
           placeholder={fa ? "نام، شهر، تلفن یا حوزه کاری" : "Name, city, phone or sector"}
           className="ps-9"
           aria-label={fa ? "جستجوی شرکت" : "Search companies"}
         />
       </div>
       <StatusChoice value={status} onChange={setStatus} />
-      <div className="thin-scroll grid max-h-[46dvh] gap-4 overflow-y-auto pe-1">
+      <div
+        className="thin-scroll grid max-h-[46dvh] gap-4 overflow-y-auto pe-1"
+        onScroll={(e) => {
+          const box = e.currentTarget;
+          if (limit < shown.length && box.scrollHeight - box.scrollTop - box.clientHeight < 400) setLimit((n) => n + PAGE);
+        }}
+      >
         {groups.map((g) => {
-          const list = shown.filter((c) => c.group === g.key).slice(0, q ? 40 : 25);
+          const list = page.filter((c) => c.group === g.key);
           if (!list.length) return null;
           return (
             <section key={g.key} className="grid gap-1.5">
               <h3 className="flex items-center gap-1.5 text-xs font-semibold text-p-ink-3">
                 {g.key === "past" ? <History className="size-3.5" /> : null}
                 {g.title}
+                <span className="font-normal">({num(lang, sizes[g.key])})</span>
               </h3>
               <ul className="grid gap-1.5">
                 {list.map((c) => (
