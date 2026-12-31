@@ -13,6 +13,7 @@ export type PortalTable =
   | "invoices"
   | "invoice_lines"
   | "payments"
+  | "expenses"
   | "inventory_items"
   | "equipment_orders"
   | "tasks"

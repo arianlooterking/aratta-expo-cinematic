@@ -16,6 +16,7 @@ export const BACKUP_TABLES = [
   "invoices",
   "invoice_lines",
   "payments",
+  "expenses",
   "inventory_items",
   "equipment_orders",
   "tasks",
@@ -26,6 +27,9 @@ export const BACKUP_TABLES = [
   "website_inquiries",
   "website_posts",
 ] as const satisfies readonly PortalTable[];
+
+/** Tables added after launch: until the database has them, a copy without them is still whole. */
+const ADDED_LATER = new Set<PortalTable>(["expenses"]);
 
 /** Excel runs a cell that starts like a formula, and visitors write into some of these. */
 function cell(value: unknown) {
@@ -49,7 +53,7 @@ export async function collectBackup(read: (table: PortalTable) => Promise<readon
   const got = await Promise.all(BACKUP_TABLES.map(async (t) => [t, await read(t).catch(() => null)] as const));
   for (const [table, rows] of got) {
     if (!rows) {
-      missing.push(table);
+      if (!ADDED_LATER.has(table)) missing.push(table);
       continue;
     }
     counts.push([table, rows.length]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Download, FileText, Lock, Phone, Plus, Search, Wallet } from "lucide-react";
+import { Ban, Download, FileText, Lock, Phone, Plus, ScrollText, Search, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -16,11 +16,14 @@ import { normalizeSearch } from "../SearchPalette";
 import { usePageTour } from "../Tour";
 import { Button, Card, Empty, Pill, Progress, Segmented, Select, Skeleton } from "../ui";
 import { downloadText, PageHeader } from "../crm/shared";
+import { Cheques } from "./Cheques";
+import { Expenses } from "./Expenses";
 import { PaymentForm, VoidPayment } from "./PaymentForm";
+import { Report } from "./Report";
 import { AGE_COLOR, AgeingBar, InvoiceStatusPill, invoiceTitle, useInvoiceMoney } from "./shared";
 
-type Tab = "receivables" | "invoices" | "payments";
-const TABS: Tab[] = ["receivables", "invoices", "payments"];
+type Tab = "receivables" | "invoices" | "payments" | "cheques" | "costs" | "report";
+const TABS: Tab[] = ["receivables", "invoices", "payments", "cheques", "costs", "report"];
 
 export function Accounting() {
   usePageTour("accounting");
@@ -81,6 +84,9 @@ export function Accounting() {
             { value: "receivables", label: fa ? "مطالبات" : "Receivables" },
             { value: "invoices", label: fa ? "فاکتورها" : "Invoices" },
             { value: "payments", label: fa ? "دریافتی ها" : "Payments" },
+            { value: "cheques", label: fa ? "چک ها" : "Cheques" },
+            { value: "costs", label: fa ? "هزینه ها" : "Costs" },
+            { value: "report", label: fa ? "سود و گزارش" : "Profit and report" },
           ]}
         />
       </div>
@@ -95,8 +101,14 @@ export function Accounting() {
         <Receivables onPay={(company) => setPaying({ company })} />
       ) : tab === "invoices" ? (
         <Invoices />
-      ) : (
+      ) : tab === "payments" ? (
         <Payments />
+      ) : tab === "cheques" ? (
+        <Cheques />
+      ) : tab === "costs" ? (
+        <Expenses />
+      ) : (
+        <Report />
       )}
 
       <PaymentForm open={Boolean(paying)} onClose={() => setPaying(null)} company={paying?.company} invoice={paying?.invoice} />
@@ -294,6 +306,14 @@ function Receivables({ onPay }: { onPay: (company: Company) => void }) {
                             <Phone className="size-4" />
                           </a>
                         ) : null}
+                        <Link
+                          href={`${base}/accounting/statement/${r.company.id}`}
+                          className="grid size-8 place-items-center rounded-lg text-p-ink-2 hover:bg-p-sunken"
+                          aria-label={fa ? "صورت حساب" : "Statement"}
+                          title={fa ? "صورت حساب" : "Statement"}
+                        >
+                          <ScrollText className="size-4" />
+                        </Link>
                         <Button size="sm" tone="quiet" onClick={() => onPay(r.company)}>
                           {fa ? "دریافتی" : "Payment"}
                         </Button>
@@ -326,6 +346,13 @@ function Receivables({ onPay }: { onPay: (company: Company) => void }) {
                         {fa ? "تماس" : "Call"}
                       </a>
                     ) : null}
+                    <Link
+                      href={`${base}/accounting/statement/${r.company.id}`}
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-p-sunken px-3 text-[13px] font-medium text-p-ink"
+                    >
+                      <ScrollText className="size-4" />
+                      {fa ? "صورت حساب" : "Statement"}
+                    </Link>
                     <Button size="sm" tone="quiet" className="h-9 flex-1" onClick={() => onPay(r.company)}>
                       {fa ? "ثبت دریافتی" : "Record payment"}
                     </Button>

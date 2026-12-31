@@ -107,3 +107,15 @@ export const ageBucketLabel: Record<"current" | "d30" | "d60" | "d90" | "older",
   d90: { fa: "۶۱ تا ۹۰ روز", en: "61–90 days" },
   older: { fa: "بیش از ۹۰ روز", en: "Over 90 days" },
 };
+
+export const expenseCategoryLabel: Record<"venue" | "build" | "equipment" | "marketing" | "staff" | "transport" | "hospitality" | "permits" | "other", L> = {
+  venue: { fa: "اجاره سالن و محل", en: "Venue and halls" },
+  build: { fa: "ساخت غرفه و سازه", en: "Booth building" },
+  equipment: { fa: "تجهیزات، نور و برق", en: "Equipment, light, power" },
+  marketing: { fa: "تبلیغات و چاپ", en: "Advertising and print" },
+  staff: { fa: "نیروی انسانی", en: "People and wages" },
+  transport: { fa: "حمل و نقل", en: "Transport" },
+  hospitality: { fa: "پذیرایی و اقامت", en: "Catering and hotels" },
+  permits: { fa: "مجوز و عوارض", en: "Permits and fees" },
+  other: { fa: "سایر", en: "Other" },
+};
