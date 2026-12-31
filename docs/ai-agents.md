@@ -4,6 +4,12 @@ Claude, ChatGPT, Grok or any assistant can work in the portal with an agent key.
 An agent either **acts for one person** (it has that person's rights and every
 change carries "Claude از طرف سارا") or is **its own teammate** (admins only).
 
+Check first that the provider allows it. Anthropic, OpenAI and Google do not
+offer their services to people in Iran, and
+[Anthropic's rule](https://www.anthropic.com/supported-countries) also covers
+companies registered there and their staff abroad. The portal's own assistant
+([assistant.md](assistant.md)) works with any other service.
+
 ## Setup (once)
 
 1. Apply `supabase/migrations/20261112090000_ai_agents.sql`.
