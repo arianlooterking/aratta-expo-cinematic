@@ -64,6 +64,11 @@ export function grantableRoles(actor: Role): Role[] {
   return [];
 }
 
+/** A Google mailbox: its owner signs in with the Google button, without a password from us. */
+export function isGoogleMail(email: string | null | undefined) {
+  return /@(gmail|googlemail)\.com$/i.test((email ?? "").trim());
+}
+
 /** Whether the actor may change this colleague's access at all (role, status, removal). */
 export function canManageAccess(actor: { id: string; role: Role }, target: { id: string; role: Role }) {
   if (rank[actor.role] < rank.admin) return false;

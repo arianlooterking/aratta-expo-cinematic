@@ -32,6 +32,8 @@ export type StaffSession =
       email: string | null;
       /** Still on the starting password an admin handed out: choose your own first. */
       mustChangePassword: boolean;
+      /** The picture of their Google account, offered on the first visit. */
+      googlePhoto: string | null;
     };
 
 /**
@@ -72,6 +74,7 @@ export const getStaffSession = cache(async (): Promise<StaffSession> => {
     staff,
     email: user.email ?? null,
     mustChangePassword: Boolean(user.app_metadata?.must_change_password),
+    googlePhoto: googlePhotoUrl(user.user_metadata),
   };
 });
 

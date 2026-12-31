@@ -77,9 +77,16 @@ Staff sign in with their email and a password. Nothing is emailed, so this
 needs no email service and no Google or Apple setup.
 
 - An owner or admin adds a colleague in **Team and staff → Invite colleague**.
-  The form includes a **starting password** (generated, editable). After
-  saving, the portal shows the sign-in link, the email and the password with
-  one button to copy all three; the admin passes them on by any channel.
+  Whoever is added there is approved already and never sends an access request.
+- **A Gmail address** needs no password: the colleague presses **Continue with
+  Google** with that same account. After saving, one button copies a ready
+  invitation to send by any channel.
+- **Any other address** gets a **starting password** (generated, editable).
+  After saving, the portal shows the sign-in link, the email and the password
+  with one button to copy all three; the admin passes them on by any channel.
+- On their first visit a manager, member or viewer without a name or mobile
+  number fills those in and picks a picture (`/fa/staff/welcome`), once.
+  Owners and admins are never held back by it.
 - The colleague signs in and is taken straight to **Choose your own
   password**. The portal stays closed until they do, so the starting password
   is only ever used once.
@@ -100,6 +107,22 @@ reads the project's public auth settings and checks again every five minutes.
 signs in with Google or Apple using the invited email is linked to their staff
 record straight away, as long as the provider says the email is verified. An
 account that first used Google can be given a password later and keeps both.
+
+## Everyday work
+
+- **Members and viewers open on My work** (`MyHome.tsx`): their own tasks in the
+  order they are due, each with **Start**, **Done** and **I'm stuck**; problems
+  given to them; follow-ups due; the booths they look after; and tasks nobody
+  has yet, which they can take. The exhibition overview is one link away.
+- **I'm stuck** asks what is in the way, saves it as a note on the task and
+  marks the task as blocked. The one who gave it is notified.
+- **Managers open on the overview**, which shows who has work and who doesn't.
+  **Give work** is there, on every row of the team page and on each profile:
+  what (ready-made jobs for the phase of the exhibition, or typed), who (several
+  people get a task each) and by when.
+- Every task has notes. The one doing it and the one who gave it are notified.
+- The team page lists colleagues without a department and sets one with a tap;
+  Sales and Finance also open the invoices.
 
 ## People outside the company: access requests
 

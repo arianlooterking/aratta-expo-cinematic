@@ -33,3 +33,12 @@ export async function saveRequestPicture(supabase: SupabaseClient<Database>, cho
   await removeAvatar(supabase, before);
   return true;
 }
+
+/** Saves the picture of the signed-in colleague. False when it didn't work. */
+export async function savePicture(supabase: SupabaseClient<Database>, choice: PictureChoice, before?: string | null): Promise<boolean> {
+  const value = choice.kind === "preset" ? `preset:${choice.preset}` : await uploadAvatar(supabase, choice.file);
+  if (!value) return false;
+  const { error } = await supabase.rpc("set_my_avatar", { p_avatar: value });
+  await removeAvatar(supabase, error ? value : before);
+  return !error;
+}

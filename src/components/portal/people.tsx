@@ -24,6 +24,12 @@ export function personName(p: Person, lang: "fa" | "en") {
   return p.display_name ?? p.email;
 }
 
+/** A name that fits a small label: someone who hasn't signed in yet shows the start of their email. */
+export function shortName(p: Person, lang: "fa" | "en") {
+  if (!p || p.display_name || p.id === DEMO_STAFF_ID) return personName(p, lang);
+  return p.email.split("@")[0];
+}
+
 /** A staff member as a round picture, their uploaded photo or their illustration. */
 export function StaffAvatar({ staff, size = 24, className, ring }: { staff: Person; size?: number; className?: string; ring?: boolean }) {
   const { lang } = usePortal();
@@ -205,6 +211,37 @@ function PickerBody({
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Tap the faces of the colleagues who get something: the quick way inside a form. */
+export function PeopleChips({ people, value, onChange }: { people: readonly StaffMember[]; value: readonly string[]; onChange: (ids: string[]) => void }) {
+  const { lang, user } = usePortal();
+  const fa = lang === "fa";
+  const sorted = [...people].sort((a, b) => (a.id === user.id ? -1 : b.id === user.id ? 1 : shortName(a, lang).localeCompare(shortName(b, lang), "fa")));
+  return (
+    <div className="thin-scroll flex max-h-64 flex-wrap gap-1.5 overflow-y-auto" role="group">
+      {sorted.map((s) => {
+        const on = value.includes(s.id);
+        return (
+          <button
+            key={s.id}
+            type="button"
+            aria-pressed={on}
+            title={s.job_title ? `${personName(s, lang)} · ${s.job_title}` : personName(s, lang)}
+            onClick={() => onChange(on ? value.filter((id) => id !== s.id) : [...value, s.id])}
+            className={cn(
+              "inline-flex h-10 max-w-full items-center gap-2 rounded-full border ps-1 pe-3 text-[13px] font-medium transition-colors",
+              on ? "border-p-brand bg-p-brand text-p-brand-ink" : "border-p-line bg-p-surface text-p-ink-2 hover:border-p-line-strong",
+            )}
+          >
+            <StaffAvatar staff={s} size={30} />
+            <bdi className="truncate">{s.id === user.id ? (fa ? "خودم" : "Me") : shortName(s, lang)}</bdi>
+            {on ? <Check className="size-3.5 shrink-0" aria-hidden /> : null}
+          </button>
+        );
+      })}
     </div>
   );
 }

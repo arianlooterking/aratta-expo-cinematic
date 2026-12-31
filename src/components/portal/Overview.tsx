@@ -7,7 +7,7 @@ import {
   Banknote,
   CheckCircle2,
   Circle,
-  ListChecks,
+  ListTodo,
   Map as MapIcon,
   PackageCheck,
   Phone,
@@ -29,6 +29,7 @@ import { StaffAvatar } from "./people";
 import { ProblemCard } from "./ProblemFlag";
 import { useNow, usePortal } from "./PortalProvider";
 import { NoExhibition, SetupCard } from "./SetupCard";
+import { TeamToday } from "./TeamToday";
 import { Button, Card, Pill, Progress, SectionTitle, Skeleton } from "./ui";
 
 const STATUSES: BoothStatus[] = ["paid", "contracted", "reserved", "held", "available", "blocked"];
@@ -159,23 +160,45 @@ export function Overview() {
           progress={data.space.soldShare}
           tone="brand"
         />
-        <Kpi
-          icon={<Banknote className="size-4" />}
-          label={fa ? "وصول شده" : "Collected"}
-          value={compact(lang, data.money.paid)}
-          unit={currencyName(lang, currency)}
-          detail={`${fa ? "از" : "of"} ${moneyCompact(lang, data.money.invoiced, currency)} ${fa ? "فاکتور" : "invoiced"}`}
-          progress={data.money.invoiced ? data.money.paid / data.money.invoiced : 0}
-          tone="ok"
-        />
-        <Kpi
-          icon={<AlertTriangle className="size-4" />}
-          label={fa ? "مانده طلب" : "Outstanding"}
-          value={compact(lang, Math.max(0, data.money.balance))}
-          unit={currencyName(lang, currency)}
-          detail={fa ? `${num(lang, data.money.debtors)} شرکت بدهکار` : `${data.money.debtors} companies owe`}
-          tone="warn"
-        />
+        {/* Amounts only reach people who may see invoices; the others get the team's work. */}
+        {can.finance ? (
+          <>
+            <Kpi
+              icon={<Banknote className="size-4" />}
+              label={fa ? "وصول شده" : "Collected"}
+              value={compact(lang, data.money.paid)}
+              unit={currencyName(lang, currency)}
+              detail={`${fa ? "از" : "of"} ${moneyCompact(lang, data.money.invoiced, currency)} ${fa ? "فاکتور" : "invoiced"}`}
+              progress={data.money.invoiced ? data.money.paid / data.money.invoiced : 0}
+              tone="ok"
+            />
+            <Kpi
+              icon={<AlertTriangle className="size-4" />}
+              label={fa ? "مانده طلب" : "Outstanding"}
+              value={compact(lang, Math.max(0, data.money.balance))}
+              unit={currencyName(lang, currency)}
+              detail={fa ? `${num(lang, data.money.debtors)} شرکت بدهکار` : `${data.money.debtors} companies owe`}
+              tone="warn"
+            />
+          </>
+        ) : (
+          <>
+            <Kpi
+              icon={<Phone className="size-4" />}
+              label={fa ? "پیگیری های امروز" : "Follow-ups due"}
+              value={num(lang, data.followUps.length)}
+              detail={fa ? `${num(lang, x.deals.length)} شرکت در جریان` : `${x.deals.length} companies in play`}
+              tone="ok"
+            />
+            <Kpi
+              icon={<ListTodo className="size-4" />}
+              label={fa ? "کارهای باز تیم" : "Open team tasks"}
+              value={num(lang, data.tasks.length)}
+              detail={data.overdueTasks ? (fa ? `${num(lang, data.overdueTasks)} عقب افتاده` : `${data.overdueTasks} overdue`) : fa ? "چیزی عقب نیفتاده" : "Nothing overdue"}
+              tone="warn"
+            />
+          </>
+        )}
         <Kpi
           icon={<PackageCheck className="size-4" />}
           label={equipmentMode === "deliver" ? (fa ? "تجهیزات تحویل شده" : "Equipment delivered") : fa ? "تجهیزات جمع شده" : "Equipment collected"}
@@ -219,12 +242,14 @@ export function Overview() {
         </Card>
       ) : null}
 
+      <TeamToday />
+
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         {/* Today */}
         <Card className="p-4 sm:p-5">
           <SectionTitle
             title={fa ? "کارهای امروز" : "Today"}
-            hint={fa ? "پیگیری ها، طلب ها و کارهایی که منتظر شماست" : "Follow-ups, balances and tasks waiting on the team"}
+            hint={can.finance ? (fa ? "پیگیری ها، طلب ها و کارهایی که منتظر شماست" : "Follow-ups, balances and tasks waiting on the team") : fa ? "پیگیری ها و کارهایی که منتظر تیم است" : "Follow-ups and tasks waiting on the team"}
           />
           <div className="mt-4 grid gap-5">
             <TodayGroup
@@ -255,29 +280,31 @@ export function Overview() {
                 );
               })}
             </TodayGroup>
-            <TodayGroup title={fa ? "بیشترین مانده" : "Largest balances"} count={data.debtors.length} empty={fa ? "همه تسویه کرده اند" : "Everyone has paid"}>
-              {data.debtors.slice(0, 5).map(({ deal, balance }) => {
-                const company = x.companyById.get(deal.company_id);
-                const booths = x.boothsByDeal.get(deal.id) ?? [];
-                return (
-                  <li key={deal.id}>
-                    <Link
-                      href={booths[0] ? `${base}/map?booth=${booths[0].id}` : `${base}/map`}
-                      className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-p-sunken"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p dir="auto" className="text-sm font-medium company-name">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
-                        <p className="truncate text-xs text-p-ink-3">
-                          {booths.map((b) => b.code).join("، ") || (fa ? "بدون غرفه" : "No booth")}{sep(lang)}{fa ? "پرداخت" : "paid"}{" "}
-                          {percent(lang, balance.invoiced ? balance.paid / balance.invoiced : 0)}
-                        </p>
-                      </div>
-                      <span className="tabular text-sm font-semibold text-p-warn">{moneyCompact(lang, balance.balance, currency)}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </TodayGroup>
+            {can.finance ? (
+              <TodayGroup title={fa ? "بیشترین مانده" : "Largest balances"} count={data.debtors.length} empty={fa ? "همه تسویه کرده اند" : "Everyone has paid"}>
+                {data.debtors.slice(0, 5).map(({ deal, balance }) => {
+                  const company = x.companyById.get(deal.company_id);
+                  const booths = x.boothsByDeal.get(deal.id) ?? [];
+                  return (
+                    <li key={deal.id}>
+                      <Link
+                        href={booths[0] ? `${base}/map?booth=${booths[0].id}` : `${base}/map`}
+                        className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-p-sunken"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p dir="auto" className="text-sm font-medium company-name">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
+                          <p className="truncate text-xs text-p-ink-3">
+                            {booths.map((b) => b.code).join("، ") || (fa ? "بدون غرفه" : "No booth")}{sep(lang)}{fa ? "پرداخت" : "paid"}{" "}
+                            {percent(lang, balance.invoiced ? balance.paid / balance.invoiced : 0)}
+                          </p>
+                        </div>
+                        <span className="tabular text-sm font-semibold text-p-warn">{moneyCompact(lang, balance.balance, currency)}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </TodayGroup>
+            ) : null}
             <TodayGroup title={fa ? "کارهای باز تیم" : "Open team tasks"} count={data.tasks.length} empty={fa ? "کار بازی نیست" : "No open tasks"} badge={data.overdueTasks ? (fa ? `${num(lang, data.overdueTasks)} عقب افتاده` : `${data.overdueTasks} overdue`) : undefined}>
               {data.tasks.slice(0, 5).map((task) => {
                 const assignee = task.assignee_id ? x.staffById.get(task.assignee_id) : null;
@@ -357,7 +384,16 @@ export function Overview() {
 
           {/* Pipeline */}
           <Card className="p-4 sm:p-5">
-            <SectionTitle title={fa ? "قیف فروش" : "Sales pipeline"} hint={fa ? `${num(lang, x.deals.length)} شرکت در جریان` : `${x.deals.length} companies in play`} />
+            <SectionTitle
+              title={fa ? "قیف فروش" : "Sales pipeline"}
+              hint={fa ? `${num(lang, x.deals.length)} شرکت در جریان` : `${x.deals.length} companies in play`}
+              action={
+                <Link href={`${base}/crm/pipeline`} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-p-brand hover:underline">
+                  {fa ? "فروش" : "Sales"}
+                  <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
+                </Link>
+              }
+            />
             <ul className="mt-4 grid gap-2">
               {data.stageCounts.map(({ stage, count }) => {
                 const max = Math.max(1, ...data.stageCounts.map((c) => c.count));
@@ -372,10 +408,6 @@ export function Overview() {
                 );
               })}
             </ul>
-            <p className="mt-4 flex items-center gap-2 rounded-xl bg-p-sunken px-3 py-2 text-xs text-p-ink-3">
-              <ListChecks className="size-4 shrink-0" />
-              {fa ? "صفحه کامل فروش و پیگیری در مرحله بعد اضافه می شود." : "The full sales pipeline screen comes in the next step."}
-            </p>
           </Card>
         </div>
       </div>

@@ -59,7 +59,7 @@ export function SetupCard({ prominent = false }: { prominent?: boolean }) {
             done: x.staff.filter((s) => s.status !== "suspended").length > 1,
             icon: <UserPlus className={icon} />,
             title: fa ? "همکاران را دعوت کنید" : "Invite your colleagues",
-            hint: fa ? "برای هر نفر نقش و گذرواژه شروع بسازید." : "Give each person a role and a starting password.",
+            hint: fa ? "با جیمیل بدون گذرواژه وارد می شوند؛ نقش هر نفر را انتخاب کنید." : "Gmail users need no password; just choose each person's role.",
             href: `${base}/team?invite=1`,
           },
         ]

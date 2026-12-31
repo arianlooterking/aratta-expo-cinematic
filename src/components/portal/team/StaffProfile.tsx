@@ -6,9 +6,9 @@ import {
   Ban,
   CalendarDays,
   Check,
-  Copy,
   KeyRound,
   Languages,
+  ListPlus,
   ListTodo,
   Mail,
   MapPin,
@@ -29,7 +29,7 @@ import { cn } from "@/lib/cn";
 import { Constants } from "@/lib/platform/database.types";
 import { departmentLabels, roleDescriptions, roleLabels } from "@/lib/platform/labels";
 import { date, num, pick, relativeTime } from "@/lib/portal/format";
-import { canEditProfile, canEditTeam, canManageAccess, grantableRoles, isEmail, normalizePhone, parseSkills, workloadFor } from "@/lib/portal/team";
+import { canEditProfile, canEditTeam, canManageAccess, grantableRoles, isEmail, isGoogleMail, normalizePhone, parseSkills, workloadFor } from "@/lib/portal/team";
 import type { Department, StaffMember, StaffRole, Team } from "@/lib/portal/types";
 import { DatePicker } from "../DatePicker";
 import { useExhibition } from "../ExhibitionProvider";
@@ -38,7 +38,8 @@ import { AvatarChooser, personName, StaffAvatar } from "../people";
 import { Button, Card, Empty, Field, Input, Select, Sheet, Skeleton, Textarea } from "../ui";
 import { History } from "./History";
 import { ChipToggles } from "./InviteSheet";
-import { RolePill, StatusPill, TeamChip, inviteMailto, signInUrl } from "./shared";
+import { TaskForm } from "../tasks/TaskForm";
+import { CopyInvite, RolePill, StatusPill, TeamChip, inviteMailto } from "./shared";
 import { PasswordSheet } from "./StartingPassword";
 
 export function StaffProfile({ id }: { id: string }) {
@@ -52,7 +53,7 @@ export function StaffProfile({ id }: { id: string }) {
   const person = x.staffById.get(id);
   const [editing, setEditing] = useState(false);
   const [picture, setPicture] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [giving, setGiving] = useState(false);
   const [password, setPassword] = useState(false);
   const Back = fa ? ArrowRight : ArrowLeft;
 
@@ -121,8 +122,13 @@ export function StaffProfile({ id }: { id: string }) {
                   {fa ? "تماس" : "Call"}
                 </a>
               ) : null}
+              {can.edit && !isMe && person.status !== "suspended" ? (
+                <Button tone="primary" icon={<ListPlus className="size-4" />} onClick={() => setGiving(true)}>
+                  {fa ? "سپردن کار" : "Give work"}
+                </Button>
+              ) : null}
               {editable ? (
-                <Button tone="primary" icon={<Pencil className="size-4" />} onClick={() => setEditing(true)}>
+                <Button tone={isMe ? "primary" : "secondary"} icon={<Pencil className="size-4" />} onClick={() => setEditing(true)}>
                   {fa ? "ویرایش مشخصات" : "Edit details"}
                 </Button>
               ) : null}
@@ -148,13 +154,18 @@ export function StaffProfile({ id }: { id: string }) {
       {person.status === "invited" && can.admin ? (
         <Card className="flex flex-col gap-3 border-p-warn/40 bg-p-warn-soft/40 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-p-ink-2">
-            {fa
-              ? `هنوز وارد نشده. یک گذرواژه شروع برایش بگذارید و مشخصات ورود را بفرستید؛ با ${person.email} وارد می شود.`
-              : `Not signed in yet. Give them a starting password and send the sign-in details. They sign in as ${person.email}.`}
+            {isGoogleMail(person.email)
+              ? fa
+                ? "از قبل تایید شده و هنوز وارد نشده است. با دکمه «ادامه با Google» و همین جیمیل وارد می شود، بدون گذرواژه. پیام آماده را برایش بفرستید."
+                : "Approved in advance, not signed in yet. They use “Continue with Google” and this Gmail address, no password needed. Send them the ready message."
+              : fa
+                ? `هنوز وارد نشده. یک گذرواژه شروع برایش بگذارید و مشخصات ورود را بفرستید؛ با ${person.email} وارد می شود.`
+                : `Not signed in yet. Give them a starting password and send the sign-in details. They sign in as ${person.email}.`}
           </p>
           <div className="flex flex-wrap gap-2">
-            {access ? (
-              <Button size="sm" tone="primary" icon={<KeyRound className="size-3.5" />} onClick={() => setPassword(true)}>
+            <CopyInvite email={person.email} name={person.display_name} size="sm" />
+            {access && !isGoogleMail(person.email) ? (
+              <Button size="sm" icon={<KeyRound className="size-3.5" />} onClick={() => setPassword(true)}>
                 {fa ? "گذرواژه شروع" : "Set starting password"}
               </Button>
             ) : null}
@@ -162,20 +173,6 @@ export function StaffProfile({ id }: { id: string }) {
               <Mail className="size-3.5" />
               {fa ? "ایمیل دعوت" : "Email the invite"}
             </a>
-            <Button
-              size="sm"
-              icon={copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(signInUrl(lang));
-                  setCopied(true);
-                } catch {
-                  toast(signInUrl(lang));
-                }
-              }}
-            >
-              {copied ? (fa ? "کپی شد" : "Copied") : fa ? "کپی نشانی ورود" : "Copy sign-in link"}
-            </Button>
           </div>
         </Card>
       ) : null}
@@ -244,11 +241,19 @@ export function StaffProfile({ id }: { id: string }) {
                 <p className="mt-0.5 text-[13px] text-p-ink-3">
                   {person.user_id
                     ? fa
-                      ? "با ایمیل و گذرواژه خودش وارد می شود. اگر فراموش کرد، گذرواژه تازه ای برایش بگذارید."
-                      : "Signs in with their email and own password. If they forget it, give them a new one."
+                      ? isGoogleMail(person.email)
+                        ? "با حساب Google خودش وارد می شود. اگر خواست با گذرواژه هم وارد شود، این جا یکی برایش بگذارید."
+                        : "با ایمیل و گذرواژه خودش وارد می شود. اگر فراموش کرد، گذرواژه تازه ای برایش بگذارید."
+                      : isGoogleMail(person.email)
+                        ? "Signs in with their Google account. If they also want a password, set one here."
+                        : "Signs in with their email and own password. If they forget it, give them a new one."
                     : fa
-                      ? "هنوز حساب ورود ندارد. با یک گذرواژه شروع فعال می شود."
-                      : "No sign-in account yet. A starting password switches it on."}
+                      ? isGoogleMail(person.email)
+                        ? "با اولین ورود با Google فعال می شود. گذرواژه لازم نیست."
+                        : "هنوز حساب ورود ندارد. با یک گذرواژه شروع فعال می شود."
+                      : isGoogleMail(person.email)
+                        ? "Switches on with their first Google sign-in. No password needed."
+                        : "No sign-in account yet. A starting password switches it on."}
                 </p>
               </div>
               <Button icon={<KeyRound className="size-4" />} onClick={() => setPassword(true)}>
@@ -275,6 +280,7 @@ export function StaffProfile({ id }: { id: string }) {
         </div>
       </div>
 
+      <TaskForm open={giving} onClose={() => setGiving(false)} preset={{ people: [person.id] }} />
       <ProfileSheet open={editing} onClose={() => setEditing(false)} person={person} adminEdit={hasAdmin(user.role)} />
       {isMe ? <AvatarChooser open={picture} onClose={() => setPicture(false)} /> : null}
       {access ? <PasswordSheet open={password} onClose={() => setPassword(false)} person={person} /> : null}

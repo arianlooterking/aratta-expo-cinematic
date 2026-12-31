@@ -16,6 +16,7 @@ export type PortalTable =
   | "inventory_items"
   | "equipment_orders"
   | "tasks"
+  | "task_comments"
   | "problems"
   | "staff_members"
   | "teams"
@@ -46,6 +47,7 @@ export type Payment = Row<"payments">;
 export type InventoryItem = Row<"inventory_items">;
 export type EquipmentOrder = Row<"equipment_orders">;
 export type Task = Row<"tasks">;
+export type TaskComment = Row<"task_comments">;
 export type Problem = Row<"problems">;
 export type StaffMember = Row<"staff_members">;
 export type Notification = Row<"notifications">;

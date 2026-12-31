@@ -19,6 +19,7 @@ import { useBoardDrag } from "../useBoardDrag";
 import { PageHeader } from "../crm/shared";
 import { StaffAvatar } from "../people";
 import { TaskForm } from "./TaskForm";
+import { TaskNotes } from "./TaskNotes";
 
 type View = "board" | "mine" | "all";
 type Status = Task["status"];
@@ -33,7 +34,7 @@ const statusDot: Record<Status, string> = {
   cancelled: "bg-p-line-strong",
 };
 
-const priorityTone: Record<Task["priority"], string> = {
+export const priorityTone: Record<Task["priority"], string> = {
   urgent: "bg-p-danger-soft text-p-danger",
   high: "bg-p-warn-soft text-p-warn",
   normal: "",
@@ -269,7 +270,7 @@ const rank = (t: Task) => PRIORITY_RANK[t.priority];
 
 /* --------------------------------------------------------------- Card */
 
-function DueChip({ due, now, done }: { due: string | null; now: number; done?: boolean }) {
+export function DueChip({ due, now, done }: { due: string | null; now: number; done?: boolean }) {
   const { lang } = usePortal();
   if (!due) return null;
   const g = dueGroup(due, new Date(now));
@@ -286,7 +287,7 @@ function DueChip({ due, now, done }: { due: string | null; now: number; done?: b
   );
 }
 
-function Links({ task }: { task: Task }) {
+export function Links({ task }: { task: Task }) {
   const { lang } = usePortal();
   const x = useExhibition();
   const c = task.company_id ? x.companyById.get(task.company_id) : null;
@@ -439,7 +440,7 @@ function DueList({ tasks, now, showWho, onOpen }: { tasks: Task[]; now: number; 
 
 /* --------------------------------------------------------- Task sheet */
 
-function TaskSheet({ task, missing, onClose, onEdit }: { task: Task | null; missing: boolean; onClose: () => void; onEdit: (t: Task) => void }) {
+export function TaskSheet({ task, missing, onClose, onEdit }: { task: Task | null; missing: boolean; onClose: () => void; onEdit: (t: Task) => void }) {
   const { lang } = usePortal();
   const fa = lang === "fa";
   return (
@@ -604,6 +605,8 @@ function TaskDetail({ task, onEdit }: { task: Task; onEdit: () => void }) {
           </form>
         ) : null}
       </div>
+
+      <TaskNotes task={task} />
 
       {can.edit ? (
         <div className="flex flex-wrap justify-between gap-2 border-t border-p-line pt-3">

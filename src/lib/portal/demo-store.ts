@@ -31,6 +31,7 @@ const TABLES: PortalTable[] = [
   "inventory_items",
   "equipment_orders",
   "tasks",
+  "task_comments",
   "problems",
   "staff_members",
   "teams",
@@ -76,6 +77,8 @@ function defaults(table: PortalTable, now: string): Record<string, unknown> {
       return { ...stamps, booth_id: null, deal_id: null, quantity: 1, unit_price: null, stage: "requested", delivered_qty: 0, collected_qty: 0, damaged_qty: 0, delivery_due_at: null, pickup_due_at: null, delivered_at: null, collected_at: null, handled_by: null, delivered_by: [], collected_by: [], notes: null, import_key: null };
     case "tasks":
       return { ...stamps, exhibition_id: null, description: null, status: "todo", priority: "normal", assignee_id: null, created_by: null, due_at: null, started_at: null, completed_at: null, booth_id: null, deal_id: null, company_id: null, checklist: [], sort_order: 0 };
+    case "task_comments":
+      return { ...stamps, author_id: DEMO_STAFF_ID };
     case "problems":
       return { ...stamps, booth_id: null, deal_id: null, order_id: null, step: "other", note: null, raised_by: DEMO_STAFF_ID, raised_at: now, assignee_id: null, resolved_at: null, resolved_by: null, resolution: null };
     case "staff_members":

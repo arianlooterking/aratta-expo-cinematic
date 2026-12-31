@@ -116,7 +116,7 @@ function problemText(lang: Lang, problem: AccessRequestProblem) {
   return accessRequestMessages[problem][lang];
 }
 
-function ErrorLine({ message }: { message: string | null }) {
+export function ErrorLine({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -201,7 +201,7 @@ function RequestPicture({ avatar }: { avatar: string }) {
   );
 }
 
-function SignOutButton({ lang }: { lang: Lang }) {
+export function SignOutButton({ lang }: { lang: Lang }) {
   return (
     <form action="/auth/sign-out" method="post">
       <input type="hidden" name="lang" value={lang} />

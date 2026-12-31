@@ -19,6 +19,7 @@ export const BACKUP_TABLES = [
   "inventory_items",
   "equipment_orders",
   "tasks",
+  "task_comments",
   "problems",
   "staff_members",
   "teams",

@@ -139,7 +139,7 @@ function Shell({
       {
         label: fa ? "عملیات" : "Operations",
         items: [
-          { href: base, label: t(lang, "overview"), icon: <LayoutDashboard className={icon} />, match: (p) => p === base },
+          { href: base, label: can.manage ? t(lang, "overview") : fa ? "میز کار من" : "My work", icon: <LayoutDashboard className={icon} />, match: (p) => p === base },
           { href: `${base}/assistant`, label: fa ? "دستیار هوشمند" : "AI assistant", icon: <Sparkles className={icon} />, match: (p) => p.startsWith(`${base}/assistant`) },
           { href: `${base}/upcoming`, label: fa ? "کارهای پیش رو" : "Upcoming", icon: <CalendarDays className={icon} />, match: (p) => p.startsWith(`${base}/upcoming`) },
           { href: `${base}/exhibitions`, label: fa ? "همه نمایشگاه ها" : "All exhibitions", icon: <CalendarRange className={icon} />, match: (p) => p.startsWith(`${base}/exhibitions`) },
