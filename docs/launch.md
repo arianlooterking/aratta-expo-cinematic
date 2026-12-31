@@ -60,6 +60,9 @@ job, and `deploy/liara.env` the public settings that the build needs.
   domain has to be connected before that.
 - A failed deployment shows its reason in the app's history, or through the deployment
   entry that Liara leaves on the commit in GitHub.
+- When manual deployment stops at once with an error and the page shows "خطا در اتصال به
+  Github", Liara's link to GitHub has run out. The account's owner signs out of Liara and
+  signs in again with GitHub. The live site keeps running meanwhile.
 
 ## 3. Address records
 
