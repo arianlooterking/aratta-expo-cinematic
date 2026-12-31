@@ -67,7 +67,7 @@ const strings = {
   pipeline: { fa: "فروش و پیگیری", en: "Sales pipeline" },
   finance: { fa: "مالی", en: "Finance" },
   tasks: { fa: "کارها", en: "Tasks" },
-  search: { fa: "جستجوی غرفه یا شرکت", en: "Search booths or companies" },
+  search: { fa: "جستجوی غرفه، شرکت یا تجهیزات", en: "Search booths, companies, items" },
   notifications: { fa: "اعلان ها", en: "Notifications" },
   noNotifications: { fa: "اعلان تازه ای نیست", en: "You're all caught up" },
   markAllRead: { fa: "همه خوانده شد", en: "Mark all read" },

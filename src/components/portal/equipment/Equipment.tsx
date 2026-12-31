@@ -22,15 +22,20 @@ const EMPTY_STOCK: Stock = { waiting: 0, out: 0, free: 0, state: "ok" };
 
 /** The store room: every item, how many there are, how many are out, and what runs short. */
 export function Equipment() {
+  // The search window can open another item while this page is already on screen.
+  const item = useSearchParams().get("item");
+  return <StoreRoom key={item ?? ""} item={item} />;
+}
+
+function StoreRoom({ item }: { item: string | null }) {
   const { lang, can, store, toast } = usePortal();
   const fa = lang === "fa";
   const items = useCollection("inventory_items");
   const orders = useCollection("equipment_orders");
-  const params = useSearchParams();
   const [query, setQuery] = useState("");
   const [view, setView] = useState<View>("all");
   const [category, setCategory] = useState<Category | "">("");
-  const [openId, setOpenId] = useState<string | null>(params.get("item"));
+  const [openId, setOpenId] = useState<string | null>(item);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);

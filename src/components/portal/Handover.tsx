@@ -4,18 +4,19 @@ import Link from "next/link";
 import { Map as MapIcon, PackageCheck, PackageOpen, Printer, Search, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
-import { num, percent, pick, sep } from "@/lib/portal/format";
+import { dayTime, num, percent, pick, sep } from "@/lib/portal/format";
 import type { Booth, EquipmentOrder } from "@/lib/portal/types";
 import { useExhibition } from "./ExhibitionProvider";
-import { usePortal } from "./PortalProvider";
+import { useNow, usePortal } from "./PortalProvider";
 import { NoExhibition } from "./SetupCard";
 import { normalizeSearch } from "./SearchPalette";
 import { equipmentPatch, nextEquipmentStep } from "@/lib/portal/furniture";
 import { CrewBar, useCrew } from "./crew";
 import { usePageTour } from "./Tour";
 import { EquipmentLine } from "./map/BoothPanel";
+import { dueOf } from "./HandoverTimes";
 import { ProblemCard } from "./ProblemFlag";
-import { Button, Card, Empty, Progress, Segmented, Skeleton } from "./ui";
+import { Button, Card, Empty, Pill, Progress, Segmented, Skeleton } from "./ui";
 
 type Mode = "deliver" | "collect" | "issues";
 
@@ -30,6 +31,7 @@ export function Handover() {
   const [query, setQuery] = useState("");
   const [showDone, setShowDone] = useState(false);
   const { crew } = useCrew();
+  const now = useNow();
   usePageTour("handover");
 
   const returnable = (o: EquipmentOrder) => x.itemById.get(o.item_id)?.returnable ?? true;
@@ -37,7 +39,7 @@ export function Handover() {
   const groups = useMemo(() => {
     const q = normalizeSearch(query);
     const boothById = new Map(x.booths.map((b) => [b.id, b]));
-    const out: Array<{ booth: Booth; company: string; orders: EquipmentOrder[]; open: EquipmentOrder[] }> = [];
+    const out: Array<{ booth: Booth; company: string; orders: EquipmentOrder[]; open: EquipmentOrder[]; due: string | null; owes: boolean }> = [];
     for (const [boothId, list] of x.ordersByBooth) {
       const booth = boothById.get(boothId);
       if (!booth || (hallId !== "all" && booth.hall_id !== hallId)) continue;
@@ -54,11 +56,19 @@ export function Handover() {
       const companyRow = deal ? x.companyById.get(deal.company_id) : undefined;
       const company = companyRow ? pick(lang, companyRow.name_fa, companyRow.name_en) : "";
       if (q && !normalizeSearch(`${booth.code} ${company}`).includes(q)) continue;
-      out.push({ booth, company, orders: relevant, open });
+      out.push({
+        booth,
+        company,
+        orders: relevant,
+        open,
+        due: mode === "issues" ? null : dueOf(open, mode === "deliver" ? "delivery_due_at" : "pickup_due_at"),
+        owes: Boolean(deal && (x.balanceByDeal.get(deal.id)?.balance ?? 0) > 0),
+      });
     }
-    return out.sort((a, b) => a.booth.code.localeCompare(b.booth.code, undefined, { numeric: true }));
+    // Booths with a time come first, the soonest on top.
+    return out.sort((a, b) => (a.due ?? "9").localeCompare(b.due ?? "9") || a.booth.code.localeCompare(b.booth.code, undefined, { numeric: true }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- returnable reads itemById
-  }, [x.ordersByBooth, x.booths, x.dealById, x.companyById, x.itemById, hallId, mode, query, lang]);
+  }, [x.ordersByBooth, x.booths, x.dealById, x.companyById, x.itemById, x.balanceByDeal, hallId, mode, query, lang]);
 
   const pieces = useMemo(() => {
     let total = 0;
@@ -240,6 +250,12 @@ export function Handover() {
                       {hall ? pick(lang, hall.name_fa, hall.name_en) : ""}
                       {mode !== "issues" ? `${sep(lang)}${fa ? `${num(lang, g.open.length)} قلم مانده` : `${g.open.length} lines left`}` : ""}
                     </p>
+                    {g.due || (g.owes && mode === "deliver") ? (
+                      <p className="mt-1 flex flex-wrap gap-1.5">
+                        {g.due ? <Pill tone={now && Date.parse(g.due) < now ? "danger" : "info"}>{dayTime(lang, g.due)}</Pill> : null}
+                        {g.owes && mode === "deliver" ? <Pill tone="warn">{fa ? "تسویه نشده" : "Not paid in full"}</Pill> : null}
+                      </p>
+                    ) : null}
                   </div>
                   <Link href={`/${lang}/staff/map?booth=${g.booth.id}`} className="grid size-9 place-items-center rounded-xl text-p-ink-3 hover:bg-p-sunken print:hidden" aria-label={fa ? "نمایش روی نقشه" : "Show on map"}>
                     <MapIcon className="size-4" />

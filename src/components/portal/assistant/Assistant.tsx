@@ -15,9 +15,10 @@ import { newId } from "@/lib/portal/store";
 import { PageHeader } from "../crm/shared";
 import { useExhibition } from "../ExhibitionProvider";
 import { usePortal } from "../PortalProvider";
-import { Button, Card, Empty, IconButton } from "../ui";
+import { Button, Card, IconButton } from "../ui";
 import { useRefreshWebsite } from "../website/useWebsite";
 import { PlanCard } from "./PlanCard";
+import { ReadyAnswers } from "./ReadyAnswers";
 
 type Chip = Pick<Attachment, "name" | "kind" | "count">;
 type Entry =
@@ -319,6 +320,7 @@ function Talk() {
       />
 
       {link.state === "off" ? <Off code={link.code} onRetry={() => void check().then(setLink)} /> : null}
+      {link.state === "off" || !entries.length ? <ReadyAnswers /> : null}
 
       <div className="flex flex-1 flex-col gap-4" role="log" aria-label={fa ? "گفتگو با دستیار" : "Talk with the assistant"}>
         {!entries.length && link.state === "on" ? (
@@ -388,86 +390,89 @@ function Talk() {
         <div ref={end} className="scroll-mb-48" />
       </div>
 
-      <form
-        className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 rounded-2xl border border-p-line-strong bg-p-surface p-2 shadow-[var(--p-shadow-lg)] focus-within:border-p-brand lg:bottom-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          void attach(e.dataTransfer.files);
-        }}
-      >
-        {refused.length ? (
-          <ul role="alert" className="grid gap-1 px-2 pb-1 pt-1.5 text-[13px] leading-5 text-p-danger">
-            {refused.map((line) => (
-              <li key={line} className="[overflow-wrap:anywhere]">{line}</li>
-            ))}
-          </ul>
-        ) : null}
-        {files.length || reading ? (
-          <div className="flex flex-wrap items-center gap-1.5 px-1 pb-2 pt-1">
-            {files.map((f) => (
-              <FileChip key={f.name} file={f} onRemove={() => setFiles((list) => list.filter((g) => g !== f))} />
-            ))}
-            {reading ? (
-              <span className="inline-flex items-center gap-1.5 text-[13px] text-p-ink-3">
-                <Loader2 className="size-3.5 animate-spin" />
-                {fa ? "خواندن فایل" : "Reading the file"}
-              </span>
-            ) : null}
+      {/* Without a service there is nothing to send to; the ready questions stand alone. */}
+      {link.state === "off" ? null : (
+        <form
+          className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 rounded-2xl border border-p-line-strong bg-p-surface p-2 shadow-[var(--p-shadow-lg)] focus-within:border-p-brand lg:bottom-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            void attach(e.dataTransfer.files);
+          }}
+        >
+          {refused.length ? (
+            <ul role="alert" className="grid gap-1 px-2 pb-1 pt-1.5 text-[13px] leading-5 text-p-danger">
+              {refused.map((line) => (
+                <li key={line} className="[overflow-wrap:anywhere]">{line}</li>
+              ))}
+            </ul>
+          ) : null}
+          {files.length || reading ? (
+            <div className="flex flex-wrap items-center gap-1.5 px-1 pb-2 pt-1">
+              {files.map((f) => (
+                <FileChip key={f.name} file={f} onRemove={() => setFiles((list) => list.filter((g) => g !== f))} />
+              ))}
+              {reading ? (
+                <span className="inline-flex items-center gap-1.5 text-[13px] text-p-ink-3">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  {fa ? "خواندن فایل" : "Reading the file"}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="flex items-end gap-1">
+            <IconButton label={fa ? "افزودن فایل" : "Attach files"} disabled={link.state !== "on"} onClick={() => picker.current?.click()}>
+              <Paperclip className="size-5" />
+            </IconButton>
+            <input
+              ref={picker}
+              type="file"
+              multiple
+              hidden
+              accept={ACCEPT}
+              onChange={(e) => {
+                void attach(e.target.files ? [...e.target.files] : null);
+                e.target.value = "";
+              }}
+            />
+            <textarea
+              dir="auto"
+              rows={1}
+              value={text}
+              disabled={link.state !== "on"}
+              maxLength={12000}
+              aria-label={fa ? "پیام به دستیار" : "Message to the assistant"}
+              placeholder={fa ? "چه کارهایی انجام شود؟" : "What should be done?"}
+              className="field-sizing-content max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] leading-6 outline-none placeholder:text-p-ink-3 disabled:opacity-60"
+              onChange={(e) => setText(e.target.value)}
+              onPaste={(e) => {
+                if (!e.clipboardData.files.length) return;
+                e.preventDefault();
+                void attach(e.clipboardData.files);
+              }}
+              onKeyDown={(e) => {
+                // On a phone Enter makes a new line; the button sends.
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || window.matchMedia("(hover: none)").matches) return;
+                e.preventDefault();
+                send();
+              }}
+            />
+            {busy ? (
+              <IconButton label={fa ? "توقف" : "Stop"} tone="quiet" onClick={() => stop.current?.abort()}>
+                <Square className="size-4 fill-current" />
+              </IconButton>
+            ) : (
+              <IconButton type="submit" label={fa ? "فرستادن" : "Send"} tone="primary" disabled={link.state !== "on" || saving || reading > 0 || (!text.trim() && !files.length)}>
+                <ArrowUp className="size-5" />
+              </IconButton>
+            )}
           </div>
-        ) : null}
-        <div className="flex items-end gap-1">
-          <IconButton label={fa ? "افزودن فایل" : "Attach files"} disabled={link.state !== "on"} onClick={() => picker.current?.click()}>
-            <Paperclip className="size-5" />
-          </IconButton>
-          <input
-            ref={picker}
-            type="file"
-            multiple
-            hidden
-            accept={ACCEPT}
-            onChange={(e) => {
-              void attach(e.target.files ? [...e.target.files] : null);
-              e.target.value = "";
-            }}
-          />
-          <textarea
-            dir="auto"
-            rows={1}
-            value={text}
-            disabled={link.state !== "on"}
-            maxLength={12000}
-            aria-label={fa ? "پیام به دستیار" : "Message to the assistant"}
-            placeholder={fa ? "چه کارهایی انجام شود؟" : "What should be done?"}
-            className="field-sizing-content max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] leading-6 outline-none placeholder:text-p-ink-3 disabled:opacity-60"
-            onChange={(e) => setText(e.target.value)}
-            onPaste={(e) => {
-              if (!e.clipboardData.files.length) return;
-              e.preventDefault();
-              void attach(e.clipboardData.files);
-            }}
-            onKeyDown={(e) => {
-              // On a phone Enter makes a new line; the button sends.
-              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || window.matchMedia("(hover: none)").matches) return;
-              e.preventDefault();
-              send();
-            }}
-          />
-          {busy ? (
-            <IconButton label={fa ? "توقف" : "Stop"} tone="quiet" onClick={() => stop.current?.abort()}>
-              <Square className="size-4 fill-current" />
-            </IconButton>
-          ) : (
-            <IconButton type="submit" label={fa ? "فرستادن" : "Send"} tone="primary" disabled={link.state !== "on" || saving || reading > 0 || (!text.trim() && !files.length)}>
-              <ArrowUp className="size-5" />
-            </IconButton>
-          )}
-        </div>
-      </form>
+        </form>
+      )}
     </div>
   );
 }
@@ -522,17 +527,17 @@ function Off({ code, onRetry }: { code: string; onRetry: () => void }) {
           ? "بقیه پورتال بدون دستیار کار می کند."
           : "The rest of the portal works without the assistant.";
   return (
-    <Card role="status">
-      <Empty
-        icon={<PlugZap className="size-5" />}
-        title={title}
-        hint={hint}
-        action={
-          <Button size="sm" onClick={onRetry}>
-            {fa ? "بررسی دوباره" : "Check again"}
-          </Button>
-        }
-      />
+    <Card role="status" className="flex flex-wrap items-center gap-3 p-4">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-p-sunken text-p-ink-3">
+        <PlugZap className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1 basis-56">
+        <span className="block text-sm font-semibold leading-6">{title}</span>
+        <span className="block text-[13px] leading-6 text-p-ink-3">{hint}</span>
+      </span>
+      <Button size="sm" onClick={onRetry}>
+        {fa ? "بررسی دوباره" : "Check again"}
+      </Button>
     </Card>
   );
 }

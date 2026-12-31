@@ -4,10 +4,12 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   Activity,
+  Armchair,
   Bell,
   Bot,
   Building2,
   CalendarDays,
+  CalendarRange,
   Check,
   ChevronDown,
   CircleHelp,
@@ -140,8 +142,10 @@ function Shell({
           { href: base, label: t(lang, "overview"), icon: <LayoutDashboard className={icon} />, match: (p) => p === base },
           { href: `${base}/assistant`, label: fa ? "دستیار هوشمند" : "AI assistant", icon: <Sparkles className={icon} />, match: (p) => p.startsWith(`${base}/assistant`) },
           { href: `${base}/upcoming`, label: fa ? "کارهای پیش رو" : "Upcoming", icon: <CalendarDays className={icon} />, match: (p) => p.startsWith(`${base}/upcoming`) },
+          { href: `${base}/exhibitions`, label: fa ? "همه نمایشگاه ها" : "All exhibitions", icon: <CalendarRange className={icon} />, match: (p) => p.startsWith(`${base}/exhibitions`) },
           { href: `${base}/map`, label: t(lang, "map"), icon: <MapIcon className={icon} />, match: (p) => p.startsWith(`${base}/map`) },
           { href: `${base}/handover`, label: t(lang, "handover"), icon: <PackageCheck className={icon} />, match: (p) => p.startsWith(`${base}/handover`) },
+          { href: `${base}/equipment`, label: fa ? "تجهیزات و انبار" : "Equipment", icon: <Armchair className={icon} />, match: (p) => p.startsWith(`${base}/equipment`) },
           {
             href: `${base}/problems`,
             label: fa ? "مشکلات" : "Problems",

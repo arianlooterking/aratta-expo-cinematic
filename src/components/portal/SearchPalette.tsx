@@ -1,11 +1,12 @@
 "use client";
 
-import { Building2, Search, Square } from "lucide-react";
+import { Armchair, Building2, CalendarRange, Contact, Search, Square } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
-import { area, pick, sep } from "@/lib/portal/format";
+import { area, date, num, pick, sep } from "@/lib/portal/format";
 import { boothStatusLabel, dealStageLabel, t } from "@/lib/portal/i18n";
+import { companyKindLabel, equipmentCategoryLabel } from "@/lib/portal/labels";
 import { useExhibition } from "./ExhibitionProvider";
 import { usePortal } from "./PortalProvider";
 import { Kbd } from "./ui";
@@ -23,7 +24,11 @@ export function normalizeSearch(s: string) {
 
 type Result =
   | { kind: "booth"; id: string; title: string; hint: string; tone: string }
-  | { kind: "deal"; id: string; boothId: string | null; title: string; hint: string };
+  | { kind: "deal" | "company" | "item" | "exhibition"; id: string; title: string; hint: string };
+
+const ICONS = { booth: Square, deal: Building2, company: Contact, item: Armchair, exhibition: CalendarRange };
+/** How many of each kind to show, so a common word doesn't hide the other kinds. */
+const MOST = { booth: 12, deal: 8, company: 12, item: 8, exhibition: 6 };
 
 export function SearchPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;
@@ -32,21 +37,30 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
 
 function Palette({ onClose }: { onClose: () => void }) {
   const { lang } = usePortal();
-  const { booths, deals, dealById, companyById, boothsByDeal, halls } = useExhibition();
+  const { booths, deals, dealById, companies, companyById, boothsByDeal, halls, items, exhibitions, selectExhibition } = useExhibition();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const hallName = useMemo(() => new Map(halls.map((h) => [h.id, pick(lang, h.name_fa, h.name_en)])), [halls, lang]);
 
+  // Thousands of companies: their search text is made once, not on every key.
+  const companyText = useMemo(() => companies.map((c) => ({ c, text: normalizeSearch(`${c.name_fa} ${c.name_en ?? ""}`) })), [companies]);
+
   const results = useMemo<Result[]>(() => {
     const q = normalizeSearch(query);
     if (!q) return [];
     const out: Result[] = [];
+    const count = { booth: 0, deal: 0, company: 0, item: 0, exhibition: 0 };
+    const add = (r: Result) => {
+      if (count[r.kind]++ < MOST[r.kind]) out.push(r);
+    };
+    const shown = new Set<string>();
     for (const b of booths) {
       const company = b.deal_id ? companyById.get(dealById.get(b.deal_id)?.company_id ?? "") : undefined;
       const text = normalizeSearch(`${b.code} ${company?.name_fa ?? ""} ${company?.name_en ?? ""}`);
       if (text.includes(q)) {
-        out.push({
+        if (company) shown.add(company.id);
+        add({
           kind: "booth",
           id: b.id,
           title: `${b.code}${company ? `${sep(lang)}${pick(lang, company.name_fa, company.name_en)}` : ""}`,
@@ -60,16 +74,37 @@ function Palette({ onClose }: { onClose: () => void }) {
       const company = companyById.get(d.company_id);
       if (!company) continue;
       if (normalizeSearch(`${company.name_fa} ${company.name_en ?? ""}`).includes(q)) {
-        out.push({ kind: "deal", id: d.id, boothId: null, title: pick(lang, company.name_fa, company.name_en), hint: dealStageLabel[d.stage][lang] });
+        shown.add(company.id);
+        add({ kind: "deal", id: d.id, title: pick(lang, company.name_fa, company.name_en), hint: dealStageLabel[d.stage][lang] });
       }
     }
-    return out.slice(0, 30);
-  }, [query, booths, deals, dealById, companyById, boothsByDeal, hallName, lang]);
+    for (const { c, text } of companyText) {
+      if (count.company >= MOST.company) break;
+      if (shown.has(c.id) || !text.includes(q)) continue;
+      add({ kind: "company", id: c.id, title: pick(lang, c.name_fa, c.name_en), hint: `${companyKindLabel[c.kind][lang]}${c.city ? `${sep(lang)}${c.city}` : ""}` });
+    }
+    for (const i of items) {
+      if (i.archived_at || !normalizeSearch(`${i.name_fa} ${i.name_en ?? ""} ${i.item_code ?? ""}`).includes(q)) continue;
+      add({ kind: "item", id: i.id, title: pick(lang, i.name_fa, i.name_en), hint: `${equipmentCategoryLabel[i.category][lang]}${sep(lang)}${lang === "fa" ? `موجودی ${num(lang, i.on_hand)}` : `${i.on_hand} in stock`}` });
+    }
+    for (const e of exhibitions) {
+      if (!normalizeSearch(`${e.name_fa} ${e.name_en ?? ""} ${e.city_fa ?? ""}`).includes(q)) continue;
+      add({ kind: "exhibition", id: e.id, title: pick(lang, e.name_fa, e.name_en), hint: `${lang === "fa" ? "نمایشگاه" : "Exhibition"}${e.starts_on ? `${sep(lang)}${date(lang, e.starts_on)}` : ""}` });
+    }
+    return out;
+  }, [query, booths, deals, dealById, companyById, companyText, boothsByDeal, hallName, items, exhibitions, lang]);
 
   const go = (r: Result) => {
     onClose();
-    if (r.kind === "booth") router.push(`/${lang}/staff/map?booth=${r.id}`);
-    else router.push(`/${lang}/staff/map?assign=${r.id}`);
+    const base = `/${lang}/staff`;
+    if (r.kind === "booth") router.push(`${base}/map?booth=${r.id}`);
+    else if (r.kind === "deal") router.push(`${base}/map?assign=${r.id}`);
+    else if (r.kind === "company") router.push(`${base}/crm/${r.id}`);
+    else if (r.kind === "item") router.push(`${base}/equipment?item=${r.id}`);
+    else {
+      selectExhibition(r.id);
+      router.push(`${base}/map`);
+    }
   };
 
   return (
@@ -108,26 +143,29 @@ function Palette({ onClose }: { onClose: () => void }) {
           ) : null}
           {!query ? (
             <p className="px-3 py-8 text-center text-sm text-p-ink-3">
-              {lang === "fa" ? "کد غرفه (مثل B04) یا نام شرکت را بنویسید" : "Type a booth code (like B04) or a company name"}
+              {lang === "fa" ? "کد غرفه (مثل B04)، نام شرکت، کالای انبار یا نمایشگاه را بنویسید" : "Type a booth code (like B04), a company, a store item or an exhibition"}
             </p>
           ) : null}
-          {results.map((r, index) => (
-            <button
-              key={`${r.kind}:${r.id}`}
-              type="button"
-              onMouseEnter={() => setActive(index)}
-              onClick={() => go(r)}
-              className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start", index === active ? "bg-p-brand-soft" : "hover:bg-p-sunken")}
-            >
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-p-sunken text-p-ink-2">
-                {r.kind === "booth" ? <Square className="size-4" /> : <Building2 className="size-4" />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{r.title}</span>
-                <span className="block truncate text-xs text-p-ink-3">{r.hint}</span>
-              </span>
-            </button>
-          ))}
+          {results.map((r, index) => {
+            const Icon = ICONS[r.kind];
+            return (
+              <button
+                key={`${r.kind}:${r.id}`}
+                type="button"
+                onMouseEnter={() => setActive(index)}
+                onClick={() => go(r)}
+                className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start", index === active ? "bg-p-brand-soft" : "hover:bg-p-sunken")}
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-p-sunken text-p-ink-2">
+                  <Icon className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{r.title}</span>
+                  <span className="block truncate text-xs text-p-ink-3">{r.hint}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

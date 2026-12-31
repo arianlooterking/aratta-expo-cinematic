@@ -117,3 +117,19 @@ test("the standard kit grows with the booth and skips items the store room lacks
   assert.equal(big.find((k) => k.item_id === "chair").quantity, 4);
   assert.equal(big.find((k) => k.item_id === "spot").quantity, 6);
 });
+
+test("the standard kit finds the store room's own items by name when their codes say nothing", () => {
+  const items = [
+    ["item-1", "میز کانتر", 24],
+    ["item-2", "میز ماهور", 13],
+    ["item-3", "میز کنفرانس 8 نفره", 30],
+    ["item-4", "صندلی تاشو", 25],
+    ["item-5", "صندلی ثابت", 120],
+    ["item-6", "سطل زباله", 0],
+  ].map(([sku, name_fa, on_hand]) => ({ id: sku, sku, name_fa, on_hand }));
+  assert.deepEqual(standardKit(30, items), [
+    { item_id: "item-2", quantity: 2 },
+    { item_id: "item-5", quantity: 4 },
+    { item_id: "item-1", quantity: 1 },
+  ]);
+});

@@ -43,6 +43,7 @@ import { normalizeSearch } from "../SearchPalette";
 import { Button, Combobox, IconButton, Input, Pill } from "../ui";
 import { equipmentPatch, nextEquipmentStep } from "@/lib/portal/furniture";
 import { CrewBar, HandoverStamp, useCrew } from "../crew";
+import { HandoverTimes } from "../HandoverTimes";
 
 const stageTone: Record<string, "neutral" | "warn" | "info" | "ok" | "danger"> = {
   requested: "warn",
@@ -223,6 +224,8 @@ export function FurnitureTab({ booth: boothProp, deal: dealProp, floor = true }:
           ))}
         </ul>
       )}
+
+      {floor && booth ? <HandoverTimes orders={orders} /> : null}
 
       {orders.length && rentTotal > 0 && x.exhibition ? (
         <p className="text-xs text-p-ink-3">

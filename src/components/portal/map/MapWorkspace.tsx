@@ -1257,7 +1257,7 @@ function ShortcutsSheet({ open, onClose }: { open: boolean; onClose: () => void 
         [<Kbd key="k2">−</Kbd>, fa ? "کوچک نمایی" : "Zoom out"],
         [<Kbd key="k3">0</Kbd>, fa ? "نمایش کل سالن" : "Fit the hall"],
         [fa ? "کلیدهای جهت" : "Arrow keys", fa ? "جابجایی نقشه، یا جابجایی انتخاب در ویرایش" : "Pan, or move the selection while editing"],
-        [<Kbd key="k4">/</Kbd>, fa ? "جستجوی غرفه یا شرکت" : "Search booths and companies"],
+        [<Kbd key="k4">/</Kbd>, fa ? "جستجوی غرفه، شرکت یا تجهیزات" : "Search booths, companies and items"],
         [<Kbd key="k5">Esc</Kbd>, fa ? "بستن پنل" : "Close the panel"],
         [<>Ctrl + Z / Ctrl + Y</>, fa ? "واگرد و انجام دوباره (ویرایش)" : "Undo and redo (editing)"],
         [<>V · B · A · C · W · E · L</>, fa ? "ابزارها: انتخاب، غرفه، راهرو، ستون، دیوار، ورودی، برچسب" : "Tools: select, booth, aisle, column, wall, entrance, label"],
