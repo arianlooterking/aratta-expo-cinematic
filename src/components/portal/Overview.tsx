@@ -233,7 +233,7 @@ export function Overview() {
                   <li key={d.id} className="flex items-center gap-3 py-2.5">
                     <span className={cn("size-2 shrink-0 rounded-full", overdue ? "bg-p-danger" : "bg-p-warn")} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
+                      <p dir="auto" className="text-sm font-medium company-name">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
                       <p className="truncate text-xs text-p-ink-3">
                         {dealStageLabel[d.stage][lang]}{sep(lang)}{relativeTime(lang, d.next_follow_up_at!)}
                         {owner ? `${sep(lang)}${owner.display_name ?? owner.email}` : ""}
@@ -259,7 +259,7 @@ export function Overview() {
                       className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-p-sunken"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
+                        <p dir="auto" className="text-sm font-medium company-name">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
                         <p className="truncate text-xs text-p-ink-3">
                           {booths.map((b) => b.code).join("، ") || (fa ? "بدون غرفه" : "No booth")}{sep(lang)}{fa ? "پرداخت" : "paid"}{" "}
                           {percent(lang, balance.invoiced ? balance.paid / balance.invoiced : 0)}

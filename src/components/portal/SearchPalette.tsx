@@ -160,7 +160,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                   <Icon className="size-4" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{r.title}</span>
+                  <span dir="auto" className="block text-sm font-medium company-name">{r.title}</span>
                   <span className="block truncate text-xs text-p-ink-3">{r.hint}</span>
                 </span>
               </button>

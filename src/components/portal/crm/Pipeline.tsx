@@ -457,7 +457,7 @@ function FollowUps({ deals, onLog }: { deals: Deal[]; onLog: (c: Company) => voi
                 return (
                   <div key={d.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
                     <Link href={`/${lang}/staff/crm/${d.company_id}`} className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{c ? pick(lang, c.name_fa, c.name_en) : "—"}</span>
+                      <span dir="auto" className="block text-sm font-semibold company-name">{c ? pick(lang, c.name_fa, c.name_en) : "—"}</span>
                       <span className="block truncate text-xs text-p-ink-3">
                         {dealStageLabel[d.stage][lang]}{sep(lang)}{d.next_follow_up_at ? date(lang, d.next_follow_up_at, "short") : ""}
                         {d.last_contact_at ? `${sep(lang)}${fa ? "آخرین تماس" : "last contact"} ${relativeTime(lang, d.last_contact_at)}` : ""}

@@ -88,7 +88,7 @@ export function ReadyAnswers() {
                 <li key={r.key} className="border-b border-p-line last:border-b-0">
                   <Link href={`/${lang}/staff${r.path}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-p-surface-2">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{r.title}</span>
+                      <span dir="auto" className="block text-sm font-medium company-name">{r.title}</span>
                       {r.hint ? <span className="line-clamp-2 text-xs leading-5 text-p-ink-3">{r.hint}</span> : null}
                     </span>
                     {r.value ? <span className="tabular shrink-0 text-[13px] font-semibold">{r.value}</span> : null}

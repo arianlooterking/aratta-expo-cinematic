@@ -89,7 +89,7 @@ export function BoothPanel({
             {hall ? pick(lang, hall.name_fa, hall.name_en) : ""}{sep(lang)}{area(lang, booth.area_m2)}{sep(lang)}{num(lang, booth.width, 1)}×{num(lang, booth.depth, 1)}{booth.polygon ? (fa ? " گوشه ای" : " L-shaped") : ""}
             {booth.open_sides ? `${sep(lang)}${fa ? `${num(lang, booth.open_sides)} بر باز` : `${booth.open_sides} open sides`}` : ""}
           </p>
-          {company ? <p className="mt-1 truncate text-sm font-semibold text-p-ink">{pick(lang, company.name_fa, company.name_en)}</p> : null}
+          {company ? <p dir="auto" className="mt-1 text-sm font-semibold text-p-ink company-name">{pick(lang, company.name_fa, company.name_en)}</p> : null}
           {openProblems.length ? (
             <button
               type="button"
@@ -392,7 +392,7 @@ function CompanyCard({ deal, company }: { deal: Deal; company: Company | null })
           <Building2 className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
+          <p dir="auto" className="font-semibold company-name">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
           <p className="truncate text-xs text-p-ink-3">{[company?.sector, company?.city].filter(Boolean).join(sep(lang))}</p>
         </div>
       </div>

@@ -275,7 +275,7 @@ function Receivables({ onPay }: { onPay: (company: Company) => void }) {
                 {shown.map((r) => (
                   <tr key={r.company.id} className="border-t border-p-line [&>td]:px-3 [&>td]:py-2.5">
                     <td className="max-w-72">
-                      <Link href={`${base}/crm/${r.company.id}`} className="block truncate font-semibold hover:text-p-brand">
+                      <Link href={`${base}/crm/${r.company.id}`} dir="auto" className="block font-semibold company-name hover:text-p-brand">
                         {pick(lang, r.company.name_fa, r.company.name_en)}
                       </Link>
                       <span className="text-xs text-p-ink-3">{fa ? `${num(lang, r.invoices)} فاکتور باز` : `${r.invoices} open invoices`}</span>
@@ -308,7 +308,7 @@ function Receivables({ onPay }: { onPay: (company: Company) => void }) {
                 <li key={r.company.id} className="grid gap-2 px-3 py-3">
                   <div className="flex items-start gap-2">
                     <Link href={`${base}/crm/${r.company.id}`} className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-semibold">{pick(lang, r.company.name_fa, r.company.name_en)}</span>
+                      <span dir="auto" className="block text-[15px] font-semibold company-name">{pick(lang, r.company.name_fa, r.company.name_en)}</span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-p-ink-3">
                         <AgeTag days={r.oldest} />
                         {r.credit ? <span>{fa ? `علی الحساب ${compact(lang, r.credit)}` : `on account ${compact(lang, r.credit)}`}</span> : null}
@@ -511,7 +511,7 @@ function Invoices() {
                         {invoiceTitle(r.invoice, lang)}
                       </Link>
                     </td>
-                    <td className="max-w-64 truncate">{r.company ? pick(lang, r.company.name_fa, r.company.name_en) : "—"}</td>
+                    <td dir="auto" className="max-w-64 company-name">{r.company ? pick(lang, r.company.name_fa, r.company.name_en) : "—"}</td>
                     <td>
                       <InvoiceStatusPill status={r.invoice.status} />
                     </td>
@@ -544,7 +544,7 @@ function Invoices() {
                 <Link href={`${base}/accounting/invoices/${r.invoice.id}`} className="flex items-center gap-3 px-3 py-3">
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
-                      <span className="truncate text-[15px] font-semibold">{r.company ? pick(lang, r.company.name_fa, r.company.name_en) : "—"}</span>
+                      <span dir="auto" className="min-w-0 text-[15px] font-semibold company-name">{r.company ? pick(lang, r.company.name_fa, r.company.name_en) : "—"}</span>
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-p-ink-3">
                       <span className="font-medium text-p-ink-2">{invoiceTitle(r.invoice, lang)}</span>
@@ -716,7 +716,7 @@ function Payments() {
                   <td className="whitespace-nowrap text-xs">{date(lang, r.p.paid_on)}</td>
                   <td className="max-w-60">
                     {r.company ? (
-                      <Link href={`${base}/crm/${r.company.id}`} className="block truncate font-medium hover:text-p-brand">
+                      <Link href={`${base}/crm/${r.company.id}`} dir="auto" className="block font-medium company-name hover:text-p-brand">
                         {pick(lang, r.company.name_fa, r.company.name_en)}
                       </Link>
                     ) : (
@@ -765,7 +765,7 @@ function Payments() {
             {shown.slice(0, limit).map((r) => (
               <li key={r.p.id} className={cn("flex items-center gap-3 px-3 py-3", r.p.voided_at && "text-p-ink-3")}>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold">{r.company ? pick(lang, r.company.name_fa, r.company.name_en) : "—"}</span>
+                  <span dir="auto" className="block text-[15px] font-semibold company-name">{r.company ? pick(lang, r.company.name_fa, r.company.name_en) : "—"}</span>
                   <span className="mt-0.5 block truncate text-xs text-p-ink-3">
                     {date(lang, r.p.paid_on, "short")}{sep(lang)}{paymentMethodLabel[r.p.method][lang]}{sep(lang)}{r.invoice ? invoiceTitle(r.invoice, lang) : fa ? "علی الحساب" : "On account"}
                   </span>

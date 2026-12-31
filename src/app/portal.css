@@ -427,3 +427,16 @@
     animation-duration: 0.25s;
   }
 }
+
+/*
+ * A company's name: always in full, in its own direction (dir="auto"), and on
+ * the page's side. Without this a long Latin name on a Persian page is cut at
+ * its beginning.
+ */
+.company-name {
+  overflow-wrap: break-word;
+  text-align: left;
+}
+[dir="rtl"] .company-name {
+  text-align: right;
+}

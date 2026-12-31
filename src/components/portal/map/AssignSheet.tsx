@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { area, num, pick, sep } from "@/lib/portal/format";
 import { dealStageLabel } from "@/lib/portal/i18n";
+import { sortByName } from "@/lib/portal/name-order";
 import { newId } from "@/lib/portal/store";
 import type { Booth, BoothStatus, Company, Deal, Patch } from "@/lib/portal/types";
 import { useExhibition } from "../ExhibitionProvider";
@@ -146,8 +147,7 @@ function ExistingPicker({
       shows.set(d.company_id, s);
     }
     const dealOf = new Map(x.deals.filter((d) => d.stage !== "lost").map((d) => [d.company_id, d]));
-    return x.companies
-      .filter((c) => !c.archived_at && (c.kind === "exhibitor" || c.kind === "sponsor"))
+    return sortByName(x.companies.filter((c) => !c.archived_at && (c.kind === "exhibitor" || c.kind === "sponsor")), (c) => c.name_fa)
       .map((company) => {
         const deal = dealOf.get(company.id) ?? null;
         const booths = deal ? (x.boothsByDeal.get(deal.id) ?? []).map((b) => b.code) : [];
@@ -156,7 +156,7 @@ function ExistingPicker({
       })
       .sort((a, b) => {
         const g = { current: 0, past: 1, other: 2 };
-        return g[a.group] - g[b.group] || b.pastShows - a.pastShows || a.company.name_fa.localeCompare(b.company.name_fa, "fa");
+        return g[a.group] - g[b.group] || b.pastShows - a.pastShows;
       });
   }, [allDeals.rows, x.companies, x.deals, x.boothsByDeal, x.exhibition?.id]);
 
@@ -230,7 +230,7 @@ function ExistingPicker({
                         <Building2 className="size-4" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{pick(lang, c.company.name_fa, c.company.name_en)}</span>
+                        <span dir="auto" className="block text-sm font-semibold company-name">{pick(lang, c.company.name_fa, c.company.name_en)}</span>
                         <span className="block truncate text-xs text-p-ink-3">
                           {[
                             c.deal ? dealStageLabel[c.deal.stage][lang] : null,

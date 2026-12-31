@@ -311,7 +311,7 @@ export function ProblemCard({ problem: p, showPlace = true }: { problem: Problem
   return (
     <li
       className={cn(
-        "grid gap-2 rounded-2xl border px-3 py-3",
+        "grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl border px-3 py-3",
         resolved ? "border-p-line bg-p-surface opacity-75" : "border-p-danger/40 bg-p-danger-soft/60",
       )}
     >
@@ -331,7 +331,7 @@ export function ProblemCard({ problem: p, showPlace = true }: { problem: Problem
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className={cn("text-sm font-semibold", !resolved && "text-p-danger")}>{problemStepLabel[p.step][lang]}</span>
-            {showPlace && where.companyName ? <span className="truncate text-[13px] text-p-ink-2">{where.companyName}</span> : null}
+            {showPlace && where.companyName ? <span dir="auto" className="company-name min-w-0 text-[13px] text-p-ink-2">{where.companyName}</span> : null}
           </span>
           <span className="mt-0.5 block text-[13px] text-p-ink">
             {p.note ?? (where.itemName ? where.itemName : <span className="text-p-ink-3">{fa ? "بدون توضیح" : "No details"}</span>)}

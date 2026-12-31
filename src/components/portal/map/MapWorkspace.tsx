@@ -1023,7 +1023,7 @@ function BoothList({
                 <td className="px-4 py-2.5 font-semibold" dir="ltr">
                   {booth.code}
                 </td>
-                <td className="max-w-[14rem] truncate px-2 py-2.5">{companyName || <span className="text-p-ink-3">—</span>}</td>
+                <td dir="auto" className="company-name max-w-[14rem] px-2 py-2.5">{companyName || <span className="text-p-ink-3">—</span>}</td>
                 <td className="tabular hidden px-2 py-2.5 sm:table-cell">{area(lang, booth.area_m2)}</td>
                 <td className="px-2 py-2.5">
                   <TonePill tone={tone}>{toneLabel(tone)}</TonePill>

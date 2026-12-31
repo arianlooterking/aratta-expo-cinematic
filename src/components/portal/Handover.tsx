@@ -245,7 +245,7 @@ export function Handover() {
                     {g.booth.code}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{g.company || (fa ? "بدون شرکت" : "No company")}</p>
+                    <p dir="auto" className="font-semibold company-name">{g.company || (fa ? "بدون شرکت" : "No company")}</p>
                     <p className="truncate text-xs text-p-ink-3">
                       {hall ? pick(lang, hall.name_fa, hall.name_en) : ""}
                       {mode !== "issues" ? `${sep(lang)}${fa ? `${num(lang, g.open.length)} قلم مانده` : `${g.open.length} lines left`}` : ""}
