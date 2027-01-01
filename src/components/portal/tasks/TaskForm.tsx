@@ -5,6 +5,7 @@ import { useState } from "react";
 import { num, pick, sep } from "@/lib/portal/format";
 import { taskPriorityLabel, taskStatusLabel } from "@/lib/portal/labels";
 import { newId } from "@/lib/portal/store";
+import { spaceLabel } from "@/lib/portal/space-use";
 import { taskIdeas } from "@/lib/portal/task-ideas";
 import type { Booth, Company, Task } from "@/lib/portal/types";
 import { checklistOf, type ChecklistItem } from "@/lib/portal/work";
@@ -190,7 +191,7 @@ function Body({ task, preset, onClose }: { task: Task | null; preset?: TaskPrese
                 getHint={(b) => {
                   const d = b.deal_id ? x.dealById.get(b.deal_id) : null;
                   const c = d ? x.companyById.get(d.company_id) : null;
-                  return c ? pick(lang, c.name_fa, c.name_en) : null;
+                  return c ? pick(lang, c.name_fa, c.name_en) : spaceLabel(b, lang) || null;
                 }}
                 onChange={setBooth}
                 clearable

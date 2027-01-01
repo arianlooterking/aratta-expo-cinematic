@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { area, date, num, pick, sep } from "@/lib/portal/format";
 import { boothStatusLabel, dealStageLabel, t } from "@/lib/portal/i18n";
 import { companyKindLabel, equipmentCategoryLabel } from "@/lib/portal/labels";
+import { salesTone, spaceLabel } from "@/lib/portal/space-use";
 import { useAssistantLink } from "./assistant/useAssistantLink";
 import { useExhibition } from "./ExhibitionProvider";
 import { usePortal } from "./PortalProvider";
@@ -88,15 +89,16 @@ function Palette({ onClose, pages, recent }: { onClose: () => void; pages: Palet
     const shown = new Set<string>();
     for (const b of booths) {
       const company = b.deal_id ? companyById.get(dealById.get(b.deal_id)?.company_id ?? "") : undefined;
-      const text = normalizeSearch(`${b.code} ${company?.name_fa ?? ""} ${company?.name_en ?? ""}`);
+      const space = company ? "" : spaceLabel(b, lang);
+      const text = normalizeSearch(`${b.code} ${company?.name_fa ?? ""} ${company?.name_en ?? ""} ${space}`);
       if (text.includes(q)) {
         if (company) shown.add(company.id);
         add({
           kind: "booth",
           id: b.id,
-          title: `${b.code}${company ? `${sep(lang)}${pick(lang, company.name_fa, company.name_en)}` : ""}`,
-          hint: `${hallName.get(b.hall_id) ?? ""}${sep(lang)}${area(lang, b.area_m2)}${sep(lang)}${boothStatusLabel[b.status][lang]}`,
-          tone: b.status,
+          title: `${b.code}${company ? `${sep(lang)}${pick(lang, company.name_fa, company.name_en)}` : space ? `${sep(lang)}${space}` : ""}`,
+          hint: `${hallName.get(b.hall_id) ?? ""}${sep(lang)}${area(lang, b.area_m2)}${sep(lang)}${space ? (lang === "fa" ? "رایگان" : "free of charge") : boothStatusLabel[b.status][lang]}`,
+          tone: salesTone(b),
         });
       }
     }

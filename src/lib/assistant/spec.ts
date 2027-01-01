@@ -10,6 +10,7 @@ import {
 } from "../portal/labels.ts";
 import { boothStatusLabel, dealStageLabel, equipmentStageLabel, exhibitionStatusLabel } from "../portal/i18n.ts";
 import type { Department, PortalTable, StaffRole } from "../portal/types";
+import { MAX_SPACE_NAME, SPACE_USE_KEYS, SPACE_USES } from "../portal/space-use.ts";
 import { problemStepLabel } from "../portal/workflow.ts";
 
 export type L = { fa: string; en: string };
@@ -204,12 +205,15 @@ export const THINGS: Record<ThingName, Thing> = {
     area: "portal",
     about: "A booth on the hall map. To sell or reserve one, set its sales file. Drawing, moving or adding booths is done on the map by hand.",
     names: ["code"],
-    shows: ["area_m2", "zone", "exhibition_id"],
+    shows: ["area_m2", "exhibition_id"],
     create: false,
     change: true,
     fields: {
       status: choice(L("وضعیت", "Status"), boothStatusLabel, { about: "contracted means sold. reserved, contracted and paid need a sales file." }),
       sales_file_id: ref(L("پرونده فروش", "Sales file"), "sales_file", { about: "The company's sales file for the same exhibition. Empty text (\"\") frees the booth." }),
+      use: text(L("کاربری رایگان", "Used free of charge"), MAX_SPACE_NAME + 20, {
+        about: `For a space nobody pays for: our own rooms, or a stand given away. One of ${SPACE_USE_KEYS.map((k) => `${k} (${SPACE_USES[k].en})`).join(", ")}, and a name after a colon if there is one, such as "ngo: …". It closes the booth for sale. Empty text ("") puts it back on sale.`,
+      }),
       manager_ids: { type: "refs", label: L("مسئولان غرفه", "Booth managers"), to: "colleague", about: "The full new list of colleagues responsible." },
       notes: long(L("یادداشت", "Notes"), 2000),
     },
@@ -319,7 +323,7 @@ export const THINGS: Record<ThingName, Thing> = {
 export const THING_NAMES = Object.keys(THINGS) as ThingName[];
 
 /** Columns whose name for the AI differs from the database. */
-export const COLUMN: Record<string, string> = { sales_file_id: "deal_id", picture: "image_path" };
+export const COLUMN: Record<string, string> = { sales_file_id: "deal_id", picture: "image_path", use: "zone" };
 export const columnOf = (field: string) => COLUMN[field] ?? field;
 
 /** Marks some models put around the fields of a call. They never belong in a value: see mendArguments. */
@@ -362,6 +366,7 @@ export const REPORTS = [
   { key: "deliver", about: "equipment still to deliver" },
   { key: "collect", about: "equipment still to collect" },
   { key: "free", about: "free booths" },
+  { key: "given", about: "spaces of our own and stands given free of charge" },
   { key: "no_list", about: "sold booths without a furniture list" },
   { key: "followups", about: "follow-ups due today or late" },
   { key: "companies", about: "companies with a booth" },

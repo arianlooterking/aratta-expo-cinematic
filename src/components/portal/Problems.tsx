@@ -4,6 +4,7 @@ import { CheckCircle2, Search, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { num, pick } from "@/lib/portal/format";
+import { spaceLabel } from "@/lib/portal/space-use";
 import type { ProblemStep } from "@/lib/portal/types";
 import { problemStepLabel } from "@/lib/portal/workflow";
 import { useExhibition } from "./ExhibitionProvider";
@@ -48,7 +49,7 @@ export function Problems() {
     const booth = p.booth_id ? boothById.get(p.booth_id) : undefined;
     const deal = p.deal_id ? x.dealById.get(p.deal_id) : undefined;
     const company = deal ? x.companyById.get(deal.company_id) : undefined;
-    return normalizeSearch(`${booth?.code ?? ""} ${company?.name_fa ?? ""} ${company?.name_en ?? ""} ${p.note ?? ""}`).includes(q);
+    return normalizeSearch(`${booth?.code ?? ""} ${booth ? spaceLabel(booth, lang) : ""} ${company?.name_fa ?? ""} ${company?.name_en ?? ""} ${p.note ?? ""}`).includes(q);
   });
 
   if (!x.ready) {

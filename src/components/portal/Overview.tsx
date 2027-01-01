@@ -21,6 +21,7 @@ import { countdownText } from "@/lib/portal/countdown";
 import { area, compact, currencyName, date, daysUntil, moneyCompact, num, percent, pick, relativeTime, sep } from "@/lib/portal/format";
 import { boothStatusLabel, dealStageLabel } from "@/lib/portal/i18n";
 import { dueFollowUps, summariseMoney, summariseSpace, type Phase } from "@/lib/portal/metrics";
+import { spaceGroupLabel, type SpaceGroup } from "@/lib/portal/space-use";
 import type { BoothStatus, DealStage } from "@/lib/portal/types";
 import { AskBox } from "./assistant/AskBox";
 import { BackupReminder } from "./BackupReminder";
@@ -33,7 +34,7 @@ import { TeamLearnCard } from "./learn/LearnCard";
 import { TeamToday } from "./TeamToday";
 import { Button, Card, Pill, Progress, SectionTitle, Skeleton } from "./ui";
 
-const STATUSES: BoothStatus[] = ["paid", "contracted", "reserved", "held", "available", "blocked"];
+const TONES: Array<BoothStatus | SpaceGroup> = ["paid", "contracted", "reserved", "held", "available", "own", "gift", "blocked"];
 const STAGES: DealStage[] = ["lead", "contacted", "qualified", "proposal", "negotiation", "won"];
 
 const phases: Array<{ key: Phase; fa: string; en: string }> = [
@@ -346,18 +347,18 @@ export function Overview() {
               }
             />
             <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-p-sunken">
-              {STATUSES.map((s) =>
-                data.space.byStatus[s] ? (
-                  <span key={s} data-tone={s} className="h-full" style={{ width: `${(data.space.byStatus[s] / Math.max(1, data.space.booths)) * 100}%`, background: "var(--tone-stroke)" }} />
+              {TONES.map((s) =>
+                data.space.byTone[s] ? (
+                  <span key={s} data-tone={s} className="h-full" style={{ width: `${(data.space.byTone[s] / Math.max(1, data.space.booths)) * 100}%`, background: "var(--tone-stroke)" }} />
                 ) : null,
               )}
             </div>
             <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2">
-              {STATUSES.map((s) => (
+              {TONES.map((s) => (
                 <li key={s} data-tone={s} className="flex items-center gap-2 text-sm">
                   <span className="swatch" />
-                  <span className="flex-1 text-p-ink-2">{boothStatusLabel[s][lang]}</span>
-                  <span className="tabular font-semibold">{num(lang, data.space.byStatus[s] ?? 0)}</span>
+                  <span className="flex-1 text-p-ink-2">{(spaceGroupLabel[s as SpaceGroup] ?? boothStatusLabel[s as BoothStatus])[lang]}</span>
+                  <span className="tabular font-semibold">{num(lang, data.space.byTone[s] ?? 0)}</span>
                 </li>
               ))}
             </ul>

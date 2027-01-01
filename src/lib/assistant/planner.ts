@@ -8,6 +8,7 @@ import type { Answer, AnswerKey } from "../portal/answers.ts";
 import { cleanCell, companyKey, hasCompanyColumn, importRows, planSheet, readCompanies, splitKnown } from "../portal/company-import.ts";
 import { fromLocal, localDayKey, num } from "../portal/format.ts";
 import { quantityPatch } from "../portal/furniture.ts";
+import { parseSpaceUse, spaceText, writeSpaceUse } from "../portal/space-use.ts";
 import type { AnyRow } from "../portal/store.ts";
 import type { PortalTable } from "../portal/types";
 import type { Attachment } from "./files.ts";
@@ -186,6 +187,8 @@ export class Planner {
     if (value === null || value === undefined || value === "") return "—";
     if (f.type === "yesno") return value ? (this.fa ? "بله" : "Yes") : this.fa ? "خیر" : "No";
     if (f.type === "choice") return this.say(f.options![String(value)] ?? { fa: String(value), en: String(value) });
+    const use = f === THINGS.booth.fields.use ? parseSpaceUse(String(value)) : null;
+    if (use) return spaceText(use, this.ctx.lang);
     if (f.type === "number" || f.type === "whole") return num(this.ctx.lang, Number(value), 2);
     if (f.type === "ref") return this.nameOf(f.to!, (await this.rows(THINGS[f.to!].table)).find((r) => r.id === value));
     if (f.type === "refs") {
@@ -436,6 +439,9 @@ export class Planner {
       patch = { ...next, ...rest };
     }
     if (thing === "booth") {
+      if (v.use !== undefined) this.spaceFor(row, v, patch);
+      else if (v.status !== undefined && v.status !== "blocked" && row.zone) v.use = patch.zone = null;
+      if (patch.deal_id && row.status === "blocked" && v.status === undefined) throw new Refusal(`This booth is closed for sale${parseSpaceUse(row.zone as string) ? ` and used as ${spaceText(parseSpaceUse(row.zone as string)!, "en")}` : ""}. Ask the person before selling it. If they agree, give status as well.`);
       const after = { ...row, ...patch };
       if (["reserved", "contracted", "paid"].includes(String(after.status)) && !after.deal_id && patch.deal_id !== null) throw new Refusal("A reserved or sold booth needs sales_file_id. Find or create the company's sales file first.");
       if (patch.deal_id) {
@@ -472,6 +478,20 @@ export class Planner {
     const website = thing === "news" || (thing === "exhibition" && Object.keys(patch).some((k) => k.startsWith("website_") || k === "registration_open"));
     const step = await this.add({ thing, action: "change", title: await this.nameOf(thing, row), changes, ops: [{ kind: "update", table: THINGS[thing].table, id: row.id, patch, before }], visible, website, path: this.pathOf(thing, row) });
     return this.told(step, { id: row.id, ...this.arrived(thing, v), wrote: Object.keys(v) });
+  }
+
+  /** A booth nobody pays for: closed for sale, with what it is used for. */
+  private spaceFor(row: AnyRow, v: Record<string, unknown>, patch: Record<string, unknown>) {
+    if (v.use === null) {
+      if (row.status === "blocked" && v.status === undefined) v.status = patch.status = "available";
+      return;
+    }
+    const use = parseSpaceUse(String(v.use));
+    if (!use) throw new Refusal(`use: "${String(v.use).slice(0, 40)}" is not one of the uses. Use "other: …" with its name for our own rooms and "guest: …" for a stand given away.`);
+    if (row.deal_id && patch.deal_id !== null) throw new Refusal(`This booth belongs to a company (sales file ${row.deal_id}). Ask the person before taking it away. If they agree, free it first with sales_file_id "".`);
+    if (v.status !== undefined && v.status !== "blocked") throw new Refusal("A space used free of charge is closed for sale. Give use without status.");
+    v.status = patch.status = "blocked";
+    patch.zone = writeSpaceUse(use.key, use.name);
   }
 
   private async lookUp(args: Record<string, unknown>) {

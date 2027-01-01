@@ -28,7 +28,8 @@ export type CanvasBooth = Rect & {
 
 export type CanvasFeature = Rect & { id: string; kind: FeatureKind; label?: string | null; locked?: boolean; note?: string | null };
 
-export type CanvasTool = "select" | "booth" | FeatureKind;
+/** "space" draws a booth nobody pays for: our own section or a free stand. */
+export type CanvasTool = "select" | "booth" | "space" | FeatureKind;
 
 type Kind = "booth" | "feature";
 type Corner = "nw" | "ne" | "sw" | "se";
@@ -354,7 +355,7 @@ export function HallCanvas(props: HallCanvasProps) {
     }
     if (g.type === "draw") {
       if (draft && draft.width >= step * 0.99 && draft.depth >= step * 0.99) props.onDraw(draft);
-      else if (draft && tool !== "booth") {
+      else if (draft && tool !== "booth" && tool !== "space") {
         // A tap with a point tool (column, label) drops a default-sized item.
         const sizeM = tool === "column" ? 0.6 : 2;
         props.onDraw(clampRect({ x: draft.x, y: draft.y, width: sizeM, depth: sizeM }, hall));

@@ -447,6 +447,14 @@ export const LESSONS: Lesson[] = [
         body: { fa: "هر رنگ یک وضعیت است. روی هر کدام بزنید تا فقط همان غرفه ها پررنگ بمانند.", en: "Each colour is a status. Tap one to keep only those booths bright." },
       },
       {
+        target: "map-legend",
+        title: { fa: "فضای خودمان و غرفه رایگان", en: "Our own spaces and free stands" },
+        body: {
+          fa: "بنفش یعنی فضای خودمان، مثل ستاد برگزاری نمایشگاه. صورتی یعنی غرفه ای که رایگان داده ایم، مثلا به یک خیریه. این ها فروشی نیستند. برای علامت زدن، غرفه آزاد را باز کنید و «فضای خودمان یا رایگان» را بزنید.",
+          en: "Violet is our own space, such as the organiser's office. Pink is a stand we gave free of charge, for example to a charity. They aren't for sale. To mark one, open a free booth and tap Our own or free of charge.",
+        },
+      },
+      {
         target: "map-canvas",
         title: { fa: "روی غرفه بزنید", en: "Tap a booth" },
         body: {

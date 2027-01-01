@@ -70,6 +70,12 @@
   --tone-blocked-fill: #e4e6e1;
   --tone-blocked-stroke: #a3aba1;
   --tone-blocked-text: #6c7770;
+  --tone-own-fill: #e8e2f8;
+  --tone-own-stroke: #7a61c2;
+  --tone-own-text: #45308a;
+  --tone-gift-fill: #fbe1ee;
+  --tone-gift-stroke: #c4548c;
+  --tone-gift-text: #872356;
   --tone-none-fill: #f6f7f4;
   --tone-none-stroke: #cdd3ca;
   --tone-none-text: #8a958f;
@@ -173,6 +179,12 @@
   --tone-blocked-fill: #202825;
   --tone-blocked-stroke: #4b5852;
   --tone-blocked-text: #7d8c85;
+  --tone-own-fill: #2a2244;
+  --tone-own-stroke: #9a82e2;
+  --tone-own-text: #d4c8f8;
+  --tone-gift-fill: #3c1a2c;
+  --tone-gift-stroke: #dd76a9;
+  --tone-gift-text: #f6c3dc;
   --tone-none-fill: #17201d;
   --tone-none-stroke: #34443d;
   --tone-none-text: #74867d;
@@ -325,6 +337,8 @@
 .hall-map [data-tone="contracted"] { --tone-fill: var(--tone-contracted-fill); --tone-stroke: var(--tone-contracted-stroke); --tone-text: var(--tone-contracted-text); }
 .hall-map [data-tone="paid"] { --tone-fill: var(--tone-paid-fill); --tone-stroke: var(--tone-paid-stroke); --tone-text: var(--tone-paid-text); }
 .hall-map [data-tone="blocked"] { --tone-fill: var(--tone-blocked-fill); --tone-stroke: var(--tone-blocked-stroke); --tone-text: var(--tone-blocked-text); }
+.hall-map [data-tone="own"] { --tone-fill: var(--tone-own-fill); --tone-stroke: var(--tone-own-stroke); --tone-text: var(--tone-own-text); }
+.hall-map [data-tone="gift"] { --tone-fill: var(--tone-gift-fill); --tone-stroke: var(--tone-gift-stroke); --tone-text: var(--tone-gift-text); }
 .hall-map [data-tone="none"] { --tone-fill: var(--tone-none-fill); --tone-stroke: var(--tone-none-stroke); --tone-text: var(--tone-none-text); }
 .hall-map [data-tone="waiting"] { --tone-fill: var(--tone-waiting-fill); --tone-stroke: var(--tone-waiting-stroke); --tone-text: var(--tone-waiting-text); }
 .hall-map [data-tone="partial"] { --tone-fill: var(--tone-partial-fill); --tone-stroke: var(--tone-partial-stroke); --tone-text: var(--tone-partial-text); }
@@ -367,6 +381,8 @@
 .portal [data-tone="contracted"] { --tone-fill: var(--tone-contracted-fill); --tone-stroke: var(--tone-contracted-stroke); --tone-text: var(--tone-contracted-text); }
 .portal [data-tone="paid"] { --tone-fill: var(--tone-paid-fill); --tone-stroke: var(--tone-paid-stroke); --tone-text: var(--tone-paid-text); }
 .portal [data-tone="blocked"] { --tone-fill: var(--tone-blocked-fill); --tone-stroke: var(--tone-blocked-stroke); --tone-text: var(--tone-blocked-text); }
+.portal [data-tone="own"] { --tone-fill: var(--tone-own-fill); --tone-stroke: var(--tone-own-stroke); --tone-text: var(--tone-own-text); }
+.portal [data-tone="gift"] { --tone-fill: var(--tone-gift-fill); --tone-stroke: var(--tone-gift-stroke); --tone-text: var(--tone-gift-text); }
 .portal [data-tone="none"] { --tone-fill: var(--tone-none-fill); --tone-stroke: var(--tone-none-stroke); --tone-text: var(--tone-none-text); }
 .portal [data-tone="waiting"] { --tone-fill: var(--tone-waiting-fill); --tone-stroke: var(--tone-waiting-stroke); --tone-text: var(--tone-waiting-text); }
 .portal [data-tone="partial"] { --tone-fill: var(--tone-partial-fill); --tone-stroke: var(--tone-partial-stroke); --tone-text: var(--tone-partial-text); }

@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   FileSignature,
   Hand,
+  Landmark,
   Pencil,
   Phone,
   PhoneCall,
@@ -25,6 +26,7 @@ import { area, compact, date, money, num, percent, pick, relativeTime, sep } fro
 import { boothStatusLabel, dealStageLabel, equipmentStageLabel } from "@/lib/portal/i18n";
 import { boothListPrice, paidShare, ZERO_BALANCE } from "@/lib/portal/money";
 import { equipmentPatch, nextEquipmentStep } from "@/lib/portal/furniture";
+import { salesTone, spaceGroupLabel, SPACE_USES, spaceName, spaceUse } from "@/lib/portal/space-use";
 import { newId } from "@/lib/portal/store";
 import type { Booth, BoothStatus, Company, Deal, DealStage, EquipmentOrder, Patch } from "@/lib/portal/types";
 import { useExhibition } from "../ExhibitionProvider";
@@ -35,6 +37,7 @@ import { todayIso } from "../fields";
 import { PeoplePicker, PeopleLine } from "../people";
 import { AssignSheet } from "./AssignSheet";
 import { FurnitureTab } from "./FurnitureTab";
+import { SPACE_ICONS, SpaceUseSheet } from "./SpaceUseSheet";
 import { WorkTab } from "./WorkTab";
 import { ProblemButton } from "../ProblemFlag";
 import { lineProblemStep, problemStepLabel } from "@/lib/portal/workflow";
@@ -55,6 +58,8 @@ export function BoothPanel({
   onAssigned,
   assignOpen,
   onAssignOpen,
+  useOpen,
+  onUseOpen,
 }: {
   booth: Booth;
   tab: PanelTab;
@@ -68,10 +73,14 @@ export function BoothPanel({
   /** Whether the "give to a company" sheet is open. */
   assignOpen: boolean;
   onAssignOpen: (open: boolean) => void;
+  /** Whether the "what is this space for" sheet is open. */
+  useOpen: boolean;
+  onUseOpen: (open: boolean) => void;
 }) {
   const { lang } = usePortal();
   const x = useExhibition();
   const fa = lang === "fa";
+  const use = spaceUse(booth);
   const hall = x.halls.find((h) => h.id === booth.hall_id);
   const deal = booth.deal_id ? (x.dealById.get(booth.deal_id) ?? null) : null;
   const company = deal ? (x.companyById.get(deal.company_id) ?? null) : null;
@@ -85,13 +94,13 @@ export function BoothPanel({
             <h2 className="text-xl font-bold tracking-tight" dir="ltr">
               {booth.code}
             </h2>
-            <TonePill tone={booth.status}>{boothStatusLabel[booth.status][lang]}</TonePill>
+            <TonePill tone={salesTone(booth)}>{use ? spaceGroupLabel[use.group][lang] : boothStatusLabel[booth.status][lang]}</TonePill>
           </div>
           <p className="mt-1 truncate text-[13px] text-p-ink-3">
             {hall ? pick(lang, hall.name_fa, hall.name_en) : ""}{sep(lang)}{area(lang, booth.area_m2)}{sep(lang)}{num(lang, booth.width, 1)}×{num(lang, booth.depth, 1)}{booth.polygon ? (fa ? " گوشه ای" : " L-shaped") : ""}
             {booth.open_sides ? `${sep(lang)}${fa ? `${num(lang, booth.open_sides)} بر باز` : `${booth.open_sides} open sides`}` : ""}
           </p>
-          {company ? <p dir="auto" className="mt-1 text-sm font-semibold text-p-ink company-name">{pick(lang, company.name_fa, company.name_en)}</p> : null}
+          {company ? <p dir="auto" className="mt-1 text-sm font-semibold text-p-ink company-name">{pick(lang, company.name_fa, company.name_en)}</p> : use ? <p dir="auto" className="mt-1 text-sm font-semibold text-p-ink company-name">{spaceName(use, lang)}</p> : null}
           {openProblems.length ? (
             <button
               type="button"
@@ -125,7 +134,7 @@ export function BoothPanel({
       </div>
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-4">
         {tab === "sales" ? (
-          <SalesTab booth={booth} deal={deal} company={company} onUpdate={onUpdate} assignDeal={assignDeal} onAssigned={onAssigned} onAssignOpen={onAssignOpen} />
+          <SalesTab booth={booth} deal={deal} company={company} onUpdate={onUpdate} assignDeal={assignDeal} onAssigned={onAssigned} onAssignOpen={onAssignOpen} onUseOpen={onUseOpen} />
         ) : tab === "equipment" ? (
           <FurnitureTab booth={booth} />
         ) : tab === "work" ? (
@@ -135,6 +144,7 @@ export function BoothPanel({
         )}
       </div>
       {!deal ? <AssignSheet booth={booth} open={assignOpen} onClose={() => onAssignOpen(false)} onUpdate={onUpdate} /> : null}
+      {!deal ? <SpaceUseSheet booth={booth} open={useOpen} onClose={() => onUseOpen(false)} onUpdate={onUpdate} /> : null}
     </div>
   );
 }
@@ -192,6 +202,7 @@ function SalesTab({
   assignDeal,
   onAssigned,
   onAssignOpen,
+  onUseOpen,
 }: {
   booth: Booth;
   deal: Deal | null;
@@ -200,6 +211,7 @@ function SalesTab({
   assignDeal: Deal | null;
   onAssigned: () => void;
   onAssignOpen: (open: boolean) => void;
+  onUseOpen: (open: boolean) => void;
 }) {
   const { lang, can, toast } = usePortal();
   const x = useExhibition();
@@ -211,6 +223,46 @@ function SalesTab({
 
   if (!deal) {
     const assignCompanyRow = assignDeal ? x.companyById.get(assignDeal.company_id) : null;
+    const use = spaceUse(booth);
+    if (use) {
+      const Icon = SPACE_ICONS[use.key];
+      return (
+        <div className="grid gap-4">
+          <div data-tone={use.group} className="tone-pill flex items-center gap-3 rounded-2xl p-4">
+            <Icon className="size-6 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p dir="auto" className="company-name font-bold">{spaceName(use, lang)}</p>
+              <p className="mt-0.5 text-[13px]">{use.name ? `${SPACE_USES[use.key][lang]}${sep(lang)}` : ""}{area(lang, booth.area_m2)}</p>
+            </div>
+          </div>
+          <div className="grid gap-1.5 rounded-2xl border border-p-line bg-p-surface-2 p-4 text-[13px] leading-6 text-p-ink-2">
+            <p className="flex items-center gap-2 text-sm font-semibold text-p-ink">
+              <Check className="size-4 text-p-ok" />
+              {fa ? "رایگان است؛ فاکتور و بدهی ندارد" : "Free of charge: no invoice and no debt"}
+            </p>
+            {listPrice ? (
+              <p>
+                {fa ? "ارزش آن با قیمت فهرست:" : "Worth at list price:"} <span className="tabular font-semibold">{money(lang, listPrice, exhibition.currency)}</span>
+              </p>
+            ) : null}
+            {booth.notes ? <p dir="auto">{booth.notes}</p> : null}
+          </div>
+          <p className="text-[13px] leading-6 text-p-ink-3">
+            {fa ? "تجهیزات، برق و بقیه کارهای این فضا را مثل هر غرفه دیگر در «تجهیزات» و «روند کار» ثبت کنید." : "Record its furniture, power and other work under Furniture and Work, like any other booth."}
+          </p>
+          {can.edit ? (
+            <div className="grid grid-cols-2 gap-2">
+              <Button icon={<Pencil className="size-4" />} onClick={() => onUseOpen(true)}>
+                {fa ? "تغییر" : "Change"}
+              </Button>
+              <Button icon={<Undo2 className="size-4" />} onClick={() => onUpdate({ status: "available", zone: null })}>
+                {fa ? "قابل فروش" : "Make sellable"}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      );
+    }
     return (
       <div className="grid gap-4">
         <div className="rounded-2xl border border-dashed border-p-line-strong bg-p-surface-2 p-4 text-center">
@@ -268,7 +320,7 @@ function SalesTab({
                 </Button>
               )}
               {booth.status === "blocked" ? (
-                <Button icon={<Undo2 className="size-4" />} onClick={() => onUpdate({ status: "available" })}>
+                <Button icon={<Undo2 className="size-4" />} onClick={() => onUpdate({ status: "available", zone: null })}>
                   {fa ? "قابل فروش" : "Make sellable"}
                 </Button>
               ) : (
@@ -277,6 +329,20 @@ function SalesTab({
                 </Button>
               )}
             </div>
+            <button
+              type="button"
+              onClick={() => onUseOpen(true)}
+              data-tour="space-use"
+              className="flex items-center gap-3 rounded-2xl border border-p-line bg-p-surface p-3 text-start transition-colors hover:border-p-line-strong"
+            >
+              <span data-tone="own" className="tone-pill grid size-10 shrink-0 place-items-center rounded-xl">
+                <Landmark className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">{fa ? "فضای خودمان یا رایگان" : "Our own space, or free of charge"}</span>
+                <span className="mt-0.5 block text-xs leading-5 text-p-ink-3">{fa ? "ستاد برگزاری، پذیرش، نمازخانه، خیریه و مهمان" : "Organiser's office, reception, prayer room, charities and guests"}</span>
+              </span>
+            </button>
           </>
         ) : null}
       </div>

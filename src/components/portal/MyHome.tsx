@@ -10,6 +10,7 @@ import { boothStatusLabel, dealStageLabel } from "@/lib/portal/i18n";
 import { dueGroupLabel, taskPriorityLabel, taskStatusLabel } from "@/lib/portal/labels";
 import { dueFollowUps } from "@/lib/portal/metrics";
 import { freeTasks, myWork } from "@/lib/portal/my-work";
+import { salesTone, spaceGroupLabel, spaceLabel, type SpaceGroup } from "@/lib/portal/space-use";
 import type { Task } from "@/lib/portal/types";
 import { checklistOf, checklistProgress } from "@/lib/portal/work";
 import { AskBox } from "./assistant/AskBox";
@@ -247,10 +248,10 @@ export function MyHome() {
                       <Link href={`${base}/map?booth=${b.id}`} className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-p-sunken">
                         <bdi dir="ltr" className="tabular grid h-9 min-w-11 shrink-0 place-items-center rounded-lg bg-p-sunken px-2 text-[13px] font-bold">{b.code}</bdi>
                         <span className="min-w-0 flex-1">
-                          <span dir="auto" className="company-name block text-sm font-medium">{company ? pick(lang, company.name_fa, company.name_en) : fa ? "بدون شرکت" : "No company"}</span>
+                          <span dir="auto" className="company-name block text-sm font-medium">{company ? pick(lang, company.name_fa, company.name_en) : spaceLabel(b, lang) || (fa ? "بدون شرکت" : "No company")}</span>
                           {pieces ? <span className="block text-xs text-p-ink-3">{fa ? `${num(lang, pieces)} قلم تجهیزات مانده` : `${pieces} pieces to handle`}</span> : null}
                         </span>
-                        <TonePill tone={b.status}>{boothStatusLabel[b.status][lang]}</TonePill>
+                        <TonePill tone={salesTone(b)}>{(spaceGroupLabel[salesTone(b) as SpaceGroup] ?? boothStatusLabel[b.status])[lang]}</TonePill>
                       </Link>
                     </li>
                   );

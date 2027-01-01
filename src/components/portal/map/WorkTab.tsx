@@ -4,6 +4,7 @@ import { Check, ChevronLeft, Minus, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { num, relativeTime, sep } from "@/lib/portal/format";
 import type { Json } from "@/lib/platform/database.types";
+import { spaceUse } from "@/lib/portal/space-use";
 import type { Booth, Patch } from "@/lib/portal/types";
 import { boothWorkflow, problemStepLabel, stepDoneLabel, stepsPatch, workflowShare, type StepView } from "@/lib/portal/workflow";
 import { useExhibition } from "../ExhibitionProvider";
@@ -50,7 +51,13 @@ export function WorkTab({ booth, onUpdate, onFurniture }: { booth: Booth; onUpda
         <Progress value={share.share} tone={open.length ? "warn" : "ok"} />
         {!deal ? (
           <p className="text-xs text-p-ink-3">
-            {fa ? "این غرفه هنوز به شرکتی داده نشده؛ مراحل ساخت و برق را می توان همین حالا ثبت کرد." : "No company on this booth yet; build and power can still be ticked."}
+            {spaceUse(booth)
+              ? fa
+                ? "فضای رایگان است و به شرکتی فروخته نمی شود؛ مراحل ساخت و برق آن را این جا ثبت کنید."
+                : "This space isn't sold to a company; tick its build and power here."
+              : fa
+                ? "این غرفه هنوز به شرکتی داده نشده؛ مراحل ساخت و برق را می توان همین حالا ثبت کرد."
+                : "No company on this booth yet; build and power can still be ticked."}
           </p>
         ) : null}
       </div>

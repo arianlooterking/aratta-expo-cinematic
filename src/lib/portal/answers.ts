@@ -7,10 +7,11 @@ import { nextEquipmentStep } from "./furniture.ts";
 import { boothStatusLabel, dealStageLabel } from "./i18n.ts";
 import type { Balance } from "./money.ts";
 import { dueFollowUps } from "./metrics.ts";
+import { spaceGroupLabel, spaceText, spaceUse } from "./space-use.ts";
 import type { Stock } from "./stock.ts";
 import type { Booth, Company, Deal, EquipmentOrder, Hall, InventoryItem, Problem } from "./types";
 
-export type AnswerKey = "unpaid" | "deliver" | "collect" | "free" | "no_list" | "followups" | "companies" | "problems" | "short";
+export type AnswerKey = "unpaid" | "deliver" | "collect" | "free" | "given" | "no_list" | "followups" | "companies" | "problems" | "short";
 
 export type AnswerRow = {
   key: string;
@@ -41,6 +42,7 @@ export const QUESTIONS: ReadonlyArray<{ key: AnswerKey; fa: string; en: string; 
   { key: "deliver", fa: "چه تجهیزاتی باید تحویل شود؟", en: "What still has to be delivered?" },
   { key: "collect", fa: "چه تجهیزاتی باید جمع شود؟", en: "What still has to be collected?" },
   { key: "free", fa: "کدام غرفه ها آزادند؟", en: "Which booths are free?" },
+  { key: "given", fa: "کدام فضاها برای خودمان یا رایگان است؟", en: "Which spaces are our own or free of charge?" },
   { key: "no_list", fa: "کدام غرفه های فروخته شده فهرست تجهیزات ندارند؟", en: "Which sold booths have no furniture list?" },
   { key: "followups", fa: "امروز با چه کسانی باید تماس بگیریم؟", en: "Who should we call today?" },
   { key: "companies", fa: "چه شرکت هایی در این نمایشگاه غرفه دارند؟", en: "Which companies have a booth here?" },
@@ -63,6 +65,11 @@ export function answer(key: AnswerKey, f: AnswerFacts, now = new Date()): Answer
   const nameOf = (dealId: string | null) => {
     const c = company.get(deal.get(dealId ?? "")?.company_id ?? "");
     return c ? pick(lang, c.name_fa, c.name_en) : fa ? "بدون شرکت" : "No company";
+  };
+  /** Who stands there: the company, or what a space of our own is used for. */
+  const holder = (b: Booth) => {
+    const use = spaceUse(b);
+    return use ? spaceText(use, lang) : nameOf(b.deal_id);
   };
   const boothsOf = new Map<string, Booth[]>();
   for (const b of [...f.booths].sort(byCode)) if (b.deal_id) boothsOf.set(b.deal_id, [...(boothsOf.get(b.deal_id) ?? []), b]);
@@ -109,7 +116,7 @@ export function answer(key: AnswerKey, f: AnswerFacts, now = new Date()): Answer
         .sort((a, b) => (a.due ?? "9").localeCompare(b.due ?? "9") || byCode(a.booth, b.booth))
         .map((r) => ({
           key: r.booth.id,
-          title: `${r.booth.code}${sep(lang)}${nameOf(r.booth.deal_id)}`,
+          title: `${r.booth.code}${sep(lang)}${holder(r.booth)}`,
           hint: r.names.join(sep(lang)),
           value: r.due ? date(lang, r.due, "short") : "",
           path: `/map?booth=${r.booth.id}`,
@@ -123,6 +130,22 @@ export function answer(key: AnswerKey, f: AnswerFacts, now = new Date()): Answer
     return {
       summary: fa ? `${n(free.length)} غرفه آزاد است، در مجموع ${area(lang, free.reduce((s, b) => s + b.area_m2, 0))}.` : `${free.length} booths are free, ${area(lang, free.reduce((s, b) => s + b.area_m2, 0))} in all.`,
       rows: free.map((b) => ({ key: b.id, title: `${fa ? "غرفه" : "Booth"} ${b.code}`, hint: hall.get(b.hall_id) ?? "", value: area(lang, b.area_m2), path: `/map?booth=${b.id}` })),
+    };
+  }
+
+  if (key === "given") {
+    const spaces = f.booths.flatMap((b) => {
+      const use = spaceUse(b);
+      return use ? [{ b, use }] : [];
+    });
+    if (!spaces.length) return none(fa ? "فضایی برای خودمان یا رایگان علامت نخورده است." : "No space is marked as our own or free of charge.");
+    const count = (group: "own" | "gift") => spaces.filter((s) => s.use.group === group).length;
+    const total = spaces.reduce((s, { b }) => s + b.area_m2, 0);
+    return {
+      summary: fa ? `${n(count("own"))} فضای خودمان و ${n(count("gift"))} غرفه رایگان، در مجموع ${area(lang, total)}.` : `${count("own")} of our own and ${count("gift")} given free of charge, ${area(lang, total)} in all.`,
+      rows: spaces
+        .sort((a, b) => b.use.group.localeCompare(a.use.group) || byCode(a.b, b.b))
+        .map(({ b, use }) => ({ key: b.id, title: `${b.code}${sep(lang)}${spaceText(use, lang)}`, hint: [spaceGroupLabel[use.group][lang], hall.get(b.hall_id) ?? ""].filter(Boolean).join(sep(lang)), value: area(lang, b.area_m2), path: `/map?booth=${b.id}` })),
     };
   }
 
@@ -163,7 +186,7 @@ export function answer(key: AnswerKey, f: AnswerFacts, now = new Date()): Answer
       summary: fa ? `${n(open.length)} مشکل هنوز حل نشده است.` : `${open.length} problems are still open.`,
       rows: open.map((p) => {
         const b = p.booth_id ? booth.get(p.booth_id) : undefined;
-        return { key: p.id, title: b ? `${b.code}${sep(lang)}${nameOf(b.deal_id)}` : nameOf(p.deal_id), hint: p.note || "", value: relativeDays(lang, p.raised_at, now), path: "/problems" };
+        return { key: p.id, title: b ? `${b.code}${sep(lang)}${holder(b)}` : nameOf(p.deal_id), hint: p.note || "", value: relativeDays(lang, p.raised_at, now), path: "/problems" };
       }),
     };
   }

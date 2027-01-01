@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { cn } from "@/lib/cn";
 import { pick, relativeTime, sep } from "@/lib/portal/format";
 import { newId } from "@/lib/portal/store";
+import { spaceLabel } from "@/lib/portal/space-use";
 import type { Problem, ProblemStep } from "@/lib/portal/types";
 import { problemStepLabel } from "@/lib/portal/workflow";
 import { useExhibition } from "./ExhibitionProvider";
@@ -36,7 +37,7 @@ export function useProblemPlace() {
     return {
       booth,
       company,
-      companyName: company ? pick(lang, company.name_fa, company.name_en) : "",
+      companyName: company ? pick(lang, company.name_fa, company.name_en) : booth ? spaceLabel(booth, lang) : "",
       itemName: item ? pick(lang, item.name_fa, item.name_en) : "",
     };
   };

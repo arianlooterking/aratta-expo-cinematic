@@ -35,6 +35,7 @@ import { equipmentCategoryLabel } from "@/lib/portal/labels";
 import { newId } from "@/lib/portal/store";
 import type { Booth, Deal, EquipmentOrder, InventoryItem } from "@/lib/portal/types";
 import { summariseEquipment } from "@/lib/portal/metrics";
+import { spaceLabel } from "@/lib/portal/space-use";
 import { lineProblemStep } from "@/lib/portal/workflow";
 import { ProblemButton } from "../ProblemFlag";
 import { useExhibition } from "../ExhibitionProvider";
@@ -561,7 +562,7 @@ function CopyFrom({ booths, onPick }: { booths: Booth[]; onPick: (b: Booth) => v
         const deal = b.deal_id ? x.dealById.get(b.deal_id) : null;
         const company = deal ? x.companyById.get(deal.company_id) : null;
         const pieces = (x.ordersByBooth.get(b.id) ?? []).reduce((s, o) => s + (o.stage === "cancelled" ? 0 : o.quantity), 0);
-        return [company ? pick(lang, company.name_fa, company.name_en) : null, fa ? `${num(lang, pieces)} قلم` : `${pieces} pieces`].filter(Boolean).join(sep(lang));
+        return [company ? pick(lang, company.name_fa, company.name_en) : spaceLabel(b, lang) || null, fa ? `${num(lang, pieces)} قلم` : `${pieces} pieces`].filter(Boolean).join(sep(lang));
       }}
       placeholder={fa ? "کد غرفه" : "Booth code"}
       emptyText={fa ? "غرفه ای پیدا نشد" : "No booth found"}

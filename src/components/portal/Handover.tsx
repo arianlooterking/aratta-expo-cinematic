@@ -5,6 +5,7 @@ import { Map as MapIcon, PackageCheck, PackageOpen, Printer, Search, TriangleAle
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { dayTime, num, percent, pick, sep } from "@/lib/portal/format";
+import { spaceLabel } from "@/lib/portal/space-use";
 import type { Booth, EquipmentOrder } from "@/lib/portal/types";
 import { useExhibition } from "./ExhibitionProvider";
 import { useNow, usePortal } from "./PortalProvider";
@@ -52,7 +53,7 @@ export function Handover() {
       const open = relevant.filter((o) => (mode === "issues" ? true : nextEquipmentStep(o, returnable(o)) === (mode === "deliver" ? "deliver" : "collect")));
       const deal = booth.deal_id ? x.dealById.get(booth.deal_id) : undefined;
       const companyRow = deal ? x.companyById.get(deal.company_id) : undefined;
-      const company = companyRow ? pick(lang, companyRow.name_fa, companyRow.name_en) : "";
+      const company = companyRow ? pick(lang, companyRow.name_fa, companyRow.name_en) : spaceLabel(booth, lang);
       if (q && !normalizeSearch(`${booth.code} ${company}`).includes(q)) continue;
       out.push({
         booth,

@@ -545,7 +545,8 @@ export function demoSeed(): DemoSnapshot {
     order.forEach((booth, index) => {
       if (index >= soldCount) {
         if (index === soldCount) booth.status = "held";
-        if (index === booths.length - 1) booth.status = "blocked";
+        // Two spaces nobody pays for: the organiser's own office and a stand given to a charity.
+        if (index >= booths.length - 2) Object.assign(booth, { status: "blocked", zone: index === booths.length - 1 ? "office" : "ngo: خیریه نمونه کرمان" });
         return;
       }
       const company = pool[poolIndex++ % pool.length];

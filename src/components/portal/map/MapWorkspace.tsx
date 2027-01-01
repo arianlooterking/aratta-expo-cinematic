@@ -8,6 +8,7 @@ import {
   DoorOpen,
   Hand,
   Keyboard,
+  Landmark,
   Lock,
   LockOpen,
   Grid3x3,
@@ -36,6 +37,7 @@ import { boothStatusLabel, featureLabel } from "@/lib/portal/i18n";
 import { type EquipmentState } from "@/lib/portal/metrics";
 import { boothWorkflow, nextStep, PROGRESS_TONES, problemStepLabel, progressTone, progressToneLabel, workflowShare, type ProgressTone } from "@/lib/portal/workflow";
 import { paidShare } from "@/lib/portal/money";
+import { salesTone, spaceGroupLabel, spaceLabel, spaceText, spaceUse, type SpaceGroup } from "@/lib/portal/space-use";
 import { newId, type AnyRow } from "@/lib/portal/store";
 import type { Booth, BoothStatus, FeatureKind, Hall, HallFeature, Patch } from "@/lib/portal/types";
 import { useExhibition } from "../ExhibitionProvider";
@@ -52,7 +54,7 @@ import { HallSetupSheet } from "./HallSetupSheet";
 type Layer = "sales" | "equipment" | "work";
 type Op = { table: "booths" | "hall_features"; id: string; before: AnyRow | null; after: AnyRow | null };
 
-const SALES_TONES: Array<BoothStatus | "problem"> = ["available", "held", "reserved", "contracted", "paid", "blocked", "problem"];
+const SALES_TONES: Array<BoothStatus | SpaceGroup | "problem"> = ["available", "held", "reserved", "contracted", "paid", "own", "gift", "blocked", "problem"];
 const EQUIPMENT_TONES: Array<EquipmentState | "problem"> = ["none", "waiting", "partial", "delivered", "collecting", "collected", "issue", "problem"];
 
 const equipmentToneLabel: Record<EquipmentState, { fa: string; en: string }> = {
@@ -68,6 +70,7 @@ const equipmentToneLabel: Record<EquipmentState, { fa: string; en: string }> = {
 const TOOLS: Array<{ tool: CanvasTool; icon: React.ReactNode }> = [
   { tool: "select", icon: <MousePointer2 className="size-4" /> },
   { tool: "booth", icon: <Square className="size-4" /> },
+  { tool: "space", icon: <Landmark className="size-4" /> },
   { tool: "aisle", icon: <SquareDashed className="size-4" /> },
   { tool: "column", icon: <Grid3x3 className="size-4" /> },
   { tool: "wall", icon: <Columns3 className="size-4" /> },
@@ -109,6 +112,7 @@ export function MapWorkspace() {
   const [structureInfo, setStructureInfo] = useState<string | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [assignFor, setAssignFor] = useState<string | null>(null);
+  const [useFor, setUseFor] = useState<string | null>(null);
   const undo = useRef<Op[][]>([]);
   const redo = useRef<Op[][]>([]);
   const [counts, setCounts] = useState({ undo: 0, redo: 0 });
@@ -275,9 +279,10 @@ export function MapWorkspace() {
   const onDraw = (r: Rect) => {
     if (!hall || !x.exhibition) return;
     const now = new Date().toISOString();
-    if (tool === "booth") {
+    if (tool === "booth" || tool === "space") {
+      const own = tool === "space";
       const selectedBooth = [...selected].map((id) => hallBooths.find((b) => b.id === id)).find(Boolean);
-      const prefix = selectedBooth ? (/^[^\d]*/.exec(selectedBooth.code)?.[0] ?? undefined) : undefined;
+      const prefix = own ? "S" : selectedBooth ? (/^[^\d]*/.exec(selectedBooth.code)?.[0] ?? undefined) : undefined;
       const code = nextCode(
         x.booths.filter((b) => b.hall_id === hall.id).map((b) => b.code),
         prefix,
@@ -295,12 +300,18 @@ export function MapWorkspace() {
         area_m2: Math.round(r.width * r.depth * 100) / 100,
         area_is_manual: false,
         open_sides: 1,
-        status: "available",
+        // A space of our own starts as the organiser's office; the sheet that opens asks what it is for.
+        ...(own ? { status: "blocked", zone: "office" } : { status: "available" }),
         created_at: now,
         updated_at: now,
       } as unknown as AnyRow;
       commit([{ table: "booths", id: row.id, before: null, after: row }]);
       setSelected(new Set([row.id]));
+      if (own) {
+        setTool("select");
+        setTab("sales");
+        setUseFor(row.id);
+      }
     } else {
       const kind = tool as FeatureKind;
       const label = kind === "column" ? null : featureLabel[kind].fa;
@@ -417,27 +428,28 @@ export function MapWorkspace() {
     return hallBooths.map((b) => {
       const deal = b.deal_id ? x.dealById.get(b.deal_id) : undefined;
       const company = deal ? x.companyById.get(deal.company_id) : undefined;
-      const companyName = company ? pick(lang, company.name_fa, company.name_en) : "";
+      const use = spaceUse(b);
+      const companyName = company ? pick(lang, company.name_fa, company.name_en) : spaceLabel(b, lang);
       const eq = x.equipmentByBooth.get(b.id);
       const balance = deal ? x.balanceByDeal.get(deal.id) : undefined;
       const share = paidShare(balance);
       const problems = x.openProblemsByBooth.get(b.id) ?? [];
       const flow = boothWorkflow({ steps: b.steps, deal, equipment: eq, problems });
       const work = workflowShare(flow);
-      const baseTone = layer === "sales" ? b.status : layer === "equipment" ? (eq?.state ?? "none") : progressTone(flow, Boolean(deal), x.phase, 0);
+      const baseTone = layer === "sales" ? salesTone(b) : layer === "equipment" ? (eq?.state ?? "none") : progressTone(flow, Boolean(deal || use), x.phase, 0);
       // An open problem turns the booth red whatever layer is showing.
       const tone = problems.length ? "problem" : baseTone;
-      const matchesQuery = !q || normalizeSearch(`${b.code} ${company?.name_fa ?? ""} ${company?.name_en ?? ""}`).includes(q);
+      const matchesQuery = !q || normalizeSearch(`${b.code} ${company?.name_fa ?? ""} ${company?.name_en ?? ""} ${use ? spaceText(use, lang) : ""}`).includes(q);
       const visible = !hidden.has(tone) && matchesQuery && (!mine || b.manager_ids.includes(user.id));
       let subtitle: string;
       let progress: number | null = null;
       let badge: string | null = null;
       if (layer === "work") {
         const next = nextStep(flow);
-        subtitle = !deal ? (fa ? "بدون مشارکت کننده" : "No exhibitor") : next ? problemStepLabel[next][lang] : fa ? "همه مراحل انجام شد" : "All steps done";
-        progress = deal ? work.share : null;
+        subtitle = !deal && !use ? (fa ? "بدون مشارکت کننده" : "No exhibitor") : next ? problemStepLabel[next][lang] : fa ? "همه مراحل انجام شد" : "All steps done";
+        progress = deal || use ? work.share : null;
       } else if (layer === "sales") {
-        subtitle = share != null ? `${area(lang, b.area_m2)}${sep(lang)}${percent(lang, share)}` : area(lang, b.area_m2);
+        subtitle = use ? `${area(lang, b.area_m2)}${sep(lang)}${fa ? "رایگان" : "free"}` : share != null ? `${area(lang, b.area_m2)}${sep(lang)}${percent(lang, share)}` : area(lang, b.area_m2);
         progress = share;
       } else {
         const strike = x.phase === "strike" || x.phase === "after";
@@ -447,7 +459,7 @@ export function MapWorkspace() {
         else subtitle = eq.toDeliver ? (fa ? `${num(lang, eq.toDeliver)} مانده تحویل` : `${eq.toDeliver} to deliver`) : fa ? "تحویل کامل" : "All delivered";
         if (eq && eq.pieces) progress = strike || eq.collected > 0 ? (eq.delivered ? eq.collected / eq.delivered : 0) : (eq.pieces - eq.toDeliver) / eq.pieces;
       }
-      const statusText = boothStatusLabel[b.status][lang];
+      const statusText = use ? spaceGroupLabel[use.group][lang] : boothStatusLabel[b.status][lang];
       const hoverLines = [
         `${b.code}${sep(lang)}${area(lang, b.area_m2)}${sep(lang)}${num(lang, b.width, 1)}×${num(lang, b.depth, 1)} ${fa ? "متر" : "m"}`,
         layer === "sales"
@@ -456,8 +468,9 @@ export function MapWorkspace() {
               .join(sep(lang))
           : subtitle,
       ];
+      if (use?.name) hoverLines.push(spaceText(use, lang));
       if (!deal && b.notes) hoverLines.push(b.notes);
-      if (layer === "work" && deal) hoverLines.push(fa ? `${num(lang, work.done)} از ${num(lang, work.total)} مرحله` : `${work.done} of ${work.total} steps`);
+      if (layer === "work" && (deal || use)) hoverLines.push(fa ? `${num(lang, work.done)} از ${num(lang, work.total)} مرحله` : `${work.done} of ${work.total} steps`);
       for (const p of problems.slice(0, 3)) hoverLines.push(`⚠ ${problemStepLabel[p.step][lang]}${p.note ? `: ${p.note}` : ""}`);
       if (problems.length) badge = "!";
       if (layer === "equipment" && eq?.issues) hoverLines.push(fa ? `${num(lang, eq.issues)} مشکل باز` : `${eq.issues} open issues`);
@@ -515,7 +528,7 @@ export function MapWorkspace() {
     tone === "problem"
       ? progressToneLabel.problem[lang]
       : layer === "sales"
-        ? boothStatusLabel[tone as BoothStatus][lang]
+        ? (spaceGroupLabel[tone as SpaceGroup] ?? boothStatusLabel[tone as BoothStatus])[lang]
         : layer === "equipment"
           ? equipmentToneLabel[tone as EquipmentState][lang]
           : progressToneLabel[tone as ProgressTone][lang];
@@ -526,12 +539,14 @@ export function MapWorkspace() {
   const totals = useMemo(() => {
     let sold = 0;
     let total = 0;
+    let free = 0;
     for (const b of hallBooths) {
+      if (spaceUse(b)) free += b.area_m2;
       if (b.status === "blocked") continue;
       total += b.area_m2;
       if (b.status === "reserved" || b.status === "contracted" || b.status === "paid") sold += b.area_m2;
     }
-    return { sold, total };
+    return { sold, total, free };
   }, [hallBooths]);
 
   /* ---------------------------------------------------------- render */
@@ -766,6 +781,11 @@ export function MapWorkspace() {
                   setTab("sales");
                   setAssignFor(menu.id);
                 }}
+                onUse={() => {
+                  setSelected(new Set([menu.id]));
+                  setTab("sales");
+                  setUseFor(menu.id);
+                }}
                 onBoothStatus={(status) => updateRow("booths", menu.id, { status })}
                 onCopy={copyText}
                 onEditStructure={() => {
@@ -801,7 +821,7 @@ export function MapWorkspace() {
                       key={t}
                       size="sm"
                       active={tool === t}
-                      label={t === "select" ? (fa ? "انتخاب و جابجایی (V)" : "Select and move (V)") : t === "booth" ? (fa ? "کشیدن غرفه (B)" : "Draw booth (B)") : featureLabel[t as FeatureKind][lang]}
+                      label={t === "select" ? (fa ? "انتخاب و جابجایی (V)" : "Select and move (V)") : t === "booth" ? (fa ? "کشیدن غرفه (B)" : "Draw booth (B)") : t === "space" ? (fa ? "کشیدن فضای خودمان یا رایگان" : "Draw our own or a free space") : featureLabel[t as FeatureKind][lang]}
                       onClick={() => setTool(t)}
                     >
                       {icon}
@@ -841,6 +861,10 @@ export function MapWorkspace() {
                   ? fa
                     ? "برای ساخت غرفه، روی نقشه بکشید. اندازه ها به شبکه می چسبند."
                     : "Drag on the plan to draw a booth. Sizes snap to the grid."
+                  : tool === "space"
+                  ? fa
+                    ? "جای ستاد، پذیرش یا غرفه رایگان را روی نقشه بکشید."
+                    : "Drag on the plan where the office, reception or free stand goes."
                   : fa
                     ? `برای افزودن «${featureLabel[tool as FeatureKind].fa}»، بکشید یا بزنید.`
                     : `Drag or tap to add a ${featureLabel[tool as FeatureKind].en.toLowerCase()}.`}
@@ -880,6 +904,8 @@ export function MapWorkspace() {
                   assignDeal={assignDeal}
                   assignOpen={assignFor === selectedBooth.id}
                   onAssignOpen={(open) => setAssignFor(open ? selectedBooth.id : null)}
+                  useOpen={useFor === selectedBooth.id}
+                  onUseOpen={(open) => setUseFor(open ? selectedBooth.id : null)}
                   onAssigned={() => {
                     setAssignDealId(null);
                     router.replace(`/${lang}/staff/map`);
@@ -925,6 +951,7 @@ export function MapWorkspace() {
               : `${hallBooths.length} booths · ${Math.round(totals.sold)} of ${Math.round(totals.total)} m² sold`}
           </span>
           <span className="tabular font-semibold text-p-ink-2">{totals.total ? percent(lang, totals.sold / totals.total) : ""}</span>
+          {totals.free ? <span className="tabular hidden sm:inline">{fa ? `${num(lang, Math.round(totals.free))} متر فضای خودمان و رایگان` : `${Math.round(totals.free)} m² our own and free`}</span> : null}
           <span className="flex-1" />
           <span className="hidden sm:inline" dir="ltr">
             {num(lang, hall.width_m)} × {num(lang, hall.depth_m)} {fa ? "متر" : "m"}
@@ -991,7 +1018,7 @@ function BoothList({
   const sorted = [...rows].sort((a, b) => a.booth.code.localeCompare(b.booth.code, undefined, { numeric: true }));
   const workCell = (booth: Booth) => {
     const deal = booth.deal_id ? x.dealById.get(booth.deal_id) : null;
-    if (!deal) return "—";
+    if (!deal && !spaceUse(booth)) return "—";
     const w = workflowShare(boothWorkflow({ steps: booth.steps, deal, equipment: x.equipmentByBooth.get(booth.id), problems: x.openProblemsByBooth.get(booth.id) ?? [] }));
     return `${num(lang, w.done)}/${num(lang, w.total)}`;
   };
@@ -1050,6 +1077,7 @@ function QuickMenu({
   editing,
   onOpen,
   onAssign,
+  onUse,
   onBoothStatus,
   onCopy,
   onEditStructure,
@@ -1064,6 +1092,7 @@ function QuickMenu({
   editing: boolean;
   onOpen: (tab: PanelTab) => void;
   onAssign: () => void;
+  onUse: () => void;
   onBoothStatus: (status: BoothStatus) => void;
   onCopy: (text: string) => void;
   onEditStructure: () => void;
@@ -1125,7 +1154,7 @@ function QuickMenu({
             <p className="text-sm font-bold" dir="ltr">
               {booth.code}
             </p>
-            <p className="text-xs leading-snug text-p-ink-3">{company ? pick(lang, company.name_fa, company.name_en) : boothStatusLabel[booth.status][lang]}</p>
+            <p className="text-xs leading-snug text-p-ink-3">{company ? pick(lang, company.name_fa, company.name_en) : spaceLabel(booth, lang) || boothStatusLabel[booth.status][lang]}</p>
           </div>
           <MenuItem icon={<Building2 className="size-4" />} onClick={run(() => onOpen("sales"))}>
             {fa ? "فروش و مالی" : "Sales and money"}
@@ -1136,6 +1165,11 @@ function QuickMenu({
           {can.edit && !booth.deal_id && booth.status !== "blocked" ? (
             <MenuItem icon={<Plus className="size-4" />} onClick={run(onAssign)}>
               {fa ? "واگذاری به شرکت…" : "Give to a company…"}
+            </MenuItem>
+          ) : null}
+          {can.edit && !booth.deal_id ? (
+            <MenuItem icon={<Landmark className="size-4" />} onClick={run(onUse)}>
+              {fa ? "فضای خودمان یا رایگان…" : "Our own or free…"}
             </MenuItem>
           ) : null}
           {can.edit && !booth.deal_id && booth.status === "available" ? (
