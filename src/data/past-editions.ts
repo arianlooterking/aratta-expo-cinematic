@@ -4,9 +4,10 @@ import { toFilms, type FilmName, type SiteFilm } from "./films.ts";
 // Every exhibition Aratta has held, newest first, with its own official poster.
 // Dates are the days it was really held: they come from the reports on the old
 // website (src/data/legacy-content.json) and from the press named in the post
-// about each edition (held-posts.ts). Where a poster still prints an earlier schedule, `printed`
-// says so. A poster is never redrawn; the only change made to one is removing
-// an office number that is no longer in use.
+// about each edition (held-posts.ts). A poster has to print the days and the city
+// the exhibition was really held in: KIMEX 10 first had one for August in Kerman,
+// which is not used. A poster is never redrawn; the only change made to one is
+// removing an office number that is no longer in use.
 
 export type EditionFamily = "kimex" | "steel-copper" | "simex" | "caprrex";
 
@@ -26,8 +27,6 @@ type EditionSpec = {
   facts?: Text[];
   /** Companies that took part, when a source gives an exact number. */
   companies?: number;
-  /** What the poster prints differently from what happened. */
-  printed?: Text;
   poster?: { file: string; width: number; height: number };
   /** A wide picture in public/news: a photo of the opening, or the poster when there is none. */
   cover?: { file: string; photo?: true; credit?: Text };
@@ -56,11 +55,7 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
       { fa: "۶۶ شرکت", en: "66 companies" },
       { fa: "افتتاح با حضور استاندار کرمان", en: "Opened with the governor of Kerman" },
     ],
-    printed: {
-      fa: "تاریخ روی پوستر (۲۶ تا ۲۹ مرداد) برنامهٔ نخست است؛ نمایشگاه ۲۲ تا ۲۵ مهر در رفسنجان برگزار شد.",
-      en: "The poster shows the first schedule (17–20 August). The exhibition was held in Rafsanjan on 14–17 October.",
-    },
-    poster: { file: "kimex-10", width: 952, height: 1280 },
+    poster: { file: "kimex-10-rafsanjan", width: 1351, height: 1800 },
     cover: { file: "kimex-10-cover", photo: true },
     films: ["kimex-10-opening", "kimex-10-days", "kimex-10-closing"],
     report: "/news/kimex-10",
@@ -289,7 +284,6 @@ export type HeldEdition = {
   city: string;
   venue: string;
   facts: string[];
-  printed?: string;
   poster?: { small: string; large: string; width: number; height: number };
   cover?: { src: string; photo: boolean; credit?: string };
   films: SiteFilm[];
@@ -321,7 +315,6 @@ export function heldEditions(lang: CalendarLang): HeldEdition[] {
     city: e.city[lang],
     venue: e.venue[lang],
     facts: e.facts?.map((fact) => fact[lang]) ?? [],
-    printed: e.printed?.[lang],
     poster: e.poster && { small: `/posters/${e.poster.file}-420.webp`, large: `/posters/${e.poster.file}.webp`, width: e.poster.width, height: e.poster.height },
     films: toFilms(e.films ?? [], lang),
     cover: e.cover && { src: `/news/${e.cover.file}.webp`, photo: Boolean(e.cover.photo), credit: e.cover.credit?.[lang] },

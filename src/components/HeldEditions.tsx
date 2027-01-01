@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpLeft, ArrowUpRight, CalendarCheck2, ChevronLeft, ChevronRight, Download, Expand, Info, MapPin, Newspaper, X } from "lucide-react";
+import { ArrowUpLeft, ArrowUpRight, CalendarCheck2, ChevronLeft, ChevronRight, Download, Expand, MapPin, Newspaper, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "@/app/held-editions.css";
 import { EDITION_FAMILIES, heldEditions, type EditionFamily, type HeldEdition } from "@/data/past-editions";
@@ -195,15 +195,6 @@ function Facts({ item, lang }: { item: HeldEdition; lang: "fa" | "en" }) {
   );
 }
 
-function Printed({ text }: { text: string }) {
-  return (
-    <p className="mt-4 flex items-start gap-2 rounded-xl border border-ink/10 bg-ink/[0.03] px-3 py-2 text-xs leading-6 text-ink-60">
-      <Info size={14} className="mt-1 shrink-0 text-[var(--gold)]" aria-hidden="true" />
-      {text}
-    </p>
-  );
-}
-
 function PosterViewer({ pages, open, onOpen, lang }: { pages: HeldEdition[]; open: string | null; onOpen: (key: string | null) => void; lang: "fa" | "en" }) {
   const fa = lang === "fa";
   const dialog = useRef<HTMLDialogElement | null>(null);
@@ -261,7 +252,6 @@ function PosterViewer({ pages, open, onOpen, lang }: { pages: HeldEdition[]; ope
             <p className="mt-5 text-3xl font-black text-[var(--gold)]">{item.short}</p>
             <h3 className="mt-3 text-lg font-black leading-9 text-ink">{item.name}</h3>
             <Facts item={item} lang={lang} />
-            {item.printed ? <Printed text={item.printed} /> : null}
             <div className="mt-6 grid gap-2">
               <Link href={item.report} className="held__link">
                 <Newspaper size={16} aria-hidden="true" />

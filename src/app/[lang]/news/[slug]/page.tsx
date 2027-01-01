@@ -212,7 +212,7 @@ function EditionFacts({ edition, lang }: { edition: HeldEdition; lang: "fa" | "e
   return (
     <section aria-label={fa ? "مشخصات این دوره" : "About this edition"} className="mt-12 grid gap-5 rounded-[1.8rem] border border-ink/12 bg-ink/[0.03] p-4 sm:grid-cols-[13rem_minmax(0,1fr)] sm:p-5">
       {poster ? (
-        <a href={poster.large} target="_blank" rel="noreferrer" className="group relative block overflow-hidden rounded-2xl border border-ink/12 max-sm:mx-auto max-sm:w-52">
+        <a href={poster.large} target="_blank" rel="noreferrer" className="group relative self-start block overflow-hidden rounded-2xl border border-ink/12 max-sm:mx-auto max-sm:w-52">
           <Image src={poster.small} width={poster.width} height={poster.height} alt={fa ? `پوستر رسمی ${edition.name}` : `Official poster of the ${edition.name} (in Persian)`} unoptimized sizes="13rem" className="h-auto w-full" />
           <span className="absolute bottom-2 end-2 grid h-9 w-9 place-items-center rounded-full bg-black/70 text-white" aria-hidden="true">
             <Expand size={15} />

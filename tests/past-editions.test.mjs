@@ -20,12 +20,13 @@ test("the held exhibitions run from newest to oldest, each once", () => {
   }
 });
 
-test("KIMEX 10 is shown as held in Rafsanjan, and says why its poster prints other days", () => {
+test("KIMEX 10 is shown as held in Rafsanjan, with the poster that prints those days", () => {
   for (const lang of ["fa", "en"]) {
     const kimex = heldEditions(lang)[0];
     assert.match(kimex.city, lang === "fa" ? /رفسنجان/ : /Rafsanjan/);
     assert.match(kimex.dateText, lang === "fa" ? /۲۲ تا ۲۵ مهر ۱۴۰۵/ : /14–17 October 2026/);
-    assert.ok(kimex.printed);
+    // Not the first poster, which printed August and Kerman.
+    assert.equal(kimex.poster.large, "/posters/kimex-10-rafsanjan.webp");
   }
   assert.ok(officialPosts.some((p) => p.slug === "kimex-10"));
 });
@@ -59,7 +60,7 @@ test("the latest exhibition is KIMEX 10 with its poster, films and figures, unti
     assert.equal(now.companies, 66);
     assert.equal(now.days, 4);
     assert.equal(now.films.length, 3);
-    assert.ok(now.poster?.large && now.printed);
+    assert.ok(now.poster?.large);
 
     const jimex = getExhibitionSeries(lang).find((e) => e.startsOn === "2027-02-06");
     assert.ok(jimex?.poster, "the next exhibition has a poster");

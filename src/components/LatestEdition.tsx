@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarCheck2, ChevronLeft, ChevronRight, Clapperboard, Download, Info, MapPin, Newspaper } from "lucide-react";
+import { CalendarCheck2, ChevronLeft, ChevronRight, Clapperboard, Download, MapPin, Newspaper } from "lucide-react";
 import { useRef } from "react";
 import "@/app/latest-edition.css";
 import { Films } from "@/components/Films";
@@ -87,12 +87,6 @@ export function LatestEdition({ item, summary, photos, next, lang }: { item: Edi
             ) : null}
             <ShareButton path={item.report} title={item.short} lang={lang} className="text-[var(--gold)] hover:text-ink" />
           </div>
-          {item.printed ? (
-            <p className="mt-3 flex items-start gap-2 text-xs leading-6 text-ink-60">
-              <Info size={14} className="mt-1 shrink-0 text-[var(--gold)]" aria-hidden="true" />
-              {item.printed}
-            </p>
-          ) : null}
           {next ? (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t border-ink/12 pt-5">
               <p className="min-w-0 flex-1 basis-56 leading-7 text-ink-66">
