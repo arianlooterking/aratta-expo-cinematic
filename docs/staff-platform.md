@@ -158,6 +158,29 @@ Six tabs, all for the selected exhibition:
   left out; a table view is one tap away), how people paid, and sales per
   owner of the sales file. Logic in `src/lib/portal/accounts.ts`.
 
+## Contracts
+
+`/staff/contracts` (menu, search, the company page and the booth on the hall map)
+lists every company with a booth in the selected exhibition; the ones without a
+signed contract come first. Opening one shows the contract, ready to print or save
+as PDF on A4:
+
+- **Filled in by itself**: both parties, booth, hall, size, area × rate (or the
+  booth's special price from the map), VAT, the amount in words, the exhibition's
+  dates and place, and the last days for withdrawing and for naming a builder.
+  Details the company has no record of print as dotted lines.
+- **Chosen on the page**: Persian or English, Iranian or foreign exhibitor (euro),
+  number, date, discount, paying at once or in instalments (they must add up before
+  it prints), who signs, which articles to leave out, and other agreements.
+- **Mark as signed** sets the booth to "contracted", the sales file to "won" and
+  adds a note with the number and the amount to the company's history.
+
+The articles follow the official JIMEX 1405 registration form; for any other
+exhibition the page says so and asks for a check. The wording is in
+`src/lib/portal/contract.ts`. Nothing new is stored in the database: what is typed
+on the page stays on that device, so a contract printed later from another device
+starts from the portal's data again. The signed paper is the record.
+
 ## People outside the company: access requests
 
 - The sign-in page links to **Request access** (`/fa/staff/join`). There a

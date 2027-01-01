@@ -5,6 +5,7 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  FileSignature,
   Hand,
   Pencil,
   Phone,
@@ -17,6 +18,7 @@ import {
   UserRoundPlus,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { area, compact, date, money, num, percent, pick, relativeTime, sep } from "@/lib/portal/format";
@@ -306,6 +308,13 @@ function SalesTab({
             </button>
           ))}
         </div>
+        <Link
+          href={`/${lang}/staff/contracts/${deal.id}`}
+          className="flex h-11 items-center justify-center gap-2 rounded-xl border border-p-line bg-p-surface text-[13px] font-semibold text-p-brand transition-colors hover:border-p-line-strong"
+        >
+          <FileSignature className="size-4" />
+          {booth.status === "contracted" || booth.status === "paid" ? (fa ? "دیدن قرارداد" : "See the contract") : fa ? "قرارداد آماده چاپ" : "Contract, ready to print"}
+        </Link>
         {balance.invoiced > 0 && balance.balance <= 0 && booth.status !== "paid" && can.edit ? (
           <button type="button" onClick={() => onUpdate({ status: "paid" })} className="rounded-xl bg-p-ok-soft px-3 py-2 text-start text-[13px] text-p-ok">
             {fa ? "همه فاکتورها پرداخت شده. وضعیت «تسویه» شود؟" : "Every invoice is paid. Mark the booth as paid?"}

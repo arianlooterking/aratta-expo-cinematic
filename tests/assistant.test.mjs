@@ -142,6 +142,41 @@ test("what a person asks for is saved at once, shown as it happens, and can be t
   assert.equal(p.t.booths[1].status, "available");
 });
 
+test("ten jobs from every section in one message: all land, and one bad one holds up none of the others", async () => {
+  const o = office(true);
+  o.t.website_inquiries.push({ id: "w1", company: "فولاد بردسیر", full_name: "رضایی", state: "new", message: "غرفه می خواهیم" });
+  const jobs = [
+    call("1", "create_company", { name_fa: "سنگ آهن گهر", city: "سیرجان" }),
+    call("2", "change_company", { id: "c1", phone: "034-31430000" }),
+    call("3", "create_contact", { company_id: "c1", full_name: "خانم رضایی", phone: "09130000000" }),
+    call("4", "create_conversation", { company_id: "c1", kind: "call", summary: "تماس برای غرفه", next_follow_up_at: "1405-10-15" }),
+    call("5", "change_booth", { id: "b1", sales_file_id: "d1", status: "contracted" }),
+    call("6", "create_furniture", { booth_id: "b1", item_id: "i1", quantity: 4 }),
+    call("7", "create_problem", { booth_id: "b2", step: "no-such-step", note: "برق ندارد" }),
+    call("8", "create_task", { title: "آماده کردن A-12", assignee_id: "s2", due_at: "1405-10-20", booth_id: "b1" }),
+    call("9", "change_website_request", { id: "w1", state: "contacted", assignee_id: "s2" }),
+    call("10", "create_news", { title_fa: "خبر", title_en: "News", body_fa: "متن", body_en: "Text", published: true }),
+  ];
+  const script = [
+    { content: "", tool_calls: jobs },
+    // The one that came back with an error is corrected and sent again.
+    { content: "", tool_calls: [call("11", "create_problem", { booth_id: "b2", step: Object.keys(THINGS.problem.fields.step.options)[0], note: "برق ندارد" })] },
+    { content: "Done.", tool_calls: [] },
+  ];
+  const heard = [];
+  const turn = await converse({ messages: [{ role: "user", content: "ten things" }], planner: o.planner, signal: new AbortController().signal, ask: async (m) => (heard.push(m), script[heard.length - 1]) });
+  assert.equal(turn.answer, "Done.");
+  const answers = Object.fromEntries(heard[1].filter((m) => m.role === "tool").map((m) => [m.tool_call_id, JSON.parse(m.content)]));
+  assert.equal(Object.keys(answers).length, 10, "every job gets its own answer");
+  assert.ok(answers["7"].error, "the bad one says why");
+  for (const n of ["1", "2", "3", "4", "5", "6", "8", "9"]) assert.equal(answers[n].saved, true, `job ${n}: ${JSON.stringify(answers[n])}`);
+  assert.ok(!answers["10"].saved, "what the public sees waits for a yes");
+  assert.deepEqual([o.t.companies.length, o.t.companies[0].phone, o.t.contacts.length, o.t.activities.length], [2, "034-31430000", 1, 1]);
+  assert.deepEqual([o.t.booths[0].status, o.t.booths[0].deal_id, o.t.equipment_orders.length, o.t.problems.length], ["contracted", "d1", 2, 1]);
+  assert.deepEqual([o.t.tasks[0].assignee_id, o.t.website_inquiries[0].state], ["s2", "contacted"]);
+  assert.ok(!o.t.website_posts.some((p) => p.published_at || p.published), "nothing went public");
+});
+
 test("only what the public sees, whole lists, very many changes and a stranger's words wait for a yes", async () => {
   const o = office(true);
   const held = async (name, args, reason, by = o.planner) => {
