@@ -272,8 +272,8 @@ export function SiteChrome({ content }: SiteChromeProps) {
         >
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
             {navGroups.map((group) => (
-              <div key={group.key} className="rounded-[1.25rem] border border-ink/8 bg-ink/[0.025] p-3">
-                <div className="px-2 pb-2 pt-1 text-[0.72rem] font-black text-[var(--gold)]">
+              <div key={group.key} data-hue={group.hue} className="hue-top relative overflow-hidden rounded-[1.25rem] border border-ink/8 bg-ink/[0.025] p-3">
+                <div className="px-2 pb-2 pt-1 text-[0.8rem] font-black text-[var(--hue)]">
                   {group.title[lang]}
                 </div>
                 <ul className="grid gap-0.5">
@@ -287,7 +287,7 @@ export function SiteChrome({ content }: SiteChromeProps) {
                           aria-current={active ? "page" : undefined}
                           className={cn(
                             "group flex items-center justify-between gap-3 rounded-xl px-2.5 py-2.5 transition",
-                            active ? "bg-ink/10" : "hover:bg-ink/[0.06]",
+                            active ? "bg-[color-mix(in_srgb,var(--hue)_16%,transparent)]" : "hover:bg-ink/[0.06]",
                           )}
                         >
                           <span className="min-w-0">

@@ -6,7 +6,8 @@ import type { Lang } from "../lib/lang.ts";
 type Text = { fa: string; en: string };
 
 export type NavLink = { id: string; label: Text; hint?: Text };
-export type NavGroup = { key: string; title: Text; links: NavLink[] };
+/** `hue` is the colour the group keeps in the menu and the footer. */
+export type NavGroup = { key: string; hue: "turquoise" | "copper" | "ruby" | "lapis"; title: Text; links: NavLink[] };
 
 /** Shown inline in the desktop header, in this order. */
 export const primaryNav: NavLink[] = [
@@ -23,6 +24,7 @@ export const primaryNav: NavLink[] = [
 export const navGroups: NavGroup[] = [
   {
     key: "events",
+    hue: "turquoise",
     title: { fa: "نمایشگاه‌ها", en: "Exhibitions" },
     links: [
       { id: "exhibitions", label: { fa: "تقویم نمایشگاه‌ها", en: "Exhibition calendar" }, hint: { fa: "دوره‌های پیش رو و برگزارشده", en: "Upcoming and past editions" } },
@@ -33,6 +35,7 @@ export const navGroups: NavGroup[] = [
   },
   {
     key: "exhibit",
+    hue: "copper",
     title: { fa: "حضور در نمایشگاه", en: "Exhibit with us" },
     links: [
       { id: "registration", label: { fa: "ثبت‌نام و درخواست غرفه", en: "Registration and booths" }, hint: { fa: "درخواست سه‌مرحله‌ای غرفه", en: "Three-step booth request" } },
@@ -42,6 +45,7 @@ export const navGroups: NavGroup[] = [
   },
   {
     key: "media",
+    hue: "ruby",
     title: { fa: "رسانه", en: "Media" },
     links: [
       { id: "news", label: { fa: "اخبار اَرَتَ", en: "Aratta news" } },
@@ -52,6 +56,7 @@ export const navGroups: NavGroup[] = [
   },
   {
     key: "company",
+    hue: "lapis",
     title: { fa: "شرکت", en: "Company" },
     links: [
       { id: "home", label: { fa: "صفحه اصلی", en: "Home" } },

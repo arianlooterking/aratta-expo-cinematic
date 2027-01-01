@@ -1653,16 +1653,15 @@ a .industrial-card:hover {
 :root[data-theme="light"][dir="ltr"] .section-kicker:not(.on-photo *)::before {
   background: linear-gradient(90deg, var(--hue, var(--carpet)), transparent);
 }
-/* The page you are on, in the header pill and the menu: carpet-red label on a
-   faint carpet tint, the theme's small active marker. */
-:root[data-theme="light"] .glass-header nav a[aria-current="page"],
-:root[data-theme="light"] #site-menu a[aria-current="page"] {
+/* The page you are on, in the header pill: carpet-red label on a faint carpet
+   tint, the theme's small active marker. In the menu it takes its group's colour. */
+:root[data-theme="light"] .glass-header nav a[aria-current="page"] {
   background-color: rgba(158, 27, 36, 0.07);
   color: var(--carpet);
 }
 
 :root[data-theme="light"] #site-menu a[aria-current="page"] .text-ink {
-  color: var(--carpet);
+  color: var(--hue);
 }
 
 /* The reading-progress line under the header: gold into carpet red. */

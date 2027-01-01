@@ -96,8 +96,8 @@ export function SiteFooter({ content }: { content: SiteContent }) {
           </div>
 
           {groups.map((group) => (
-            <nav key={group.key} aria-label={group.title[lang]}>
-              <h3 className="text-sm font-black text-ink">{group.title[lang]}</h3>
+            <nav key={group.key} data-hue={group.hue} aria-label={group.title[lang]}>
+              <h3 className="text-sm font-black text-[var(--hue)]">{group.title[lang]}</h3>
               <ul className="mt-3 grid gap-0.5">
                 {group.links.map((link) => (
                   <li key={link.id}>
