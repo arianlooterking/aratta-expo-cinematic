@@ -38,7 +38,7 @@ export function ReadyQuestions({ onAsk }: { onAsk: (key: AnswerKey) => void }) {
   const fa = lang === "fa";
   if (!x.exhibition) return null;
   return (
-    <section aria-labelledby="ready-questions" className="grid gap-2.5">
+    <section aria-labelledby="ready-questions" className="grid gap-2.5" data-tour="assistant-ready">
       <h2 id="ready-questions" className="text-[13px] font-semibold text-p-ink-3">
         {fa ? "پاسخ فوری از داده های پورتال، بدون هوش مصنوعی" : "Instant answers from the portal's records, no AI needed"}
       </h2>

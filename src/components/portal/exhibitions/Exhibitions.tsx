@@ -110,7 +110,7 @@ export function Exhibitions() {
         ))}
       </dl>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center" data-tour="exhibitions-filters">
         <Segmented<View>
           value={view}
           onChange={setView}
@@ -142,7 +142,7 @@ export function Exhibitions() {
         <Empty icon={<CalendarRange className="size-6" />} title={fa ? "نمایشگاهی پیدا نشد" : "No exhibition found"} />
       ) : (
         years.map(([year, list]) => (
-          <section key={year ?? "none"} aria-labelledby={`year-${year ?? "none"}`}>
+          <section key={year ?? "none"} data-tour="exhibitions-list" aria-labelledby={`year-${year ?? "none"}`}>
             <h2 id={`year-${year ?? "none"}`} className="mb-3 flex items-baseline gap-2 text-lg font-bold">
               {year ? (fa ? `سال ${String(year).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)])}` : `Persian year ${year}`) : fa ? "بدون تاریخ" : "No dates yet"}
               <span className="text-xs font-normal text-p-ink-3">{fa ? `${num(lang, list.length)} نمایشگاه` : `${list.length} ${list.length === 1 ? "exhibition" : "exhibitions"}`}</span>

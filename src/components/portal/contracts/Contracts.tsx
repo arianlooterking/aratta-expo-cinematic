@@ -77,8 +77,8 @@ export function Contracts() {
         </Card>
       ) : (
         <>
+          <div className="w-fit" data-tour="contracts-filter">
           <Segmented
-            className="w-fit"
             value={show}
             onChange={setShow}
             options={[
@@ -87,12 +87,13 @@ export function Contracts() {
               { value: "all", label: fa ? "همه" : "All" },
             ]}
           />
+          </div>
           {list.length === 0 ? (
             <Card>
               <Empty title={show === "open" ? (fa ? "همه قراردادها امضا شده است" : "Every contract is signed") : fa ? "هنوز قراردادی امضا نشده است" : "No contract is signed yet"} />
             </Card>
           ) : (
-            <ul className="grid gap-2">
+            <ul className="grid gap-2" data-tour="contracts-list">
               {list.map((r) => (
                 <li key={r.deal.id}>
                   <Link href={`${base}/contracts/${r.deal.id}`} className="flex items-center gap-3 rounded-2xl border border-p-line bg-p-surface px-4 py-3 transition-colors hover:border-p-line-strong">

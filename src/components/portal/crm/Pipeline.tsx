@@ -17,7 +17,6 @@ import { PickerField, dayToIso } from "../fields";
 import { useNow, usePortal } from "../PortalProvider";
 import { NoExhibition } from "../SetupCard";
 import { normalizeSearch } from "../SearchPalette";
-import { usePageTour } from "../Tour";
 import { usePhone } from "../useMediaQuery";
 import { Button, Card, Empty, Field, Segmented, Select, Sheet, Skeleton } from "../ui";
 import { useBoardDrag } from "../useBoardDrag";
@@ -54,7 +53,6 @@ function useDealValue() {
 }
 
 export function Pipeline() {
-  usePageTour("pipeline");
   const { lang, store, can, user } = usePortal();
   const x = useExhibition();
   const params = useSearchParams();

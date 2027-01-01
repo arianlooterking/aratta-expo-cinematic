@@ -110,7 +110,7 @@ export function BoothPanel({
           <X className="size-4" />
         </IconButton>
       </div>
-      <div className="px-4 pt-3">
+      <div className="px-4 pt-3" data-tour="booth-tabs">
         <Segmented
           className="w-full [&>button]:flex-1"
           value={tab}

@@ -31,7 +31,6 @@ import { PaymentForm } from "../accounting/PaymentForm";
 import { useExhibition } from "../ExhibitionProvider";
 import { DateQuick, MoneyInput, dayToIso, isoToDay } from "../fields";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
-import { usePageTour } from "../Tour";
 import { TaskForm } from "../tasks/TaskForm";
 import { Button, Card, Empty, Field, IconButton, Input, Pill, Select, Sheet, Skeleton } from "../ui";
 import { ActivityForm } from "./ActivityForm";
@@ -42,7 +41,6 @@ import { Avatar, STAGES, StagePill } from "./shared";
 import { dealStageLabel } from "@/lib/portal/i18n";
 
 export function CompanyDetail({ id }: { id: string }) {
-  usePageTour("company");
   const { lang, can } = usePortal();
   const x = useExhibition();
   const fa = lang === "fa";

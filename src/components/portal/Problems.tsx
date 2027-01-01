@@ -75,7 +75,7 @@ export function Problems() {
         </p>
       </div>
 
-      <Card className="grid gap-3 p-4">
+      <Card className="grid gap-3 p-4" data-tour="problems-filters">
         <Segmented
           className="w-full [&>button]:flex-1"
           value={view}
@@ -149,7 +149,7 @@ export function Problems() {
           />
         </Card>
       ) : (
-        <ul className="grid gap-2">
+        <ul className="grid gap-2" data-tour="problems-list">
           {shown.map((p) => (
             <ProblemCard key={p.id} problem={p} />
           ))}

@@ -988,6 +988,71 @@ export type Database = {
           { foreignKeyName: "expenses_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "staff_members"; referencedColumns: ["id"] },
         ];
       };
+      learning_progress: {
+        Row: {
+          id: string;
+          staff_id: string;
+          lesson: string;
+          tours: number;
+          quizzes: number;
+          practices: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          staff_id?: string;
+          lesson: string;
+          tours?: number;
+          quizzes?: number;
+          practices?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          staff_id?: string;
+          lesson?: string;
+          tours?: number;
+          quizzes?: number;
+          practices?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "learning_progress_staff_id_fkey"; columns: ["staff_id"]; isOneToOne: false; referencedRelation: "staff_members"; referencedColumns: ["id"] },
+        ];
+      };
+      recognitions: {
+        Row: {
+          id: string;
+          staff_id: string;
+          given_by: string | null;
+          kind: "thanks" | "teamwork" | "quality" | "initiative" | "customer" | "month";
+          note: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          staff_id: string;
+          given_by?: string | null;
+          kind?: "thanks" | "teamwork" | "quality" | "initiative" | "customer" | "month";
+          note: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          staff_id?: string;
+          given_by?: string | null;
+          kind?: "thanks" | "teamwork" | "quality" | "initiative" | "customer" | "month";
+          note?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "recognitions_staff_id_fkey"; columns: ["staff_id"]; isOneToOne: false; referencedRelation: "staff_members"; referencedColumns: ["id"] },
+          { foreignKeyName: "recognitions_given_by_fkey"; columns: ["given_by"]; isOneToOne: false; referencedRelation: "staff_members"; referencedColumns: ["id"] },
+        ];
+      };
       exhibitions: {
         Row: {
           id: string;

@@ -41,7 +41,7 @@ export function Website() {
           </a>
         }
       />
-      <div className="thin-scroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="thin-scroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" data-tour="website-tabs">
         <Segmented<Tab>
           value={tab}
           onChange={setTab}
@@ -61,9 +61,11 @@ export function Website() {
           ]}
         />
       </div>
-      {tab === "requests" ? <Inquiries openId={params.get("inquiry")} /> : null}
-      {tab === "news" ? <NewsDesk canPublish={canManageWebsite(user)} /> : null}
-      {tab === "exhibitions" ? <Listings /> : null}
+      <div data-tour="website-body">
+        {tab === "requests" ? <Inquiries openId={params.get("inquiry")} /> : null}
+        {tab === "news" ? <NewsDesk canPublish={canManageWebsite(user)} /> : null}
+        {tab === "exhibitions" ? <Listings /> : null}
+      </div>
     </div>
   );
 }

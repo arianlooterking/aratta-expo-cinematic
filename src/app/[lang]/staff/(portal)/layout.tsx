@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ExhibitionProvider } from "@/components/portal/ExhibitionProvider";
-import { PortalProvider } from "@/components/portal/PortalProvider";
+import { LearningProvider } from "@/components/portal/learn/LearningProvider";
+import { PortalProvider, PracticeBoundary } from "@/components/portal/PortalProvider";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { DatabaseSilent } from "@/components/platform/DatabaseSilent";
 import { isLang } from "@/lib/lang";
@@ -52,9 +53,13 @@ export default async function PortalLayout({
 
   return (
     <PortalProvider lang={lang} mode={session.state === "active" ? "live" : "demo"} user={user}>
-      <ExhibitionProvider>
-        <PortalShell>{children}</PortalShell>
-      </ExhibitionProvider>
+      <LearningProvider>
+        <PracticeBoundary>
+          <ExhibitionProvider>
+            <PortalShell>{children}</PortalShell>
+          </ExhibitionProvider>
+        </PracticeBoundary>
+      </LearningProvider>
     </PortalProvider>
   );
 }

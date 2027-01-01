@@ -419,6 +419,35 @@
   animation: portal-fade-in 160ms ease-out;
 }
 
+/* Lessons: a medal that lands, a new star that pops, and a short burst of paper. */
+@keyframes learn-land {
+  from { transform: scale(0.5) rotate(-24deg); opacity: 0; }
+  70% { transform: scale(1.07) rotate(3deg); opacity: 1; }
+  to { transform: none; }
+}
+@keyframes learn-pop {
+  from { transform: scale(0); }
+  60% { transform: scale(1.5); }
+  to { transform: none; }
+}
+@keyframes learn-fly {
+  from { transform: none; opacity: 1; }
+  60% { opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); opacity: 0; }
+}
+.portal .learn-medal { animation: learn-land 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.portal .learn-star { animation: learn-pop 420ms 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.portal .learn-confetti {
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 0;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: learn-fly 1100ms cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+
 /* A row that scrolls sideways on phones fades out at its far edge, so the
    cut-off item reads as "more this way" rather than a clipped label. */
 @media (max-width: 639px) {

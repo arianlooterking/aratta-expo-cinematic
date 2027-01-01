@@ -27,7 +27,7 @@ export function TeamToday() {
   const idle = rows.filter((r) => !r.openTasks).length;
 
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="p-4 sm:p-5" data-tour="team-today">
       <SectionTitle
         title={fa ? "چه کسی چه کاری دارد" : "Who has what"}
         hint={

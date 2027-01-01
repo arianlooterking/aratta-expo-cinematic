@@ -28,7 +28,9 @@ export type PortalTable =
   | "access_requests"
   | "access_settings"
   | "website_inquiries"
-  | "website_posts";
+  | "website_posts"
+  | "learning_progress"
+  | "recognitions";
 
 export type Row<T extends PortalTable> = Tables<T>;
 export type Insert<T extends PortalTable> = TablesInsert<T>;
@@ -56,6 +58,8 @@ export type Team = Row<"teams">;
 export type AccessRequest = Row<"access_requests">;
 export type WebsiteInquiry = Row<"website_inquiries">;
 export type WebsitePost = Row<"website_posts">;
+export type LearningRow = Row<"learning_progress">;
+export type Recognition = Row<"recognitions">;
 
 /** One entry of the change history (audit_log). */
 export type AuditEntry = {

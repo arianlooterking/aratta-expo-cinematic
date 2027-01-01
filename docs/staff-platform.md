@@ -439,6 +439,40 @@ equipment deliveries and pickups (merged per exhibition and day) and unpaid
 invoices due (finance roles only). Overdue work is pinned on top, and the
 "Add to my calendar" button exports the visible agenda as an `.ics` file.
 
+## Learning, badges and the work record
+
+`/fa/staff/learn` teaches the portal to someone who has nobody next to them.
+
+- **Lessons** (`src/lib/portal/lessons.ts`): each is a guided tour on the real
+  page, two short questions and, for most, a practice. A newcomer gets the first
+  one by itself; after that a strip on each page offers the lesson of that page,
+  and the question mark in the top bar starts it any time. All can be repeated.
+  People only see the lessons of work they may do.
+- **Practice** runs on the same pages with sample data that lives in memory
+  (`DemoStore` with `keep: false`). Nothing reaches the database, nobody is
+  notified, and it is gone when the practice ends. The person's own portal stays
+  available as `home` in `usePortal()`.
+- **Badges**: one per section of lessons, three for learning as such, nine for
+  work. Work badges count records the portal has anyway (tasks, calls, sales,
+  handovers, problems), never anything typed in for the purpose.
+- **Work record** (`src/lib/portal/achievements.ts`): keeping deadlines counts
+  only tasks given by someone else, with a deadline that has come. Below five of
+  them no percentage is shown. Rows loaded from the old workbook (`import_key`)
+  count for nobody. Managers see everybody's, in order of name and not as a
+  ranking, can print it, and can send a thank-you note that stays on it. An
+  employee sees their own; only the number of deadlines they moved back
+  themselves is for managers, and the page says so. Nothing here changes or
+  suggests pay.
+
+Progress is kept on the device and, once `20270101150000_learning_and_recognition.sql`
+has run, in `learning_progress`, so it follows the person to another device.
+Without those tables the lessons work all the same; thank-you notes and
+colleagues' lessons need them.
+
+To add a lesson: an entry in `lessons.ts`, a `data-tour` mark on each spot it
+lights up, and for a practice a check in `practice.ts`.
+`tests/portal-learning.test.mjs` holds every lesson to that.
+
 ## Team chat
 
 `/fa/staff/chat` is a Slack-style chat inside the portal and the phone apps (the

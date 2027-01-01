@@ -65,7 +65,7 @@ export function Team() {
           ) : null
         }
       />
-      <div className="thin-scroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="thin-scroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" data-tour="team-tabs">
         <Segmented<Tab>
           value={tab}
           onChange={setTab}
@@ -276,7 +276,7 @@ function People({ teams, onInvite }: { teams: TeamRow[]; onInvite: () => void })
           />
         </Card>
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden" data-tour="team-body">
           <div className="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1fr)_1.5rem] gap-4 border-b border-p-line bg-p-surface-2 py-2 ps-4 pe-16 text-xs font-medium text-p-ink-3 lg:grid">
             <span>{fa ? "همکار" : "Colleague"}</span>
             <span>{fa ? "نقش" : "Role"}</span>

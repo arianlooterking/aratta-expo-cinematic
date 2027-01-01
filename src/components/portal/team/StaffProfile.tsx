@@ -34,6 +34,7 @@ import type { Department, StaffMember, StaffRole, Team } from "@/lib/portal/type
 import { DatePicker } from "../DatePicker";
 import { useExhibition } from "../ExhibitionProvider";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
+import { ProfileLearning } from "../learn/LearnCard";
 import { AvatarChooser, personName, StaffAvatar } from "../people";
 import { Button, Card, Empty, Field, Input, Select, Sheet, Skeleton, Textarea } from "../ui";
 import { History } from "./History";
@@ -233,6 +234,7 @@ export function StaffProfile({ id }: { id: string }) {
         </div>
 
         <div className="space-y-5">
+          <ProfileLearning id={person.id} />
           <AccessCard person={person} allowed={access} isMe={isMe} />
           {access && person.status !== "suspended" ? (
             <Card className="flex flex-wrap items-center justify-between gap-3 p-5">

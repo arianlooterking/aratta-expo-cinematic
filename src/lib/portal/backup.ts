@@ -26,10 +26,12 @@ export const BACKUP_TABLES = [
   "teams",
   "website_inquiries",
   "website_posts",
+  "learning_progress",
+  "recognitions",
 ] as const satisfies readonly PortalTable[];
 
 /** Tables added after launch: until the database has them, a copy without them is still whole. */
-const ADDED_LATER = new Set<PortalTable>(["expenses"]);
+const ADDED_LATER = new Set<PortalTable>(["expenses", "learning_progress", "recognitions"]);
 
 /** Excel runs a cell that starts like a formula, and visitors write into some of these. */
 function cell(value: unknown) {

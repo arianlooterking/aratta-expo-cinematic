@@ -284,6 +284,8 @@ export function demoSeed(): DemoSnapshot {
     access_settings: [],
     website_inquiries: [],
     website_posts: [],
+    learning_progress: [],
+    recognitions: [],
   };
   const push = (table: keyof DemoSnapshot, r: Record<string, unknown>) => {
     out[table].push(r as AnyRow);
@@ -1109,6 +1111,109 @@ export function demoSeed(): DemoSnapshot {
       });
     });
   }
+
+  // A few months of work behind everyone, so the work record has something to say.
+  // Titles are general: nothing here belongs to a real exhibition.
+  const jobs = ["هماهنگی با مشتری", "بازدید سالن", "آماده کردن فهرست تجهیزات", "پیگیری پرداخت", "ارسال قرارداد", "هماهنگی حمل", "بازبینی نقشه", "تماس با شرکت های دوره قبل"];
+  // [person, finished tasks, one in how many is late, one in how many is early]
+  const habits: Array<[number, number, number, number]> = [
+    [0, 9, 9, 3],
+    [1, 26, 9, 3],
+    [2, 17, 4, 5],
+    [3, 20, 12, 2],
+    [4, 31, 8, 4],
+    [5, 12, 5, 3],
+    [6, 14, 3, 6],
+    [7, 4, 4, 2],
+  ];
+  for (const [who, count, lateEvery, earlyEvery] of habits) {
+    for (let i = 0; i < count; i += 1) {
+      const due = -Math.round((i * 150) / count) - 2;
+      const done = (i + 1) % lateEvery === 0 ? due + 2 : i % earlyEvery === 0 ? due - 2 : due;
+      push("tasks", {
+        ...stamps,
+        id: id(),
+        created_at: at(due - 5, 9),
+        updated_at: at(done, 15),
+        exhibition_id: null,
+        title: jobs[(who + i) % jobs.length],
+        description: null,
+        status: "done",
+        priority: "normal",
+        assignee_id: staff[who].id,
+        created_by: who === 3 ? DEMO_STAFF_ID : staff[3].id,
+        due_at: at(due, 17),
+        started_at: at(due - 3, 9),
+        completed_at: at(done, 15),
+        booth_id: null,
+        deal_id: null,
+        company_id: null,
+        checklist: [],
+        sort_order: 0,
+      });
+    }
+  }
+  for (const [who, calls] of [[1, 34], [2, 19], [3, 8], [0, 6]] as const) {
+    for (let i = 0; i < calls; i += 1) {
+      const company = companies[(who * 7 + i) % companies.length];
+      push("activities", {
+        id: id(),
+        company_id: company.id,
+        deal_id: null,
+        contact_id: null,
+        kind: i % 4 === 3 ? "message" : "call",
+        summary: i % 2 ? "پیگیری حضور در نمایشگاه" : "معرفی نمایشگاه و ارسال نقشه",
+        body: null,
+        outcome: null,
+        occurred_at: at(-Math.round((i * 120) / calls) - 7, 11),
+        next_follow_up_at: null,
+        author_id: staff[who].id,
+        import_key: null,
+        created_at: at(-Math.round((i * 120) / calls) - 7, 11),
+      });
+    }
+  }
+  const fixedBooths = out.booths.filter((b) => b.deal_id).slice(0, 7);
+  fixedBooths.forEach((b, i) =>
+    push("problems", {
+      ...stamps,
+      id: id(),
+      exhibition_id: b.exhibition_id,
+      booth_id: b.id,
+      deal_id: b.deal_id,
+      order_id: null,
+      step: i % 2 ? "power" : "build",
+      note: i % 2 ? "پریز دیوار کار نمی کرد" : "یک پنل کج نصب شده بود",
+      raised_by: staff[[5, 1, 6][i % 3]].id,
+      raised_at: at(-3 - i * 4, 10),
+      assignee_id: staff[4].id,
+      resolved_at: at(-3 - i * 4, 10 + (i % 5) + 1),
+      resolved_by: staff[i % 4 === 3 ? 6 : 4].id,
+      resolution: null,
+    }),
+  );
+
+  // Who has learned what so far. The person trying the demo starts fresh.
+  const lessons: Array<[number, string[], number]> = [
+    [1, ["welcome", "mywork", "tasks", "chat", "assistant", "crm", "company", "pipeline", "contracts"], 6],
+    [2, ["welcome", "mywork", "tasks", "crm"], 2],
+    [3, ["welcome", "tasks", "chat", "accounting", "invoice", "books", "overview"], 5],
+    [4, ["welcome", "mywork", "tasks", "chat", "map", "booth", "handover", "equipment", "problems"], 8],
+    [5, ["welcome", "mywork", "tasks"], 1],
+    [6, ["welcome", "mywork", "handover", "equipment"], 3],
+  ];
+  for (const [who, keys, practised] of lessons) {
+    keys.forEach((lesson, i) =>
+      push("learning_progress", { ...stamps, id: id(), staff_id: staff[who].id, lesson, tours: 1, quizzes: 1 + (i % 4 === 1 ? 1 : 0), practices: i < practised ? 1 : 0 }),
+    );
+  }
+  const thanks: Array<[number, number, string, string, number]> = [
+    [4, 0, "quality", "تحویل دو سالن را یک روز زودتر و بدون کسری تمام کرد.", -6],
+    [1, 3, "customer", "مشتری ناراضی را با حوصله آرام کرد و قراردادش را نگه داشت.", -15],
+    [6, 0, "initiative", "خودش فهرست انبار را شمرد و کسری ها را پیدا کرد.", -32],
+    [0, 3, "teamwork", "در روز غرفه سازی کنار تیم ماند و کمک کرد.", -9],
+  ];
+  for (const [to, from, kind, note, offset] of thanks) push("recognitions", { id: id(), staff_id: staff[to].id, given_by: staff[from].id, kind, note, created_at: at(offset, 18) });
 
   return out;
 }

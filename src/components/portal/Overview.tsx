@@ -29,6 +29,7 @@ import { StaffAvatar } from "./people";
 import { ProblemCard } from "./ProblemFlag";
 import { useNow, usePortal } from "./PortalProvider";
 import { NoExhibition, SetupCard } from "./SetupCard";
+import { TeamLearnCard } from "./learn/LearnCard";
 import { TeamToday } from "./TeamToday";
 import { Button, Card, Pill, Progress, SectionTitle, Skeleton } from "./ui";
 
@@ -134,7 +135,7 @@ export function Overview() {
       <AskBox />
 
       {/* Phase timeline */}
-      <Card className="px-4 py-3">
+      <Card className="px-4 py-3" data-tour="overview-phase">
         <ol className="grid grid-cols-4 gap-2">
           {phases.map((p, i) => {
             const state = phase === "after" || i < phaseIndex ? "done" : i === phaseIndex ? "now" : "next";
@@ -243,6 +244,7 @@ export function Overview() {
       ) : null}
 
       <TeamToday />
+      <TeamLearnCard />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         {/* Today */}

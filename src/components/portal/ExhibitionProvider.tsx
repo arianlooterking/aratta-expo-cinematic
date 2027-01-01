@@ -20,7 +20,7 @@ import type {
   StaffMember,
   Task,
 } from "@/lib/portal/types";
-import { useCollection, usePersistentState } from "./PortalProvider";
+import { useCollection, usePersistentState, usePortal } from "./PortalProvider";
 
 export type ExhibitionData = {
   exhibitions: Exhibition[];
@@ -87,7 +87,9 @@ function worst(...statuses: CollectionStatus[]): CollectionStatus {
 
 export function ExhibitionProvider({ children }: { children: ReactNode }) {
   const exhibitionsState = useCollection("exhibitions");
-  const [storedId, setStoredId] = usePersistentState<string>("aratta.portal.exhibition", "");
+  // Practice has its own choice, so the real one is still there afterwards.
+  const { practice } = usePortal();
+  const [storedId, setStoredId] = usePersistentState<string>(practice ? "aratta.portal.exhibition.practice" : "aratta.portal.exhibition", "");
 
   const exhibitions = useMemo(
     () =>

@@ -503,6 +503,7 @@ function Talk() {
         ) : null}
         {link.state === "off" ? null : (
           <form
+            data-tour="assistant-box"
             className="rounded-2xl border border-p-line-strong bg-p-surface p-2 shadow-[var(--p-shadow-lg)] focus-within:border-p-brand"
             onSubmit={(e) => {
               e.preventDefault();

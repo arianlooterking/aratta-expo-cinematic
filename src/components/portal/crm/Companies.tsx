@@ -15,7 +15,6 @@ import type { Company, Deal } from "@/lib/portal/types";
 import { useExhibition } from "../ExhibitionProvider";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
 import { normalizeSearch } from "../SearchPalette";
-import { usePageTour } from "../Tour";
 import { Button, Card, Empty, Pill, Segmented, Select, Skeleton } from "../ui";
 import { CompanyForm } from "./CompanyForm";
 import { ImportCompanies } from "./ImportCompanies";
@@ -34,7 +33,6 @@ type Row = {
 };
 
 export function Companies() {
-  usePageTour("crm");
   const { lang, can } = usePortal();
   const x = useExhibition();
   const router = useRouter();

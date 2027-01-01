@@ -14,6 +14,7 @@ import type { Task } from "@/lib/portal/types";
 import { checklistOf, checklistProgress } from "@/lib/portal/work";
 import { AskBox } from "./assistant/AskBox";
 import { useExhibition } from "./ExhibitionProvider";
+import { LearnCard } from "./learn/LearnCard";
 import { ProblemCard } from "./ProblemFlag";
 import { useCollection, useNow, usePortal } from "./PortalProvider";
 import { DueChip, Links, priorityTone, TaskSheet } from "./tasks/Tasks";
@@ -84,6 +85,7 @@ export function MyHome() {
         ) : null}
       </div>
 
+      <LearnCard />
       <AskBox />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -106,7 +108,7 @@ export function MyHome() {
             </Card>
           ) : null}
 
-          <Card className="overflow-hidden">
+          <Card className="overflow-hidden" data-tour="my-tasks">
             <div className="p-4 sm:px-5">
               <SectionTitle
                 title={fa ? "کارهای من" : "My tasks"}
@@ -191,7 +193,7 @@ export function MyHome() {
         </div>
 
         <div className="grid min-w-0 content-start gap-5">
-          <nav className="grid grid-cols-2 gap-3" aria-label={fa ? "میانبرها" : "Shortcuts"}>
+          <nav className="grid grid-cols-2 gap-3" data-tour="my-shortcuts" aria-label={fa ? "میانبرها" : "Shortcuts"}>
             <Shortcut href={`${base}/map`} icon={<MapIcon className="size-5" />} label={fa ? "نقشه سالن" : "Hall map"} hint={fa ? `${num(lang, x.booths.length)} غرفه` : `${x.booths.length} booths`} />
             <Shortcut href={`${base}/crm`} icon={<Building2 className="size-5" />} label={fa ? "شرکت ها" : "Companies"} hint={fa ? "تماس و پرونده" : "Calls and files"} />
             <Shortcut

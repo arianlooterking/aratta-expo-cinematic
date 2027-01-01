@@ -5,15 +5,16 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   Activity,
   Armchair,
+  Award,
   Bell,
   Bot,
   Building2,
   CalendarDays,
   CalendarRange,
-  Check,
   ChevronDown,
   CircleHelp,
   CloudOff,
+  Dumbbell,
   FileSignature,
   Globe2,
   GraduationCap,
@@ -28,6 +29,7 @@ import {
   Moon,
   MoreHorizontal,
   PackageCheck,
+  Play,
   RefreshCw,
   Search,
   Settings2,
@@ -54,13 +56,17 @@ import { ExhibitionSwitcher } from "./ExhibitionSwitcher";
 import { usePersistentState, usePortal, useCollection } from "./PortalProvider";
 import { QuickAdd } from "./QuickAdd";
 import { SearchPalette } from "./SearchPalette";
-import { TOUR_KEYS, TOUR_ROUTES, TourProvider, useTour } from "./Tour";
+import { learned, nextLesson } from "@/lib/portal/learning";
+import { LESSON } from "@/lib/portal/lessons";
+import { useLearning } from "./learn/LearningProvider";
+import { PracticeBar } from "./learn/PracticeBar";
+import { TourOffer, TourProvider, useTour } from "./Tour";
 import { AvatarChooser, StaffAvatar } from "./people";
 import { useChatBadge } from "./chat/useChat";
 import { useAccessRequestCount } from "./team/AccessRequests";
 import { useNewInquiryCount } from "./website/useWebsite";
 import { UpdateNotice } from "./UpdateNotice";
-import { IconButton, MenuItem, Popover } from "./ui";
+import { Button, Empty, IconButton, MenuItem, Popover } from "./ui";
 import { useToday } from "./useToday";
 
 type NavItem = { href: string; label: string; icon: ReactNode; match: (path: string) => boolean; badge?: number; tone?: "danger" | "brand" };
@@ -119,7 +125,7 @@ function Shell({
   theme: "light" | "dark";
   setThemePref: (v: "system" | "light" | "dark") => void;
 }) {
-  const { lang, mode, user, can, toasts, dismissToast } = usePortal();
+  const { lang, mode, user, can, toasts, dismissToast, practice } = usePortal();
   const today = useToday();
   const { status, staffById, openProblems: openProblemRows } = useExhibition();
   const openProblems = openProblemRows.length;
@@ -214,6 +220,7 @@ function Shell({
       },
       { href: `${base}/tasks`, label: t(lang, "tasks"), icon: <ListTodo className={icon} />, match: (p) => p.startsWith(`${base}/tasks`), badge: today.myTasksDue, tone: "danger" },
     ];
+    team.push({ href: `${base}/learn`, label: fa ? "آموزش و نشان ها" : "Learning and badges", icon: <GraduationCap className={icon} />, match: (p) => p.startsWith(`${base}/learn`) });
     // With requests waiting, the link opens them.
     team.push({ href: accessRequests ? `${base}/team?tab=requests` : `${base}/team`, label: t(lang, "team"), icon: <Users className={icon} />, match: (p) => p.startsWith(`${base}/team`), badge: accessRequests });
     team.push({ href: `${base}/agents`, label: fa ? "دستیارهای بیرونی" : "Outside AI agents", icon: <Bot className={icon} />, match: (p) => p.startsWith(`${base}/agents`) });
@@ -428,10 +435,10 @@ function Shell({
       ) : null}
 
       <div className={cn("flex flex-col lg:ps-64 print:ps-0", isFull ? "h-dvh" : "min-h-dvh")}>
-        <header className={cn("sticky top-0 z-20 border-b border-p-line bg-p-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md print:hidden", inConversation && "hidden lg:block")}>
+        <header className={cn("sticky top-0 z-20 border-b border-p-line bg-p-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md print:hidden", inConversation && !practice && "hidden lg:block")}>
           {/* On phones the menu opens from "More" below and the theme sits in the
               person's menu, which leaves the row to the exhibition's name. */}
-          <div className="flex h-14 items-center gap-0.5 px-2 sm:gap-2 sm:px-5">
+          <div className={cn("flex h-14 items-center gap-0.5 px-2 sm:gap-2 sm:px-5", inConversation && "max-lg:hidden")}>
             <IconButton label={t(lang, "menu")} className="max-sm:hidden lg:hidden" onClick={() => setDrawer(true)}>
               <Menu className="size-5" />
             </IconButton>
@@ -467,10 +474,11 @@ function Shell({
           </div>
           {mode === "live" && (status === "offline" || status === "error") ? <OfflineBar /> : null}
           <UpdateNotice />
-          {mode === "demo" ? <DemoBanner /> : null}
+          {practice ? <PracticeBar /> : mode === "demo" ? <DemoBanner /> : null}
+          <TourOffer />
         </header>
 
-        <main className={cn("flex-1", isFull ? cn("flex min-h-0 flex-col lg:pb-0", inConversation ? "pb-0" : "pb-[calc(4rem+env(safe-area-inset-bottom))]") : "pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 print:pb-0")}>{children}</main>
+        <main className={cn("flex-1", isFull ? cn("flex min-h-0 flex-col lg:pb-0", inConversation ? "pb-0" : "pb-[calc(4rem+env(safe-area-inset-bottom))]") : "pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10 print:pb-0")}>{practice && NOT_IN_PRACTICE.some((p) => pathname.startsWith(`${base}${p}`)) ? <NotInPractice /> : children}</main>
 
         {/* Mobile tab bar */}
         <nav
@@ -534,9 +542,26 @@ function Shell({
   );
 }
 
-function ConnectionBadge({ mode, status }: { mode: "live" | "demo"; status: string }) {
+/** Pages about the real system itself: backups, access keys and settings have nothing to practise on. */
+const NOT_IN_PRACTICE = ["/system", "/agents", "/settings"];
+
+function NotInPractice() {
   const { lang } = usePortal();
-  const label = mode === "demo" ? (lang === "fa" ? "نمونه" : "Demo") : status === "live" ? t(lang, "live") : status === "loading" ? t(lang, "loading") : t(lang, "offline");
+  const { stopPractice } = useLearning();
+  const fa = lang === "fa";
+  return (
+    <Empty
+      icon={<Dumbbell className="size-6" />}
+      title={fa ? "این صفحه در تمرین نیست" : "This page isn't part of practice"}
+      hint={fa ? "تمرین را تمام کنید تا پورتال واقعی باز شود." : "Leave the practice to open it in the real portal."}
+      action={<Button onClick={() => stopPractice()}>{fa ? "پایان تمرین" : "Leave the practice"}</Button>}
+    />
+  );
+}
+
+function ConnectionBadge({ mode, status }: { mode: "live" | "demo"; status: string }) {
+  const { lang, practice } = usePortal();
+  const label = practice ? (lang === "fa" ? "تمرین" : "Practice") : mode === "demo" ? (lang === "fa" ? "نمونه" : "Demo") : status === "live" ? t(lang, "live") : status === "loading" ? t(lang, "loading") : t(lang, "offline");
   const dot = mode === "demo" ? "bg-p-gold" : status === "live" ? "bg-p-ok" : status === "loading" ? "bg-p-ink-3 animate-pulse" : "bg-p-danger";
   return (
     <span className="hidden h-8 items-center gap-2 rounded-full border border-p-line bg-p-surface px-3 text-xs font-medium text-p-ink-2 sm:inline-flex" title={label}>
@@ -646,7 +671,7 @@ function ThemeToggle({ theme, onToggle }: { theme: "light" | "dark"; onToggle: (
 }
 
 function UserMenu({ otherLangPath, theme, onToggleTheme }: { otherLangPath: string; theme: "light" | "dark"; onToggleTheme: () => void }) {
-  const { lang, mode, user, store } = usePortal();
+  const { lang, mode, user, store, practice } = usePortal();
   const x = useExhibition();
   const me = x.staffById.get(user.id) ?? null;
   const [open, setOpen] = useState(false);
@@ -697,7 +722,7 @@ function UserMenu({ otherLangPath, theme, onToggleTheme }: { otherLangPath: stri
             {theme === "dark" ? (lang === "fa" ? "حالت روشن" : "Light mode") : lang === "fa" ? "حالت تیره" : "Dark mode"}
           </MenuItem>
         </div>
-        {mode === "demo" ? (
+        {practice ? null : mode === "demo" ? (
           <MenuItem icon={<RefreshCw className="size-4" />} onClick={() => (store as DemoStore).reset()}>
             {t(lang, "resetDemo")}
           </MenuItem>
@@ -741,6 +766,7 @@ function notificationKind(lang: "fa" | "en", kind: string) {
   if (kind.startsWith("access.")) return fa ? "درخواست دسترسی" : "Access request";
   if (kind === "chat.direct") return fa ? "پیام تازه" : "New message";
   if (kind === "chat.mention") return fa ? "از شما نام بردند" : "You were mentioned";
+  if (kind === "recognition.given") return fa ? "قدردانی" : "Thank-you note";
   return fa ? "اعلان" : "Notice";
 }
 
@@ -767,20 +793,19 @@ function TodayCard({ today, base, onNavigate }: { today: ReturnType<typeof useTo
   );
 }
 
-/** Replays the welcome tour or the tour for the current page. */
+/** The lesson for this page, a safe practice of it, and the way to all lessons. */
 function HelpMenu({ variant }: { variant: "sidebar" | "icon" }) {
-  const { lang } = usePortal();
-  const { start, startWhenReady, pageTour, seen, title } = useTour();
-  const router = useRouter();
+  const { lang, can, practice } = usePortal();
+  const { start, pageLesson } = useTour();
+  const { progress, practise } = useLearning();
   const fa = lang === "fa";
   const [open, setOpen] = useState(false);
-  const fresh = pageTour ? !seen(pageTour) : false;
-  const go = (key: (typeof TOUR_KEYS)[number]) => {
+  const lesson = pageLesson ? LESSON[pageLesson] : null;
+  const fresh = lesson ? !learned(progress[lesson.key]) : false;
+  const next = nextLesson(progress, can);
+  const run = (fn: () => void) => () => {
     setOpen(false);
-    const route = TOUR_ROUTES[key];
-    if (key === "welcome" || key === pageTour || !route) return start(key);
-    startWhenReady(key);
-    router.push(`/${lang}/staff${route}`);
+    fn();
   };
   return (
     <div className="relative">
@@ -788,34 +813,45 @@ function HelpMenu({ variant }: { variant: "sidebar" | "icon" }) {
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
           className="flex h-9 w-full items-center gap-3 rounded-xl px-3 text-[13px] text-p-side-muted hover:bg-p-side-hover hover:text-p-side-ink"
         >
-          <GraduationCap className="size-4" />
-          <span className="flex-1 text-start">{fa ? "آموزش و راهنما" : "Help and tours"}</span>
-          {fresh ? <span className="size-2 animate-pulse rounded-full bg-[#e3bd77]" /> : null}
+          <CircleHelp className="size-4" />
+          <span className="flex-1 text-start">{fa ? "راهنمای این صفحه" : "Help with this page"}</span>
+          {fresh ? <span className="size-2 rounded-full bg-[#e3bd77]" /> : null}
         </button>
       ) : (
-        <IconButton label={fa ? "آموزش و راهنما" : "Help and tours"} data-tour="help" onClick={() => setOpen((o) => !o)} active={open} className="relative">
+        <IconButton label={fa ? "راهنمای این صفحه" : "Help with this page"} data-tour="help" onClick={() => setOpen((o) => !o)} active={open} className="relative">
           <CircleHelp className="size-5" />
-          {fresh ? <span className="absolute end-2 top-2 size-2 animate-pulse rounded-full bg-p-gold" /> : null}
+          {fresh ? <span className="absolute end-2 top-2 size-2 rounded-full bg-p-gold" /> : null}
         </IconButton>
       )}
       <Popover open={open} onClose={() => setOpen(false)} align={variant === "sidebar" ? "start" : "end"} className={cn("w-72", variant === "sidebar" && "bottom-full top-auto mb-2")}>
-        {pageTour ? (
-          <MenuItem icon={<GraduationCap className="size-4" />} onClick={() => go(pageTour)} active>
-            {fa ? `آموزش همین صفحه: ${title(pageTour)}` : `This page: ${title(pageTour)}`}
+        {lesson ? (
+          <>
+            <MenuItem icon={<GraduationCap className="size-4" />} active onClick={run(() => start(lesson.key))}>
+              {fa ? `نشانم بده: ${lesson.title.fa}` : `Show me: ${lesson.title.en}`}
+            </MenuItem>
+            {lesson.practice && can.edit && !practice ? (
+              <MenuItem icon={<Dumbbell className="size-4" />} onClick={run(() => practise(lesson.key))}>
+                {fa ? "تمرین با داده نمونه" : "Practise with sample data"}
+              </MenuItem>
+            ) : null}
+          </>
+        ) : null}
+        <MenuItem icon={<CircleHelp className="size-4" />} onClick={run(() => start("welcome"))}>
+          {LESSON.welcome.title[lang]}
+        </MenuItem>
+        {next && next.key !== lesson?.key ? (
+          <MenuItem icon={<Play className="size-4 rtl:-scale-x-100" />} onClick={run(() => start(next.key))}>
+            {fa ? `درس بعدی: ${next.title.fa}` : `Next lesson: ${next.title.en}`}
           </MenuItem>
         ) : null}
-        <MenuItem icon={<CircleHelp className="size-4" />} onClick={() => go("welcome")} hint={seen("welcome") ? <Check className="size-3.5" /> : null}>
-          {title("welcome")}
-        </MenuItem>
         <div className="my-1 h-px bg-p-line" />
-        <p className="px-2.5 pb-1 pt-1 text-xs font-medium text-p-ink-3">{fa ? "همه آموزش ها" : "All tours"}</p>
-        {TOUR_KEYS.filter((k) => k !== "welcome" && k !== pageTour && TOUR_ROUTES[k]).map((k) => (
-          <MenuItem key={k} onClick={() => go(k)} hint={seen(k) ? <Check className="size-3.5" /> : null}>
-            {title(k)}
-          </MenuItem>
-        ))}
+        <Link href={`/${lang}/staff/learn`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm text-p-ink hover:bg-p-sunken">
+          <Award className="size-4 opacity-80" />
+          {fa ? "همه درس ها و نشان ها" : "All lessons and badges"}
+        </Link>
       </Popover>
     </div>
   );

@@ -10,7 +10,7 @@ import type { AuditEntry, Insert, MutationResult, Patch, PortalTable, Row } from
 const STORAGE_KEY = "aratta.portal.demo.v1";
 const HISTORY_KEY = "aratta.portal.demo.history.v1";
 /** Tables whose changes are kept in the history, as the audit triggers do. */
-const AUDITED = new Set<PortalTable>(["staff_members", "teams", "exhibitions", "halls", "booths", "deals", "invoices", "payments", "expenses", "tasks", "equipment_orders", "access_requests", "access_settings", "website_inquiries", "website_posts"]);
+const AUDITED = new Set<PortalTable>(["staff_members", "teams", "exhibitions", "halls", "booths", "deals", "invoices", "payments", "expenses", "tasks", "equipment_orders", "access_requests", "access_settings", "website_inquiries", "website_posts", "recognitions"]);
 const HISTORY_MAX = 400;
 
 type Tables = Record<PortalTable, Map<string, AnyRow>>;
@@ -44,6 +44,8 @@ const TABLES: PortalTable[] = [
   "access_settings",
   "website_inquiries",
   "website_posts",
+  "learning_progress",
+  "recognitions",
 ];
 
 // Column defaults, as in the migrations, so demo rows look like database rows.
@@ -102,6 +104,10 @@ function defaults(table: PortalTable, now: string): Record<string, unknown> {
       return { ...stamps, kind: "contact", locale: "fa", company: null, phone: null, email: null, exhibition_name: null, exhibition_id: null, area_m2: null, state: "new", assignee_id: null, company_id: null, deal_id: null, staff_note: null, handled_by: null, handled_at: null };
     case "website_posts":
       return { ...stamps, kind: "news", title_en: null, summary_fa: null, summary_en: null, body_fa: "", body_en: null, image_path: null, pinned: false, published: false, published_at: null, created_by: null };
+    case "learning_progress":
+      return { ...stamps, staff_id: DEMO_STAFF_ID, tours: 0, quizzes: 0, practices: 0 };
+    case "recognitions":
+      return { created_at: now, given_by: DEMO_STAFF_ID, kind: "thanks" };
     case "chat_messages":
       return { created_at: now, author_id: null, bot_name: null, kind: "text", body: "", mentions: [], attachments: [], reply_to: null, link: null, entity_type: null, entity_id: null, edited_at: null, deleted_at: null };
   }
@@ -123,9 +129,13 @@ export class DemoStore extends PortalStore {
   private readonly seed: () => DemoSnapshot;
   private log: AuditEntry[] | null = null;
 
-  constructor(seed: () => DemoSnapshot) {
+  /** Practice runs in memory only, so it never touches the saved demo and starts fresh each time. */
+  private readonly keep: boolean;
+
+  constructor(seed: () => DemoSnapshot, { keep = true }: { keep?: boolean } = {}) {
     super();
     this.seed = seed;
+    this.keep = keep;
   }
 
   // Loaded on first use, in the browser only.
@@ -143,6 +153,7 @@ export class DemoStore extends PortalStore {
   }
 
   private load(): Tables | null {
+    if (!this.keep) return null;
     try {
       const raw = typeof window === "undefined" ? null : window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
@@ -164,6 +175,11 @@ export class DemoStore extends PortalStore {
       }
       // And for exhibition costs.
       if (!saved.expenses) saved.expenses = this.seed().expenses ?? [];
+      // And for lessons and thanks.
+      if (!saved.learning_progress) {
+        const seed = this.seed();
+        for (const t of ["learning_progress", "recognitions"] as const) saved[t] = seed[t] ?? [];
+      }
       return this.fromSnapshot(saved);
     } catch {
       return null;
@@ -171,6 +187,7 @@ export class DemoStore extends PortalStore {
   }
 
   private persist() {
+    if (!this.keep) return;
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
       try {
@@ -186,7 +203,7 @@ export class DemoStore extends PortalStore {
   private get audit(): AuditEntry[] {
     if (!this.log) {
       try {
-        const raw = typeof window === "undefined" ? null : window.localStorage.getItem(HISTORY_KEY);
+        const raw = typeof window === "undefined" || !this.keep ? null : window.localStorage.getItem(HISTORY_KEY);
         this.log = raw ? (JSON.parse(raw) as AuditEntry[]) : [];
       } catch {
         this.log = [];
@@ -219,6 +236,7 @@ export class DemoStore extends PortalStore {
       changes,
     });
     this.audit.length = Math.min(this.audit.length, HISTORY_MAX);
+    if (!this.keep) return;
     try {
       window.localStorage.setItem(HISTORY_KEY, JSON.stringify(this.audit));
     } catch {
@@ -230,11 +248,13 @@ export class DemoStore extends PortalStore {
   reset() {
     this.loaded = this.fromSnapshot(this.seed());
     this.log = [];
-    try {
-      window.localStorage.removeItem(HISTORY_KEY);
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
+    if (this.keep) {
+      try {
+        window.localStorage.removeItem(HISTORY_KEY);
+        window.localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // ignore
+      }
     }
     for (const c of this.collections.values()) this.refresh(c);
   }
@@ -308,6 +328,11 @@ export class DemoStore extends PortalStore {
       next = { ...next, channel_id: before.channel_id, author_id: before.author_id, created_at: before.created_at };
     }
     if (table === "chat_channels" && typeof next.name === "string") next = { ...next, name: next.name.replace(/^#+/, "").trim() };
+    // learning_progress_before_write: what was learned is never lost.
+    if (table === "learning_progress" && before) {
+      const most = (key: string) => Math.max(Number(before[key] ?? 0), Number(next[key] ?? 0));
+      next = { ...next, staff_id: before.staff_id, lesson: before.lesson, tours: most("tours"), quizzes: most("quizzes"), practices: most("practices") };
+    }
     if (table === "tasks" && before && before.status !== next.status) {
       if (next.status === "in_progress" && !next.started_at) next = { ...next, started_at: now };
       if (next.status === "done") next = { ...next, completed_at: now };
@@ -339,6 +364,26 @@ export class DemoStore extends PortalStore {
     };
     if (row.assignee_id && row.assignee_id !== actor && (!before || row.assignee_id !== before.assignee_id)) push(row.assignee_id, "task.assigned", row.description);
     if (before && row.status !== before.status && row.created_by && row.created_by !== actor) push(row.created_by, "task.status", row.status);
+  }
+
+  // recognition_after_insert: the person hears that they were thanked.
+  private notifyThanks(row: AnyRow) {
+    const id = newId();
+    const giver = this.tables.staff_members.get(String(row.given_by));
+    this.tables.notifications.set(id, {
+      id,
+      recipient_id: String(row.staff_id),
+      actor_id: row.given_by,
+      kind: "recognition.given",
+      title: giver?.display_name ? `قدردانی از طرف ${String(giver.display_name)}` : "از شما قدردانی شد",
+      body: String(row.note ?? ""),
+      link: "/staff/learn?tab=badges",
+      entity_type: "recognition",
+      entity_id: row.id,
+      read_at: null,
+      created_at: new Date().toISOString(),
+    });
+    this.touched("notifications");
   }
 
   private join(channelId: string, staffId: string) {
@@ -381,6 +426,7 @@ export class DemoStore extends PortalStore {
 
   private afterWrite(table: PortalTable, row: AnyRow) {
     if (table === "tasks") this.notifyTask(row, undefined);
+    if (table === "recognitions") this.notifyThanks(row);
     this.afterChat(table, row);
     // activity_after_insert: a logged conversation moves the deal forward.
     if (table === "activities" && row.deal_id && row.kind !== "system") {

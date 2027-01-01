@@ -67,7 +67,7 @@ export function Chat() {
             {fa ? "گفتگوی تیم" : "Team chat"}
           </h1>
           <div className="flex gap-1">
-            <Button size="sm" tone="quiet" icon={<MessageSquarePlus className="size-4" />} onClick={() => setNewDirect(true)}>
+            <Button size="sm" tone="quiet" icon={<MessageSquarePlus className="size-4" />} data-tour="chat-new" onClick={() => setNewDirect(true)}>
               {fa ? "پیام به همکار" : "Message"}
             </Button>
           </div>
@@ -77,7 +77,7 @@ export function Chat() {
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={fa ? "جستجوی گفتگو یا همکار" : "Find a chat or colleague"} className="ps-9" />
         </div>
       </div>
-      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto p-2">
+      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto p-2" data-tour="chat-list">
         {rooms.loading ? (
           <div className="grid gap-2 p-1">
             {[0, 1, 2, 3].map((i) => (

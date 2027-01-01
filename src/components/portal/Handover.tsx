@@ -12,7 +12,6 @@ import { NoExhibition } from "./SetupCard";
 import { normalizeSearch } from "./SearchPalette";
 import { equipmentPatch, nextEquipmentStep } from "@/lib/portal/furniture";
 import { CrewBar, useCrew } from "./crew";
-import { usePageTour } from "./Tour";
 import { EquipmentLine } from "./map/BoothPanel";
 import { dueOf } from "./HandoverTimes";
 import { ProblemCard } from "./ProblemFlag";
@@ -32,7 +31,6 @@ export function Handover() {
   const [showDone, setShowDone] = useState(false);
   const { crew } = useCrew();
   const now = useNow();
-  usePageTour("handover");
 
   const returnable = (o: EquipmentOrder) => x.itemById.get(o.item_id)?.returnable ?? true;
 
@@ -240,11 +238,12 @@ export function Handover() {
           return (
             <li key={g.booth.id}>
               <Card className={cn("overflow-hidden", g.open.length === 0 && mode !== "issues" && "opacity-70")}>
-                <div className="flex items-center gap-3 border-b border-p-line px-4 py-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-p-line px-4 py-3">
                   <span className="tabular grid h-10 min-w-12 place-items-center rounded-xl bg-p-sunken px-2 text-sm font-bold" dir="ltr">
                     {g.booth.code}
                   </span>
-                  <div className="min-w-0 flex-1">
+                  {/* On a phone the buttons go under the name, which keeps its full width. */}
+                  <div className="min-w-48 flex-1">
                     <p dir="auto" className="font-semibold company-name">{g.company || (fa ? "بدون شرکت" : "No company")}</p>
                     <p className="truncate text-xs text-p-ink-3">
                       {hall ? pick(lang, hall.name_fa, hall.name_en) : ""}
@@ -257,14 +256,16 @@ export function Handover() {
                       </p>
                     ) : null}
                   </div>
-                  <Link href={`/${lang}/staff/map?booth=${g.booth.id}`} className="grid size-9 place-items-center rounded-xl text-p-ink-3 hover:bg-p-sunken print:hidden" aria-label={fa ? "نمایش روی نقشه" : "Show on map"}>
-                    <MapIcon className="size-4" />
-                  </Link>
-                  {can.edit && mode !== "issues" && g.open.length > 1 ? (
-                    <Button size="sm" tone="primary" className="print:hidden" onClick={() => finishBooth(g.open)}>
-                      {mode === "deliver" ? (fa ? "تحویل همه" : "Deliver all") : fa ? "جمع همه" : "Collect all"}
-                    </Button>
-                  ) : null}
+                  <div className="ms-auto flex items-center gap-3">
+                    <Link href={`/${lang}/staff/map?booth=${g.booth.id}`} className="grid size-9 place-items-center rounded-xl text-p-ink-3 hover:bg-p-sunken print:hidden" aria-label={fa ? "نمایش روی نقشه" : "Show on map"}>
+                      <MapIcon className="size-4" />
+                    </Link>
+                    {can.edit && mode !== "issues" && g.open.length > 1 ? (
+                      <Button size="sm" tone="primary" className="print:hidden" onClick={() => finishBooth(g.open)}>
+                        {mode === "deliver" ? (fa ? "تحویل همه" : "Deliver all") : fa ? "جمع همه" : "Collect all"}
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
                 <ul className="grid gap-2 p-3">
                   {g.orders.map((o) => (

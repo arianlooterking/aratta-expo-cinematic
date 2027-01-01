@@ -13,7 +13,6 @@ import { useExhibition } from "../ExhibitionProvider";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
 import { NoExhibition } from "../SetupCard";
 import { normalizeSearch } from "../SearchPalette";
-import { usePageTour } from "../Tour";
 import { Button, Card, Empty, Pill, Progress, Segmented, Select, Skeleton } from "../ui";
 import { downloadText, PageHeader } from "../crm/shared";
 import { Cheques } from "./Cheques";
@@ -26,7 +25,6 @@ type Tab = "receivables" | "invoices" | "payments" | "cheques" | "costs" | "repo
 const TABS: Tab[] = ["receivables", "invoices", "payments", "cheques", "costs", "report"];
 
 export function Accounting() {
-  usePageTour("accounting");
   const { lang, can } = usePortal();
   const x = useExhibition();
   const router = useRouter();

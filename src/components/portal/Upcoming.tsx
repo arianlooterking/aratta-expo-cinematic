@@ -236,6 +236,7 @@ export function Upcoming() {
         </div>
         <button
           type="button"
+          data-tour="upcoming-calendar"
           onClick={exportIcs}
           className="inline-flex h-9 items-center gap-2 rounded-xl border border-p-line bg-p-surface px-3 text-[13px] font-medium hover:border-p-line-strong"
         >
@@ -245,7 +246,7 @@ export function Upcoming() {
       </div>
 
       {/* Season: where every exhibition's build, show and strike fall in the next six months. */}
-      <Card className="p-4 sm:p-5">
+      <Card className="p-4 sm:p-5" data-tour="upcoming-season">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h2 className="flex items-center gap-2 text-[15px] font-semibold">
             <CalendarDays className="size-4 text-p-ink-3" />
@@ -284,7 +285,7 @@ export function Upcoming() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-4">
-          <Card className="grid gap-3 p-3 sm:p-4 [&>*]:min-w-0">
+          <Card className="grid gap-3 p-3 sm:p-4 [&>*]:min-w-0" data-tour="upcoming-filters">
             <div className="flex flex-wrap items-center gap-2">
               <Segmented
                 size="sm"

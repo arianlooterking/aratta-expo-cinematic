@@ -153,7 +153,7 @@ function StoreRoom({ item }: { item: string | null }) {
         }
       />
 
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" data-tour="equipment-stats">
         {statCards.map((c) => (
           <button
             key={c.view}
@@ -169,7 +169,7 @@ function StoreRoom({ item }: { item: string | null }) {
         ))}
       </div>
 
-      <Card className="grid grid-cols-[minmax(0,1fr)] gap-3 p-3">
+      <Card className="grid grid-cols-[minmax(0,1fr)] gap-3 p-3" data-tour="equipment-filters">
         <div className="relative">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-p-ink-3" />
           <input
@@ -267,7 +267,7 @@ function StoreRoom({ item }: { item: string | null }) {
           />
         </Card>
       ) : (
-        <Card className="@container overflow-hidden p-0">
+        <Card className="@container overflow-hidden p-0" data-tour="equipment-list">
           <div aria-hidden className="hidden grid-cols-[minmax(0,1fr)_8rem_4.5rem_5.5rem_4rem_7rem] gap-3 border-b border-p-line bg-p-surface-2 px-4 py-2.5 text-xs font-medium text-p-ink-3 @2xl:grid">
             <span>{fa ? "تجهیز" : "Item"}</span>
             <span className="text-center">{fa ? "موجودی کل" : "In stock"}</span>

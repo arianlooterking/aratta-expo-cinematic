@@ -13,7 +13,6 @@ import { checklistOf, checklistProgress, DUE_GROUPS, dueGroup, groupByDue, type 
 import { useExhibition } from "../ExhibitionProvider";
 import { useNow, usePortal } from "../PortalProvider";
 import { normalizeSearch } from "../SearchPalette";
-import { usePageTour } from "../Tour";
 import { Button, Card, Empty, Input, Segmented, Select, Sheet, Skeleton } from "../ui";
 import { useBoardDrag } from "../useBoardDrag";
 import { PageHeader } from "../crm/shared";
@@ -43,7 +42,6 @@ export const priorityTone: Record<Task["priority"], string> = {
 
 /** Team tasks: a board by status, my tasks by due date, and the whole team's list. */
 export function Tasks({ openId }: { openId?: string }) {
-  usePageTour("tasks");
   const { lang, user, can, store, toast } = usePortal();
   const x = useExhibition();
   const router = useRouter();
