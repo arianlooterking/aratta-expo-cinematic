@@ -2,9 +2,9 @@
 // with the signed-in person's own rights. Also takes them back.
 import type { AnyRow, PortalStore } from "../portal/store.ts";
 import type { PortalTable } from "../portal/types";
-import { FILE_MARK, type Op, type Step } from "./planner.ts";
+import { DIRECT_MARK, FILE_MARK, type Op, type Step } from "./planner.ts";
 
-type Store = Pick<PortalStore, "insert" | "insertMany" | "update" | "remove">;
+type Store = Pick<PortalStore, "insert" | "insertMany" | "update" | "remove"> & Partial<Pick<PortalStore, "openDirect">>;
 
 export type ApplyTools = {
   store: Store;
@@ -44,7 +44,11 @@ async function revert(tools: ApplyTools, done: readonly Op[], check: boolean): P
   const mine = new Set(done.flatMap((op) => (op.kind === "insert" ? [op.row.id] : [])));
   if (check) for (const op of done) if (op.kind === "insert" && (await inUse(tools, op.table, op.row.id, mine))) return "in-use";
   for (const op of [...done].reverse()) {
-    if (op.kind === "insert") {
+    if (op.kind === "insert" && op.table === "chat_messages") {
+      // A message is never deleted, only taken back: colleagues see that one was there.
+      const res = await tools.store.update("chat_messages", op.row.id, { deleted_at: new Date().toISOString() });
+      if (!res.ok) return res.error;
+    } else if (op.kind === "insert") {
       if (check && !(await tools.rows(op.table)).some((r) => r.id === op.row.id)) continue;
       const res = await tools.store.remove(op.table, op.row.id);
       if (!res.ok) return res.error;
@@ -64,6 +68,13 @@ async function save(tools: ApplyTools, step: Step): Promise<{ ops: Op[]; error: 
   const done: Op[] = [];
   const ops: Op[] = [];
   for (const op of step.ops) {
+    if (op.kind === "insert" && typeof op.row.channel_id === "string" && op.row.channel_id.startsWith(DIRECT_MARK)) {
+      // The conversation of two people is opened by the database, once per pair.
+      const room = await tools.store.openDirect?.(op.row.channel_id.slice(DIRECT_MARK.length));
+      if (!room?.ok) return { ops: step.ops, error: room?.error ?? "missing" };
+      ops.push({ ...op, row: { ...op.row, channel_id: room.id } });
+      continue;
+    }
     const values = op.kind === "insert" ? op.row : op.patch;
     const path = values.image_path;
     if (typeof path === "string" && path.startsWith(FILE_MARK)) {
@@ -105,6 +116,12 @@ async function save(tools: ApplyTools, step: Step): Promise<{ ops: Op[]; error: 
   return { ops, error: null };
 }
 
+/** A message is opened in its own conversation, which is known only once it is sent. */
+const opened = (step: Step, ops: readonly Op[]): Partial<Step> => {
+  const op = step.thing === "message" ? ops[0] : undefined;
+  return op?.kind === "insert" ? { path: `/chat?c=${op.row.channel_id}` } : {};
+};
+
 /** Saves the chosen steps in order. A step whose basis wasn't saved is left out, so pass the saved ones along. */
 export async function applySteps(tools: ApplyTools, steps: readonly Step[], chosen: ReadonlySet<string>): Promise<Step[]> {
   const out = new Map(steps.map((s) => [s.id, s]));
@@ -129,7 +146,7 @@ export async function applySteps(tools: ApplyTools, steps: readonly Step[], chos
     } catch (error) {
       result = { ops: s.ops, error: error instanceof Error ? error.message : "unknown" };
     }
-    put(result.error ? { ...s, state: "failed", error: result.error } : { ...s, ops: result.ops, state: "done" });
+    put(result.error ? { ...s, state: "failed", error: result.error } : { ...s, ops: result.ops, state: "done", ...opened(s, result.ops) });
   }
   return [...out.values()];
 }

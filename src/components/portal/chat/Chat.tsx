@@ -1,15 +1,18 @@
 "use client";
 
 import { Bot, Hash, Lock, MessageSquarePlus, MessagesSquare, Plus, Search, VolumeX } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 import { num, relativeTime } from "@/lib/portal/format";
+import { useAssistantLink } from "../assistant/useAssistantLink";
 import { useExhibition } from "../ExhibitionProvider";
 import { personName, StaffAvatar } from "../people";
 import { usePortal } from "../PortalProvider";
 import { normalizeSearch } from "../SearchPalette";
 import { Button, Empty, Input, Sheet, Skeleton } from "../ui";
+import { AiStar } from "./AiStar";
 import { Conversation } from "./Conversation";
 import { NewChannelSheet } from "./NewChannelSheet";
 import { useChatRooms, type ChatRoom } from "./useChat";
@@ -37,6 +40,7 @@ export function Chat() {
   const params = useSearchParams();
   const wide = useWide();
   const rooms = useChatRooms();
+  const assistant = useAssistantLink();
   const [query, setQuery] = useState("");
   const [newChannel, setNewChannel] = useState(false);
   const [newDirect, setNewDirect] = useState(false);
@@ -86,6 +90,19 @@ export function Chat() {
           </div>
         ) : (
           <>
+            {assistant.state === "on" && !q ? (
+              <Link href={`/${lang}/staff/assistant`} data-tour="chat-assistant" className="mb-1 flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-p-sunken">
+                <span className="ai-ring grid size-[34px] shrink-0 place-items-center rounded-full">
+                  <span className="grid size-[30px] place-items-center rounded-full bg-p-surface">
+                    <AiStar className="size-5" />
+                  </span>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{fa ? "دستیار من" : "My assistant"}</span>
+                  <span className="block truncate text-xs text-p-ink-3">{fa ? "بپرسید یا کار را به او بسپارید" : "Ask, or hand over some work"}</span>
+                </span>
+              </Link>
+            ) : null}
             <Section title={fa ? "کانال ها" : "Channels"} action={can.edit ? { label: fa ? "کانال تازه" : "New channel", onClick: () => setNewChannel(true) } : undefined}>
               {filter(rooms.joined).map((r) => (
                 <RoomRow key={r.channel.id} room={r} active={r.channel.id === openId} onOpen={() => open(r.channel.id)} />

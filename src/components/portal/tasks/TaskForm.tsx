@@ -6,7 +6,7 @@ import { num, pick, sep } from "@/lib/portal/format";
 import { taskPriorityLabel, taskStatusLabel } from "@/lib/portal/labels";
 import { newId } from "@/lib/portal/store";
 import { spaceLabel } from "@/lib/portal/space-use";
-import { taskIdeas } from "@/lib/portal/task-ideas";
+import { REQUESTS, taskIdeas } from "@/lib/portal/task-ideas";
 import type { Booth, Company, Task } from "@/lib/portal/types";
 import { checklistOf, type ChecklistItem } from "@/lib/portal/work";
 import { useExhibition } from "../ExhibitionProvider";
@@ -24,6 +24,8 @@ export type TaskPreset = {
   title?: string;
   /** Who gets it: opens with these colleagues chosen. */
   people?: readonly string[];
+  /** Asked for in the team chat: the ready texts are what colleagues ask each other. */
+  request?: boolean;
 };
 
 /**
@@ -35,22 +37,25 @@ export function TaskForm({
   onClose,
   task,
   preset,
+  onMade,
 }: {
   open: boolean;
   onClose: () => void;
   task?: Task | null;
   preset?: TaskPreset;
+  /** The new tasks, one for each person, once they are saved. */
+  onMade?: (tasks: Array<Pick<Task, "id" | "title" | "assignee_id">>) => void;
 }) {
   const { lang } = usePortal();
   const fa = lang === "fa";
   return (
-    <Sheet open={open} onClose={onClose} closeLabel={fa ? "بستن" : "Close"} title={task ? (fa ? "ویرایش کار" : "Edit task") : preset?.people ? (fa ? "سپردن کار" : "Give work") : fa ? "کار جدید" : "New task"}>
-      {open ? <Body task={task ?? null} preset={preset} onClose={onClose} /> : null}
+    <Sheet open={open} onClose={onClose} closeLabel={fa ? "بستن" : "Close"} title={task ? (fa ? "ویرایش کار" : "Edit task") : preset?.request ? (fa ? "درخواست از همکار" : "Ask a colleague") : preset?.people ? (fa ? "سپردن کار" : "Give work") : fa ? "کار جدید" : "New task"}>
+      {open ? <Body task={task ?? null} preset={preset} onClose={onClose} onMade={onMade} /> : null}
     </Sheet>
   );
 }
 
-function Body({ task, preset, onClose }: { task: Task | null; preset?: TaskPreset; onClose: () => void }) {
+function Body({ task, preset, onClose, onMade }: { task: Task | null; preset?: TaskPreset; onClose: () => void; onMade?: (tasks: Array<Pick<Task, "id" | "title" | "assignee_id">>) => void }) {
   const { lang, store, toast, user, can } = usePortal();
   const x = useExhibition();
   const fa = lang === "fa";
@@ -108,11 +113,14 @@ function Body({ task, preset, onClose }: { task: Task | null; preset?: TaskPrese
           ok = (await store.update("tasks", task.id, { ...fields, assignee_id: String(f.get("assignee_id") || "") || null })).ok;
         } else {
           const row = (assignee_id: string | null) => ({ id: newId(), exhibition_id: x.exhibition?.id ?? null, created_by: user.id, assignee_id, ...fields });
-          ok = people.length > 1 ? (await store.insertMany("tasks", people.map(row))).ok : (await store.insert("tasks", row(people[0] ?? null))).ok;
+          const rows = (people.length ? people : [null]).map(row);
+          ok = rows.length > 1 ? (await store.insertMany("tasks", rows)).ok : (await store.insert("tasks", rows[0])).ok;
+          if (ok) onMade?.(rows);
         }
         setBusy(false);
         if (!ok) return;
-        toast(task ? (fa ? "ذخیره شد" : "Saved") : given());
+        // In the chat the request itself appears, which says the same.
+        if (task || !onMade) toast(task ? (fa ? "ذخیره شد" : "Saved") : given());
         onClose();
       }}
     >
@@ -121,7 +129,7 @@ function Body({ task, preset, onClose }: { task: Task | null; preset?: TaskPrese
       </Field>
       {!task && !title.trim() ? (
         <div className="-mt-2 flex flex-wrap gap-1.5" role="group" aria-label={fa ? "کارهای آماده" : "Ready-made tasks"}>
-          {taskIdeas(x.phase).map((idea) => (
+          {(preset?.request ? REQUESTS : taskIdeas(x.phase)).map((idea) => (
             <button key={idea.key} type="button" onClick={() => setTitle(idea[lang])} className="min-h-8 rounded-lg bg-p-sunken px-2.5 py-1 text-start text-xs font-medium text-p-ink-2 transition-colors hover:bg-p-line">
               {idea[lang]}
             </button>

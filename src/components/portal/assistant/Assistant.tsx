@@ -3,7 +3,8 @@
 import { ArrowUp, FileSpreadsheet, FileText, Image as ImageIcon, ListChecks, Loader2, MessageCircleQuestion, Newspaper, Paperclip, PhoneCall, PlugZap, RotateCcw, Sparkles, Square, SquareCheckBig, UserCheck, X } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { applySteps, undoStep, type ApplyTools } from "@/lib/assistant/apply";
-import { AskError, converse, outcomeMessage, shortAnswer, userMessage, type Ask, type AskProblem, type ChatMessage } from "@/lib/assistant/conversation";
+import { askServer, CODES } from "@/lib/assistant/ask";
+import { AskError, converse, outcomeMessage, shortAnswer, userMessage, type AskProblem, type ChatMessage } from "@/lib/assistant/conversation";
 import { ACCEPT, FileError, MAX_FILES, readAttachment, uniqueName, type Attachment } from "@/lib/assistant/files";
 import { onHandOver, takeOver } from "@/lib/assistant/hand-over";
 import { Planner, withDependents, withNeeds, type Step } from "@/lib/assistant/planner";
@@ -19,6 +20,7 @@ import { useExhibition } from "../ExhibitionProvider";
 import { usePortal } from "../PortalProvider";
 import { Button, Card, IconButton } from "../ui";
 import { useRefreshWebsite } from "../website/useWebsite";
+import { plain, problems } from "./words";
 import { factsOf, ReadyAnswer, ReadyQuestions } from "./ReadyAnswers";
 import { AskCard, DoneCard } from "./StepCards";
 import { checkAssistant, useAssistantLink } from "./useAssistantLink";
@@ -32,19 +34,6 @@ type Entry =
   | { id: string; kind: "problem"; problem: AskProblem | "rounds" | "stopped" };
 type Saved = { entries: Entry[]; steps: Step[]; messages: ChatMessage[] };
 
-const problems: Record<AskProblem | "rounds" | "stopped", { fa: string; en: string }> = {
-  offline: { fa: "اتصال اینترنت برقرار نیست. پیام شما مانده است.", en: "There's no connection. Your message is kept." },
-  busy: { fa: "سرویس هوش مصنوعی الان شلوغ است. کمی بعد دوباره امتحان کنید.", en: "The AI service is busy. Try again in a moment." },
-  timeout: { fa: "سرویس هوش مصنوعی دیر پاسخ داد.", en: "The AI service took too long." },
-  off: { fa: "سرویس هوش مصنوعی وصل نیست. به مدیر سامانه خبر بدهید.", en: "The AI service isn't connected. Tell the administrator." },
-  "sign-in": { fa: "دوباره وارد پورتال شوید.", en: "Sign in to the portal again." },
-  database: { fa: "پایگاه داده پاسخ نمی دهد. کمی بعد دوباره امتحان کنید.", en: "The database isn't answering. Try again in a moment." },
-  "too-long": { fa: "گفتگو یا فایل برای سرویس بزرگ است. گفتگوی تازه ای شروع کنید یا فایل کوچک تری بفرستید.", en: "The talk or a file is too long for the service. Start a new talk or use a smaller file." },
-  failed: { fa: "پاسخی نرسید.", en: "No answer came back." },
-  rounds: { fa: "این درخواست خیلی بزرگ شد. آن را در چند پیام بفرستید.", en: "This request got too big. Send it in several messages." },
-  stopped: { fa: "متوقف شد.", en: "Stopped." },
-};
-
 const fileProblems: Record<string, { fa: string; en: string }> = {
   size: { fa: "بزرگ تر از ۱۰ مگابایت است", en: "is larger than 10 MB" },
   type: { fa: "خوانده نمی شود. اکسل (xlsx)، CSV، ورد (docx)، PDF، متن یا عکس بفرستید", en: "can't be read. Use Excel (xlsx), CSV, Word (docx), PDF, text or a picture" },
@@ -52,8 +41,6 @@ const fileProblems: Record<string, { fa: string; en: string }> = {
   read: { fa: "باز نشد", en: "couldn't be opened" },
 };
 
-const codes: AskProblem[] = ["busy", "timeout", "off", "sign-in", "database", "too-long"];
-const plain = (text: string) => text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s+/gm, "").trim();
 const noop = () => () => {};
 
 export function Assistant() {
@@ -129,23 +116,7 @@ function Talk() {
     setSteps(list);
   };
 
-  const ask: Ask = async (list, signal) => {
-    let response: Response;
-    try {
-      response = await fetch("/api/assistant", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: list, lang, exhibition: x.exhibition ? { id: x.exhibition.id, name: pick(lang, x.exhibition.name_fa, x.exhibition.name_en) } : null }),
-        signal,
-      });
-    } catch (error) {
-      if (signal.aborted) throw error;
-      throw new AskError("offline");
-    }
-    const body = (await response.json().catch(() => null)) as { content?: string; tool_calls?: never[]; code?: AskProblem } | null;
-    if (!response.ok || !body) throw new AskError(body?.code && codes.includes(body.code) ? body.code : "failed");
-    return { content: body.content ?? "", tool_calls: body.tool_calls ?? [] };
-  };
+  const ask = askServer({ lang, exhibition: x.exhibition ? { id: x.exhibition.id, name: pick(lang, x.exhibition.name_fa, x.exhibition.name_en) } : null });
 
   const tools = (): ApplyTools => ({
     store,
@@ -301,8 +272,8 @@ function Talk() {
     const words = takeOver();
     if (!words) return;
     // Still at work on something else: keep the words in the box instead of losing them.
-    if (busy || saving || reading) setText(words);
-    else send(words);
+    if (busy || saving || reading || !words.send) setText(words.text);
+    else send(words.text);
   });
   const on = link.state === "on";
   useEffect(() => {
@@ -601,6 +572,7 @@ type Start = Words & { icon: ReactNode; ask?: Words; begin?: Words; file?: Words
 
 function describe(name: string, args: Record<string, unknown>, fa: boolean) {
   if (name === "report") return fa ? "گرفتن فهرست از پورتال" : "Reading the portal's list";
+  if (name === "send_message") return fa ? "فرستادن پیام به همکار" : "Writing to a colleague";
   if (name === "read_file" || name === "import_companies") return fa ? `خواندن ${String(args.name ?? args.file ?? "فایل")}` : `Reading ${String(args.name ?? args.file ?? "the file")}`;
   const [, action, thing] = /^(create|change)_(.+)$/.exec(name) ?? [null, null, String(args.what ?? "")];
   const label = THINGS[thing as ThingName]?.label[fa ? "fa" : "en"];
@@ -632,7 +604,7 @@ function Off({ code, onRetry }: { code: string; onRetry: () => void }) {
   const { lang, can } = usePortal();
   const fa = lang === "fa";
   const notSet = code === "off" || code === "demo";
-  const title = notSet ? (fa ? "دستیار هنوز به سرویس هوش مصنوعی وصل نیست" : "The assistant isn't connected to an AI service yet") : problems[(codes.includes(code as AskProblem) || code === "offline" ? code : "failed") as AskProblem][lang];
+  const title = notSet ? (fa ? "دستیار هنوز به سرویس هوش مصنوعی وصل نیست" : "The assistant isn't connected to an AI service yet") : problems[(CODES.includes(code as AskProblem) || code === "offline" ? code : "failed") as AskProblem][lang];
   const hint =
     code === "demo"
       ? fa

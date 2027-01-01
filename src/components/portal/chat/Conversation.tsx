@@ -5,28 +5,43 @@ import {
   Bell,
   BellOff,
   Bot,
+  CheckCheck,
   Copy,
   CornerUpLeft,
   Hash,
   Info,
+  ListTodo,
   Lock,
   Pencil,
+  RotateCcw,
+  Square,
   Trash2,
+  X,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { handOver } from "@/lib/assistant/hand-over";
 import { attachmentsOf, groupMessages, splitBody, type ChatAttachment } from "@/lib/portal/chat";
+import { assistantOf, QUESTION, seenMessage, TASK, waitingMessage, withoutMark } from "@/lib/portal/chat-ai";
 import { localDayKey, num, time, weekdayDate } from "@/lib/portal/format";
-import type { ChatMessage, StaffMember } from "@/lib/portal/types";
+import { newId } from "@/lib/portal/store";
+import type { ChatMessage, StaffMember, Task } from "@/lib/portal/types";
+import { useAssistantLink } from "../assistant/useAssistantLink";
+import { problems } from "../assistant/words";
 import { useExhibition } from "../ExhibitionProvider";
 import { personName, StaffAvatar } from "../people";
 import { useCollection, usePortal } from "../PortalProvider";
+import { TaskForm, type TaskPreset } from "../tasks/TaskForm";
 import { Button, IconButton, Skeleton } from "../ui";
+import { AiStar, AssistantAvatar } from "./AiStar";
 import { AttachmentView } from "./AttachmentView";
 import { ChannelDetails } from "./ChannelDetails";
 import { Composer } from "./Composer";
+import { RequestCard } from "./RequestCard";
 import type { ChatRoom } from "./useChat";
+import { useChatAssistant } from "./useChatAssistant";
 
 const DAY = 86_400_000;
 
@@ -44,8 +59,9 @@ export function mentionName(s: Pick<StaffMember, "display_name" | "email">) {
 }
 
 export function Conversation({ room, onBack }: { room: ChatRoom; onBack: () => void }) {
-  const { lang, user, store } = usePortal();
+  const { lang, user, store, can } = usePortal();
   const x = useExhibition();
+  const router = useRouter();
   const fa = lang === "fa";
   const { channel, member } = room;
   const messages = useCollection("chat_messages", { column: "channel_id", value: channel.id });
@@ -55,6 +71,11 @@ export function Conversation({ room, onBack }: { room: ChatRoom; onBack: () => v
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [request, setRequest] = useState<TaskPreset | null>(null);
+  const [words, setWords] = useState<{ text: string } | null>(null);
+  const aiOn = useAssistantLink().state === "on";
+  const ai = useChatAssistant(channel.id, messages.rows);
   // Where "new messages" starts: the read marker when the conversation was opened.
   const [readMark] = useState(() => (member && member.unread_count > 0 ? member.last_read_at : null));
   const scroller = useRef<HTMLDivElement>(null);
@@ -67,6 +88,11 @@ export function Conversation({ room, onBack }: { room: ChatRoom; onBack: () => v
   );
   const byId = useMemo(() => new Map(messages.rows.map((m) => [m.id, m])), [messages.rows]);
   const days = useMemo(() => groupMessages(messages.rows), [messages.rows]);
+  // An answer right under its question needs no quote of it.
+  const plainAnswers = useMemo(() => {
+    const line = days.flatMap((d) => d.runs.flatMap((r) => r.messages));
+    return new Set(line.filter((m, i) => i > 0 && assistantOf(m) && m.reply_to === line[i - 1].id).map((m) => m.id));
+  }, [days]);
   const dividerAt = useMemo(() => {
     if (!readMark) return null;
     for (const d of days) for (const run of d.runs) if (run.messages[0].created_at > readMark && run.messages[0].author_id !== user.id) return run.key;
@@ -100,11 +126,61 @@ export function Conversation({ room, onBack }: { room: ChatRoom; onBack: () => v
       return;
     }
     if (stick.current) el.scrollTop = el.scrollHeight;
-  }, [messages.rows, messages.status]);
+  }, [messages.rows, messages.status, ai.now?.state]);
+  const retry = async () => {
+    if (!ai.now) return;
+    const { about, question, replyTo: to, draft } = ai.now;
+    const text = await ai.ask({ about, question, replyTo: to, draft });
+    if (text && draft) setWords({ text });
+  };
   const onScroll = useCallback(() => {
     const el = scroller.current;
     if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
   }, []);
+
+  // Seen, waiting and asking only make sense where exactly two people talk.
+  const partner = channel.kind === "direct" && room.partner && room.partner.id !== user.id ? room.partner : null;
+  const partnerRead = partner ? channelMembers.rows.find((m) => m.staff_id === partner.id)?.last_read_at : null;
+  const seen = useMemo(() => (partner ? seenMessage(messages.rows, user.id, partnerRead) : null), [messages.rows, user.id, partner, partnerRead]);
+  const waiting = useMemo(() => (partner ? waitingMessage(messages.rows) : null), [messages.rows, partner]);
+
+  /** The AI writes a reply into the box; the person reads, changes and sends it. */
+  const suggest = async (m: ChatMessage) => {
+    const text = await ai.ask({ about: user.id, question: null, replyTo: m.id, draft: true });
+    if (text) setWords({ text });
+  };
+  const giveToAssistant = (m: ChatMessage) => {
+    const name = m.author_id ? personName(x.staffById.get(m.author_id), lang) : (m.bot_name ?? "");
+    const text = withoutMark(m.body);
+    // Only put in the box: a colleague wrote these words, so the person decides what becomes of them.
+    handOver(m.author_id === user.id ? text : fa ? `${name} نوشته است: «${text}»\n` : `${name} wrote: “${text}”\n`, false);
+    router.push(`/${lang}/staff/assistant`);
+  };
+  const makeTask = (m: ChatMessage) => {
+    const line = withoutMark(m.body).replace(/\s+/g, " ").trim();
+    const mine = m.author_id === user.id;
+    setRequest({ title: line.length > 120 ? `${line.slice(0, 117)}…` : line, people: partner ? [mine ? partner.id : user.id] : m.mentions.filter((id) => x.staffById.get(id)?.status === "active") });
+  };
+  /** A request is a task; the message in the chat shows it and how far it is. */
+  const postRequests = async (made: Array<Pick<Task, "id" | "title" | "assignee_id">>) => {
+    stick.current = true;
+    for (const t of made) {
+      const who = t.assignee_id ? personName(x.staffById.get(t.assignee_id), lang) : null;
+      await store.insert("chat_messages", {
+        id: newId(),
+        channel_id: channel.id,
+        author_id: user.id,
+        body: who ? (fa ? `درخواست از ${who}: ${t.title}` : `Request to ${who}: ${t.title}`) : fa ? `درخواست: ${t.title}` : `Request: ${t.title}`,
+        mentions: [],
+        attachments: [],
+        reply_to: null,
+        entity_type: TASK,
+        entity_id: t.id,
+        link: `/staff/tasks/${t.id}`,
+        created_at: new Date().toISOString(),
+      });
+    }
+  };
 
   const memberCount = channelMembers.rows.length;
   const canPost = !channel.archived_at;
@@ -190,6 +266,11 @@ export function Conversation({ room, onBack }: { room: ChatRoom; onBack: () => v
                       editing={editing}
                       onEdit={setEditing}
                       onReply={(m) => setReplyTo(m)}
+                      onTask={can.edit && canPost ? makeTask : undefined}
+                      onSuggest={aiOn && canPost ? suggest : undefined}
+                      onAssistant={aiOn ? giveToAssistant : undefined}
+                      seen={seen}
+                      plainAnswers={plainAnswers}
                     />
                   </Fragment>
                 );
@@ -197,6 +278,44 @@ export function Conversation({ room, onBack }: { room: ChatRoom; onBack: () => v
             </Fragment>
           ))
         )}
+        {ai.now ? (
+          <div className="flex items-center gap-2.5 py-2 sm:gap-3" role="status" data-ai-writing>
+            <AssistantAvatar staff={x.staffById.get(ai.now.about)} size={36} />
+            {ai.now.state === "writing" ? (
+              <>
+                <span className="text-sm text-p-ink-2">
+                  {ai.now.draft ? (fa ? "دستیار در حال نوشتن پیشنهاد پاسخ" : "The assistant is writing a reply for you") : assistantName(ai.now.about, user.id, x.staffById, lang) + (fa ? " در حال نوشتن" : " is writing")}
+                </span>
+                <span className="ai-dots" aria-hidden>
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <IconButton size="sm" label={fa ? "توقف" : "Stop"} onClick={ai.now.stop}>
+                  <Square className="size-3.5" />
+                </IconButton>
+              </>
+            ) : (
+              <>
+                <span className="min-w-0 flex-1 text-sm text-p-ink-2">{problems[ai.now.problem ?? "failed"][lang]}</span>
+                <Button size="sm" tone="quiet" icon={<RotateCcw className="size-3.5" />} onClick={() => void retry()}>
+                  {fa ? "دوباره" : "Again"}
+                </Button>
+                <IconButton size="sm" label={fa ? "بستن" : "Dismiss"} onClick={ai.dismiss}>
+                  <X className="size-4" />
+                </IconButton>
+              </>
+            )}
+          </div>
+        ) : aiOn && canPost && partner && waiting && messages.status !== "loading" ? (
+          <div className="flex flex-wrap gap-2 py-1.5 ps-[46px] sm:ps-12" data-next-step>
+            {waiting.author_id === user.id && !assistantOf(waiting) ? (
+              <Chip onClick={() => { stick.current = true; void ai.ask({ about: partner.id, question: withoutMark(waiting.body), replyTo: waiting.id }); }}>{fa ? `از دستیار ${personName(partner, lang)} بپرس` : `Ask ${personName(partner, lang)}'s assistant`}</Chip>
+            ) : waiting.author_id === partner.id ? (
+              <Chip onClick={() => void suggest(waiting)}>{fa ? "پیشنهاد پاسخ" : "Suggest a reply"}</Chip>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {/* Composer */}
@@ -212,6 +331,11 @@ export function Conversation({ room, onBack }: { room: ChatRoom; onBack: () => v
             setReplyTo(null);
           }}
           joinFirst={!member && channel.kind === "channel"}
+          asking={aiOn ? asking : null}
+          onAsking={aiOn ? setAsking : undefined}
+          onQuestion={(question, about, messageId) => void ai.ask({ about, question, replyTo: messageId })}
+          onRequest={can.edit ? () => setRequest({ people: partner ? [partner.id] : [], request: true }) : undefined}
+          words={words}
         />
       ) : (
         <div className="border-t border-p-line bg-p-surface p-3 text-center text-sm text-p-ink-3">
@@ -219,6 +343,7 @@ export function Conversation({ room, onBack }: { room: ChatRoom; onBack: () => v
         </div>
       )}
 
+      <TaskForm open={request !== null} onClose={() => setRequest(null)} preset={request ?? undefined} onMade={(made) => void postRequests(made)} />
       <ChannelDetails open={details} onClose={() => setDetails(false)} room={room} members={channelMembers.rows} onLeft={onBack} />
     </div>
   );
@@ -253,7 +378,27 @@ type RunProps = {
   editing: string | null;
   onEdit: (id: string | null) => void;
   onReply: (m: ChatMessage) => void;
+  onTask?: (m: ChatMessage) => void;
+  onSuggest?: (m: ChatMessage) => void;
+  onAssistant?: (m: ChatMessage) => void;
+  /** The newest of my messages the other person has read. */
+  seen: string | null;
+  plainAnswers: ReadonlySet<string>;
 };
+
+function assistantName(owner: string, me: string, staffById: ReadonlyMap<string, StaffMember>, lang: "fa" | "en") {
+  const name = personName(staffById.get(owner), lang);
+  return lang === "fa" ? `دستیار ${owner === me ? "من" : name}` : owner === me ? "My assistant" : `${name}'s assistant`;
+}
+
+function Chip({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="ai-chip inline-flex min-h-9 items-center gap-1.5 rounded-full border border-p-line bg-p-surface px-3 text-[13px] font-medium text-p-ink-2 shadow-[var(--p-shadow)] transition-colors hover:text-p-ink">
+      <AiStar className="size-4" />
+      {children}
+    </button>
+  );
+}
 
 /** Back-to-back messages from one sender, under one name and picture. */
 function Run({ messages, ...rest }: RunProps) {
@@ -263,7 +408,10 @@ function Run({ messages, ...rest }: RunProps) {
   const author = first.author_id ? (staffById.get(first.author_id) ?? null) : null;
   const isBot = !first.author_id;
   const mine = first.author_id === user.id;
-  const name = isBot ? (first.bot_name ?? (lang === "fa" ? "سامانه" : "System")) : personName(author, lang);
+  const fa = lang === "fa";
+  // Words of an assistant: the picture is its person's, with a star, and whoever asked stands beside it.
+  const owner = assistantOf(first);
+  const name = owner ? assistantName(owner, user.id, staffById, lang) : isBot ? (first.bot_name ?? (fa ? "سامانه" : "System")) : personName(author, lang);
   return (
     <div className="group/run flex gap-2.5 py-1.5 sm:gap-3">
       <div className="w-9 shrink-0 pt-0.5">
@@ -271,14 +419,18 @@ function Run({ messages, ...rest }: RunProps) {
           <span className="grid size-9 place-items-center rounded-full bg-p-gold-soft text-p-gold">
             <Bot className="size-5" />
           </span>
+        ) : owner ? (
+          <AssistantAvatar staff={staffById.get(owner)} size={36} />
         ) : (
           <StaffAvatar staff={author} size={36} />
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-2">
-          <span className={cn("text-sm font-bold", mine ? "text-p-brand" : "text-p-ink")}>{name}</span>
-          {isBot ? <span className="rounded-md bg-p-gold-soft px-1.5 py-px text-[10px] font-bold text-p-gold">{lang === "fa" ? "دستیار" : "Bot"}</span> : null}
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <span className={cn("text-sm font-bold", mine && !owner ? "text-p-brand" : "text-p-ink")}>{name}</span>
+          {isBot ? <span className="rounded-md bg-p-gold-soft px-1.5 py-px text-[10px] font-bold text-p-gold">{fa ? "دستیار" : "Bot"}</span> : null}
+          {owner ? <span className="rounded-md bg-p-violet-soft px-1.5 py-px text-[10px] font-bold text-p-violet">{fa ? "هوش مصنوعی" : "AI"}</span> : null}
+          {owner && owner !== first.author_id ? <span className="text-[11px] text-p-ink-3">{fa ? `به درخواست ${mine ? "شما" : personName(author, lang)}` : `asked by ${mine ? "you" : personName(author, lang)}`}</span> : null}
           <span className="text-[11px] text-p-ink-3">{time(lang, first.created_at)}</span>
         </div>
         <div className="grid gap-0.5">
@@ -291,17 +443,47 @@ function Run({ messages, ...rest }: RunProps) {
   );
 }
 
-function MessageLine({ message: m, mine, people, byId, selected, onSelect, editing, onEdit, onReply }: Omit<RunProps, "messages"> & { message: ChatMessage; mine: boolean }) {
-  const { lang, store, can, toast } = usePortal();
+function MessageLine({ message: m, mine, people, byId, selected, onSelect, editing, onEdit, onReply, onTask, onSuggest, onAssistant, seen, plainAnswers }: Omit<RunProps, "messages"> & { message: ChatMessage; mine: boolean }) {
+  const { lang, store, can, toast, user } = usePortal();
   const { staffById } = useExhibition();
   const fa = lang === "fa";
   const files = attachmentsOf(m.attachments);
   const removed = Boolean(m.deleted_at);
-  const quoted = m.reply_to ? byId.get(m.reply_to) : undefined;
+  const quoted = m.reply_to && !plainAnswers.has(m.id) ? byId.get(m.reply_to) : undefined;
+  const quotedOwner = quoted ? assistantOf(quoted) : null;
   const isSelected = selected === m.id;
-  const canRemove = !removed && (mine || can.manage);
+  const card = m.entity_type === TASK && Boolean(m.entity_id) && !removed;
+  const owner = assistantOf(m);
+  const body = owner ? withoutMark(m.body) : m.body;
 
   if (editing === m.id) return <EditBox message={m} onDone={() => onEdit(null)} />;
+
+  const act = (run: () => void) => () => {
+    run();
+    onSelect(null);
+  };
+  const actions: Array<{ label: string; icon: React.ReactNode; run: () => void; danger?: boolean }> = removed
+    ? []
+    : [
+        { label: fa ? "پاسخ" : "Reply", icon: <CornerUpLeft className="size-4" />, run: act(() => onReply(m)) },
+        ...(onSuggest && !mine && m.author_id && body ? [{ label: fa ? "پیشنهاد پاسخ" : "Suggest a reply", icon: <AiStar className="size-4" />, run: act(() => onSuggest(m)) }] : []),
+        ...(onTask && !card && m.kind === "text" && body ? [{ label: fa ? "تبدیل به کار" : "Make it a task", icon: <ListTodo className="size-4" />, run: act(() => onTask(m)) }] : []),
+        ...(onAssistant && !card && body ? [{ label: fa ? "سپردن به دستیار" : "Give to the assistant", icon: <AiStar className="size-4" />, run: act(() => onAssistant(m)) }] : []),
+        ...(body ? [{ label: fa ? "کپی" : "Copy", icon: <Copy className="size-4" />, run: act(() => void navigator.clipboard?.writeText(body).then(() => toast(fa ? "کپی شد" : "Copied"))) }] : []),
+        ...(mine && m.kind === "text" && !owner && !card ? [{ label: fa ? "ویرایش" : "Edit", icon: <Pencil className="size-4" />, run: act(() => onEdit(m.id)) }] : []),
+        ...(mine || can.manage
+          ? [
+              {
+                label: fa ? "حذف" : "Remove",
+                icon: <Trash2 className="size-4" />,
+                danger: true,
+                run: act(() => {
+                  if (window.confirm(fa ? "این پیام حذف شود؟" : "Remove this message?")) void store.update("chat_messages", m.id, { deleted_at: new Date().toISOString() });
+                }),
+              },
+            ]
+          : []),
+      ];
 
   return (
     <div
@@ -314,14 +496,16 @@ function MessageLine({ message: m, mine, people, byId, selected, onSelect, editi
       {quoted ? (
         <div className="mb-1 mt-0.5 border-s-2 border-p-brand/60 ps-2 text-xs text-p-ink-3">
           <span className="font-semibold text-p-ink-2">
-            {quoted.author_id ? personName(staffById.get(quoted.author_id), lang) : (quoted.bot_name ?? "")}
+            {quotedOwner ? assistantName(quotedOwner, user.id, staffById, lang) : quoted.author_id ? personName(staffById.get(quoted.author_id), lang) : (quoted.bot_name ?? "")}
           </span>
-          <span className="line-clamp-1">{quoted.deleted_at ? (fa ? "پیام حذف شد" : "Message removed") : quoted.body || "📎"}</span>
+          <span className="line-clamp-1">{quoted.deleted_at ? (fa ? "پیام حذف شد" : "Message removed") : withoutMark(quoted.body) || "📎"}</span>
         </div>
       ) : null}
 
       {removed ? (
         <p className="text-sm italic text-p-ink-3">{fa ? "این پیام حذف شد" : "This message was removed"}</p>
+      ) : card ? (
+        <RequestCard message={m} />
       ) : m.kind === "alert" ? (
         <div className="my-0.5 rounded-xl border border-p-danger/30 bg-p-danger-soft/60 px-3 py-2">
           <Body text={m.body} people={people} />
@@ -331,8 +515,16 @@ function MessageLine({ message: m, mine, people, byId, selected, onSelect, editi
             </Link>
           ) : null}
         </div>
-      ) : m.body ? (
-        <Body text={m.body} people={people} />
+      ) : body ? (
+        <>
+          {m.entity_type === QUESTION && m.entity_id ? (
+            <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-p-violet">
+              <AiStar className="size-3.5" />
+              {fa ? `سوال از ${m.entity_id === m.author_id ? "دستیار" : assistantName(m.entity_id, user.id, staffById, lang)}` : `To ${m.entity_id === m.author_id ? "the assistant" : assistantName(m.entity_id, user.id, staffById, lang)}`}
+            </span>
+          ) : null}
+          <Body text={body} people={people} />
+        </>
       ) : null}
 
       {files.length && !removed ? (
@@ -343,48 +535,38 @@ function MessageLine({ message: m, mine, people, byId, selected, onSelect, editi
         </div>
       ) : null}
       {m.edited_at && !removed ? <span className="text-[11px] text-p-ink-3">{fa ? "(ویرایش شد)" : "(edited)"}</span> : null}
+      {seen === m.id ? (
+        <span className="flex items-center gap-1 text-[11px] text-p-ink-3" data-seen>
+          <CheckCheck className="size-3.5 text-p-info" />
+          {fa ? "دیده شد" : "Seen"}
+        </span>
+      ) : null}
 
-      {!removed ? (
+      {/* Tapped: every action with its name. Under the mouse: the same as small signs. */}
+      {isSelected && actions.length ? (
+        <div className="animate-fade my-1.5 flex flex-wrap gap-1.5" onClick={(e) => e.stopPropagation()} data-message-actions>
+          {actions.map((a) => (
+            <button
+              key={a.label}
+              type="button"
+              onClick={a.run}
+              className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-p-line bg-p-surface px-2.5 text-[13px] font-medium shadow-[var(--p-shadow)]", a.danger ? "text-p-danger" : "text-p-ink-2 hover:text-p-ink")}
+            >
+              {a.icon}
+              {a.label}
+            </button>
+          ))}
+        </div>
+      ) : actions.length ? (
         <div
-          className={cn(
-            "absolute -top-4 end-1 z-[2] flex gap-0.5 rounded-xl border border-p-line bg-p-surface p-0.5 shadow-[var(--p-shadow)] transition-opacity",
-            isSelected ? "opacity-100" : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100",
-          )}
+          className="pointer-events-none absolute -top-4 end-1 z-[2] hidden gap-0.5 rounded-xl border border-p-line bg-p-surface p-0.5 opacity-0 shadow-[var(--p-shadow)] transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:hover)]:flex"
           onClick={(e) => e.stopPropagation()}
         >
-          <IconButton size="sm" label={fa ? "پاسخ" : "Reply"} onClick={() => { onReply(m); onSelect(null); }}>
-            <CornerUpLeft className="size-4" />
-          </IconButton>
-          {m.body ? (
-            <IconButton
-              size="sm"
-              label={fa ? "کپی" : "Copy"}
-              onClick={() => {
-                void navigator.clipboard?.writeText(m.body).then(() => toast(fa ? "کپی شد" : "Copied"));
-                onSelect(null);
-              }}
-            >
-              <Copy className="size-4" />
+          {actions.map((a) => (
+            <IconButton key={a.label} size="sm" label={a.label} className={a.danger ? "text-p-danger" : undefined} onClick={a.run}>
+              {a.icon}
             </IconButton>
-          ) : null}
-          {mine && m.kind === "text" ? (
-            <IconButton size="sm" label={fa ? "ویرایش" : "Edit"} onClick={() => { onEdit(m.id); onSelect(null); }}>
-              <Pencil className="size-4" />
-            </IconButton>
-          ) : null}
-          {canRemove ? (
-            <IconButton
-              size="sm"
-              label={fa ? "حذف" : "Remove"}
-              className="text-p-danger"
-              onClick={() => {
-                if (window.confirm(fa ? "این پیام حذف شود؟" : "Remove this message?")) void store.update("chat_messages", m.id, { deleted_at: new Date().toISOString() });
-                onSelect(null);
-              }}
-            >
-              <Trash2 className="size-4" />
-            </IconButton>
-          ) : null}
+          ))}
         </div>
       ) : null}
     </div>

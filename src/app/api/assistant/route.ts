@@ -1,6 +1,6 @@
-import { assistantPrompt } from "@/lib/assistant/prompt";
+import { assistantPrompt, chatPrompt } from "@/lib/assistant/prompt";
 import { askProviders, ProviderError, providers, readMessages } from "@/lib/assistant/provider";
-import { toolDefinitions, type Asker } from "@/lib/assistant/spec";
+import { chatToolDefinitions, toolDefinitions, type Asker } from "@/lib/assistant/spec";
 import { getStaffSession } from "@/lib/platform/session";
 
 /**
@@ -8,6 +8,7 @@ import { getStaffSession } from "@/lib/platform/session";
  * returns its next message. It never touches the database. The portal page runs
  * the tools in the person's browser, under that person's own rights. Everyone on
  * the team may use it; what it offers to change depends on the person's role.
+ * Asked inside the team chat (place "chat") it can only look things up.
  *
  * Settings (docs/assistant.md): ASSISTANT_URL, ASSISTANT_MODEL, ASSISTANT_KEY,
  * and the same with ASSISTANT_BACKUP_ for a second service.
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
 
   const raw = await request.text();
   if (raw.length > MAX_BODY) return answer({ code: "too-long" }, 413);
-  let body: { messages?: unknown; lang?: unknown; exhibition?: { id?: unknown; name?: unknown } | null };
+  let body: { messages?: unknown; lang?: unknown; exhibition?: { id?: unknown; name?: unknown } | null; place?: unknown; about?: { id?: unknown; name?: unknown } | null; draft?: unknown };
   try {
     body = JSON.parse(raw) as typeof body;
   } catch {
@@ -73,18 +74,14 @@ export async function POST(request: Request) {
   }
   const messages = readMessages(body?.messages);
   if (!messages) return answer({ code: "failed" }, 400);
-  const { id, name } = body.exhibition ?? {};
   const oneLine = (v: string) => v.replace(/[\r\n"]+/g, " ").slice(0, 200);
-  const system = assistantPrompt({
-    lang: body.lang === "en" ? "en" : "fa",
-    name: oneLine(a.name),
-    role: a.role,
-    departments: a.departments,
-    exhibition: typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id) && typeof name === "string" ? { id, name: oneLine(name) } : null,
-  });
+  const named = (v: { id?: unknown; name?: unknown } | null | undefined) => (typeof v?.id === "string" && /^[0-9a-f-]{36}$/i.test(v.id) && typeof v.name === "string" ? { id: v.id, name: oneLine(v.name) } : null);
+  const who = { lang: body.lang === "en" ? ("en" as const) : ("fa" as const), name: oneLine(a.name), role: a.role, exhibition: named(body.exhibition) };
+  const chat = body.place === "chat";
+  const system = chat ? chatPrompt({ ...who, about: named(body.about), draft: body.draft === true }) : assistantPrompt({ ...who, departments: a.departments });
 
   try {
-    return answer(await askProviders(list, system, messages, toolDefinitions(a), request.signal));
+    return answer(await askProviders(list, system, messages, chat ? chatToolDefinitions() : toolDefinitions(a), request.signal));
   } catch (error) {
     const problem = error instanceof ProviderError ? error.problem : "failed";
     // A refused key is the office's to fix; the person sees that the assistant isn't connected.

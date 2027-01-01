@@ -38,6 +38,10 @@ export function attachmentsOf(value: unknown): ChatAttachment[] {
   );
 }
 
+/** Messages of an assistant stand on their own, also beside those of the person who asked for them. */
+const speaker = (m: { author_id: string | null; bot_name: string | null; entity_type?: string | null; entity_id?: string | null }) =>
+  !m.author_id ? `bot:${m.bot_name ?? ""}` : m.entity_type === "assistant" ? `ai:${m.entity_id ?? m.author_id}:${m.author_id}` : m.author_id;
+
 /** The short line shown under a conversation's name. */
 export function chatPreview(body: string, attachments: unknown) {
   const text = body.trim().replace(/\s+/g, " ");
@@ -110,7 +114,7 @@ function dayOf(iso: string) {
  * Messages in time order, grouped by local day, with back-to-back messages
  * from the same sender (within five minutes) folded under one name.
  */
-export function groupMessages<M extends Pick<MessageLike, "id" | "author_id" | "bot_name" | "kind" | "created_at">>(messages: readonly M[]) {
+export function groupMessages<M extends Pick<MessageLike, "id" | "author_id" | "bot_name" | "kind" | "created_at"> & { entity_type?: string | null; entity_id?: string | null }>(messages: readonly M[]) {
   const sorted = [...messages].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
   const days: DayGroup<M>[] = [];
   for (const m of sorted) {
@@ -120,7 +124,7 @@ export function groupMessages<M extends Pick<MessageLike, "id" | "author_id" | "
       group = { day, runs: [] };
       days.push(group);
     }
-    const author = m.author_id ?? `bot:${m.bot_name ?? ""}`;
+    const author = speaker(m);
     const run = group.runs.at(-1);
     const previous = run?.messages.at(-1);
     const joins =

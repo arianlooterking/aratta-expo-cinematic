@@ -407,27 +407,43 @@ export const LESSONS: Lesson[] = [
           en: "In a group, type @ and pick a name, and that person gets their own alert. Do this when you need an answer from one person.",
         },
       },
+      {
+        target: "chat-write",
+        title: { fa: "درخواست از همکار", en: "Ask a colleague for something" },
+        body: {
+          fa: "داخل هر گفتگو دکمه + را بزنید و «درخواست از همکار» را انتخاب کنید: چه می خواهید، از چه کسی، تا کی. درخواست مثل یک کارت در گفتگو می ماند و همه می بینند شروع شده یا تمام شده است.",
+          en: "Inside a chat tap + and choose “Ask a colleague for something”: what, from whom, by when. The request stays in the chat as a card, and everyone sees whether it is started or done.",
+        },
+      },
+      {
+        target: "chat-write",
+        title: { fa: "ستاره یعنی هوش مصنوعی", en: "The star means AI" },
+        body: {
+          fa: "ستاره کنار جای نوشتن را بزنید و از دستیار بپرسید؛ جواب همان جا می آید. اگر همکاری جواب نداد، از دستیار او بپرسید کارش به کجا رسیده. پیامی که کنار عکسش ستاره دارد را هوش مصنوعی نوشته، نه خود آن شخص.",
+          en: "Tap the star beside the box and ask the assistant; the answer comes right there. If a colleague doesn't answer, ask their assistant how their work is going. A message with a star on the picture was written by AI, not by that person.",
+        },
+      },
     ],
     quiz: [
       {
-        ask: { fa: "در گروه از یک همکار سوالی دارید و جوابش فوری است. چه می کنید؟", en: "You need a quick answer from one person in a group. What do you do?" },
-        options: [
-          { fa: "پیام را ده بار می فرستم", en: "Send it ten times" },
-          { fa: "نامش را با @ می آورم", en: "Call them with @" },
-          { fa: "صبر می کنم خودش ببیند", en: "Wait until they see it" },
-        ],
-        answer: 1,
-        why: { fa: "با @ برای همان نفر خبر می رود.", en: "With @, that person gets an alert." },
-      },
-      {
         ask: { fa: "کاری به کسی می سپارید که نباید فراموش شود. گفتگو کافی است؟", en: "You give someone a job that must not be forgotten. Is chat enough?" },
         options: [
-          { fa: "نه، بهتر است آن را در «کارها» هم بسازم", en: "No, better make it a task too" },
+          { fa: "نه، با «درخواست از همکار» آن را به کار تبدیل می کنم", en: "No, I make it a request, so it becomes a task" },
           { fa: "بله، پیام همیشه کافی است", en: "Yes, a message is always enough" },
           { fa: "بهتر است هیچ جا ننویسم", en: "Better not write it at all" },
         ],
         answer: 0,
         why: { fa: "پیام در گفتگو بالا می رود و گم می شود؛ کار با مهلت می ماند.", en: "Messages scroll away; a task stays, with its deadline." },
+      },
+      {
+        ask: { fa: "پیامی آمده که روی عکس رضا یک ستاره دارد. چه کسی آن را نوشته است؟", en: "A message shows a star on a colleague's picture. Who wrote it?" },
+        options: [
+          { fa: "خود رضا", en: "The colleague" },
+          { fa: "مدیر", en: "The manager" },
+          { fa: "دستیار هوش مصنوعی او", en: "Their AI assistant" },
+        ],
+        answer: 2,
+        why: { fa: "دستیار فقط چیزی را می گوید که در سامانه هست. تصمیم و قول با خود رضاست.", en: "The assistant only says what the portal shows. Decisions and promises are the person's." },
       },
     ],
     practice: {
@@ -449,6 +465,14 @@ export const LESSONS: Lesson[] = [
         body: {
           fa: "مثلا: «با شرکت فلان تماس گرفتم، دوشنبه دوباره زنگ بزنم». دستیار خودش تماس و پیگیری را ثبت می کند. چند کار را هم می شود در یک پیام گفت.",
           en: "For example: “I called this company, call again on Monday”. The assistant logs the call and the follow-up. You can say several jobs in one message.",
+        },
+      },
+      {
+        target: "assistant-box",
+        title: { fa: "از همکار هم می پرسد", en: "It asks colleagues too" },
+        body: {
+          fa: "بنویسید «از سارا بپرس فهرست تجهیزات کی آماده است». دستیار پیام را با ستاره برای او می فرستد و جواب در گفتگوی تیم می آید.",
+          en: "Write “ask Sara when the furniture list is ready”. The assistant sends her the message, marked with a star, and the answer arrives in the team chat.",
         },
       },
       {

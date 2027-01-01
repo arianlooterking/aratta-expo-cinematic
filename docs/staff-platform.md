@@ -110,19 +110,46 @@ account that first used Google can be given a password later and keeps both.
 
 ## Everyday work
 
-- **Members and viewers open on My work** (`MyHome.tsx`): their own tasks in the
-  order they are due, each with **Start**, **Done** and **I'm stuck**; problems
-  given to them; follow-ups due; the booths they look after; and tasks nobody
-  has yet, which they can take. The exhibition overview is one link away.
+- **Everyone opens on My desk** (`MyHome.tsx`): their own tasks in the order they
+  are due, each with **Start**, **Done** and **I'm stuck**; problems given to
+  them; follow-ups due; the booths they look after; tasks nobody has yet. Below
+  that what waits in their own section, then what other sections need help with,
+  one of each in turn. A switch at the top opens the exhibition overview.
+- **Each person arranges their page**: cards move, hide and come back, sections
+  are chosen, and the pages they open most stand as shortcuts. The page also
+  offers a change when their use suggests one ("you open the store room every
+  day, put it here?"). That is counting, not AI. The arrangement and the counts
+  stay on the device (`aratta.portal.home.*`, `aratta.portal.usage.*`).
+  The rules are in `src/lib/portal/home-feed.ts`.
 - **I'm stuck** asks what is in the way, saves it as a note on the task and
   marks the task as blocked. The one who gave it is notified.
-- **Managers open on the overview**, which shows who has work and who doesn't.
+- **The overview** shows managers who has work and who doesn't.
   **Give work** is there, on every row of the team page and on each profile:
   what (ready-made jobs for the phase of the exhibition, or typed), who (several
   people get a task each) and by when.
 - Every task has notes. The one doing it and the one who gave it are notified.
 - The team page lists colleagues without a department and sets one with a tap;
   Sales and Finance also open the invoices.
+
+## Spaces nobody pays for
+
+A free booth on the hall map can be marked **our own space** (organisers' office,
+reception, meeting room, store, prayer room and so on) or **given free of charge**
+(charity, public body, sponsor, guest), with a name. Such a booth is closed for
+sale, has its own colour and place in the legend, and counts neither as free nor
+as sold. It is a `blocked` booth whose `zone` says what it is for
+(`src/lib/portal/space-use.ts`), so the database needed no change. Whoever may
+change booths may set it; a booth that belongs to a company can't be marked.
+
+## On the home screen
+
+The portal installs as an app from the browser: one tap on Android, three steps
+in Safari on an iPhone. The first page offers it on phones and explains the steps
+(`components/native/InstallSteps.tsx`); inside Telegram or Instagram, where it
+can't be installed, it says to open the link in the browser. Opened from the home
+screen it has its own start picture, no browser bars, the number of unread
+messages and notices on its icon, and "refresh" in the person's menu. Alerts while
+it is closed come only to the store apps, not to this one.
 
 ## Getting around
 
@@ -490,6 +517,32 @@ apps load the same pages, so nothing extra is needed there).
   function sends to phones.
 - Booth problems (the red flag) post into #هشدارها automatically when the
   `problems` table exists.
+- **Requests**: **+** in a chat, then "ask a colleague for something" makes a task
+  and shows it in the conversation as a card with its state, its deadline and
+  Start and Done for whoever has it. Any message can be turned into a task.
+- In a conversation of two, "seen" stands under the last message the other has read.
+
+### The assistant in the chat
+
+Where the [AI assistant](assistant.md) is connected:
+
+- The **star** beside the box, or `@دستیار`, asks your own assistant. The answer
+  comes as a message everyone in that chat can read.
+- **A colleague's assistant** answers for someone who hasn't: what the portal
+  shows about their tasks and booths. It never decides, promises or gives a price
+  for them, and says when they have to answer themselves.
+- **Suggest a reply** writes a draft into the box. Nothing is sent by itself.
+- On its own page the assistant can **write to a colleague** when asked to.
+
+Words of an assistant show its person's picture with a star, the label "AI" and,
+when somebody else asked, by whose request. They are saved as a message of the
+person who asked (`entity_type = 'assistant'`, `entity_id` = whose assistant), so
+the database always knows who is behind it and its rules stay as they are
+(`src/lib/portal/chat-ai.ts`).
+
+Inside the chat the assistant can only look things up, in the browser and with the
+rights of the person who asks. It never sees website visitors' requests there. The
+last 20 messages of that conversation go to the AI service, and the box says so.
 
 ### AI agents in the chat
 

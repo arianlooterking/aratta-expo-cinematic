@@ -7,12 +7,13 @@ import { postSlug } from "../site-news.ts";
 import type { Answer, AnswerKey } from "../portal/answers.ts";
 import { cleanCell, companyKey, hasCompanyColumn, importRows, planSheet, readCompanies, splitKnown } from "../portal/company-import.ts";
 import { fromLocal, localDayKey, num } from "../portal/format.ts";
+import { ASSISTANT, withMark } from "../portal/chat-ai.ts";
 import { quantityPatch } from "../portal/furniture.ts";
 import { parseSpaceUse, spaceText, writeSpaceUse } from "../portal/space-use.ts";
 import type { AnyRow } from "../portal/store.ts";
 import type { PortalTable } from "../portal/types";
 import type { Attachment } from "./files.ts";
-import { columnOf, mayWrite, REPORTS, SPILL, THING_NAMES, THINGS, type Asker, type Field, type ThingName } from "./spec.ts";
+import { columnOf, MAX_MESSAGE, mayWrite, REPORTS, SPILL, THING_NAMES, THINGS, type Asker, type Field, type ThingName } from "./spec.ts";
 
 export type Op =
   | { kind: "insert"; table: PortalTable; row: AnyRow }
@@ -98,6 +99,8 @@ const HELD: Record<Hold, string> = {
 /** Stored as a moment; the day is kept at an hour inside the working day, as the forms do. */
 const HOURS: Record<string, string> = { due_at: "17:00", next_follow_up_at: "10:00" };
 export const FILE_MARK = "attachment:";
+/** Stands for the conversation with a colleague until it is opened at saving: "direct:<their id>". */
+export const DIRECT_MARK = "direct:";
 
 const filled = (v: Record<string, unknown>) => Object.keys(v).filter((k) => v[k] !== null && v[k] !== "");
 /** The day of a stored day or moment, written out in both calendars for the AI. */
@@ -274,7 +277,7 @@ export class Planner {
     if (s.visible) return "public";
     if (s.action === "import") return "list";
     if (this.steps.some((p) => p.state === "waiting" && s.needs.includes(p.id))) return "needs";
-    if (this.strangers && s.action === "change" && s.thing !== "website_request") return "visitor";
+    if (this.strangers && (s.thing === "message" || (s.action === "change" && s.thing !== "website_request"))) return "visitor";
     return this.saved.size >= AT_ONCE ? "many" : undefined;
   }
 
@@ -495,7 +498,7 @@ export class Planner {
   }
 
   private async lookUp(args: Record<string, unknown>) {
-    const what = args.what as ThingName;
+    const what = args.what as (typeof THING_NAMES)[number];
     if (!THING_NAMES.includes(what)) throw new Refusal(`what must be one of ${THING_NAMES.join(", ")}.`);
     const t = THINGS[what];
     const rows = (await this.rows(t.table)).filter((r) => (what !== "colleague" || r.status === "active") && (!own(r, "archived_at") || !r.archived_at));
@@ -587,6 +590,40 @@ export class Planner {
     return { summary, total: rows.length, rows: rows.slice(0, REPORT_ROWS).map(({ title, hint, value }) => ({ title, hint, value })) };
   }
 
+  private async sendMessage(args: Record<string, unknown>) {
+    const text = typeof args.text === "string" ? args.text.replace(/\r\n/g, "\n").trim() : "";
+    if (!text) throw new Refusal("text is needed.");
+    if (text.length > MAX_MESSAGE) throw new Refusal(`text is ${text.length} characters; the limit is ${MAX_MESSAGE}.`);
+    if (Boolean(args.to) === Boolean(args.channel)) throw new Refusal("Give either to, a colleague's id, or channel, the name of a channel.");
+    const me = this.ctx.user.id;
+    let channel: string;
+    let title: string;
+    if (args.to) {
+      const colleague = await this.find("colleague", args.to);
+      if (colleague.id === me) throw new Refusal("That is the person you work for. Say it in your answer.");
+      if (colleague.status !== "active") throw new Refusal("This colleague has no access to the portal now, so a message wouldn't be read. Tell the person.");
+      channel = DIRECT_MARK + colleague.id;
+      title = await this.nameOf("colleague", colleague);
+    } else {
+      const open = (await this.ctx.rows("chat_channels")).filter((c) => c.kind === "channel" && !c.archived_at);
+      const wanted = fold(args.channel).replace(/^#\s*/, "");
+      const found = open.find((c) => fold(c.name) === wanted || c.slug === wanted || c.id === args.channel);
+      if (!found) throw new Refusal(`There is no channel called ${JSON.stringify(args.channel)}. Channels: ${open.map((c) => c.name).join(", ") || "none"}.`);
+      channel = found.id;
+      title = `# ${found.name}`;
+    }
+    const row: AnyRow = { id: this.ctx.newId(), channel_id: channel, author_id: me, body: withMark(this.ctx.user.name, text), mentions: [], attachments: [], reply_to: null, entity_type: ASSISTANT, entity_id: me, created_at: this.now.toISOString() };
+    const step = await this.add({
+      thing: "message",
+      action: "create",
+      title,
+      changes: [{ label: this.fa ? "متن" : "Text", before: null, after: text }],
+      ops: [{ kind: "insert", table: "chat_messages", row }],
+      path: channel.startsWith(DIRECT_MARK) ? "/chat" : `/chat?c=${channel}`,
+    });
+    return this.told(step);
+  }
+
   private allow(thing: ThingName) {
     const { role, departments } = this.ctx.user;
     if (role && !mayWrite({ role, departments: departments ?? [] }, thing)) throw new Refusal(`This person's access doesn't include adding or changing ${THINGS[thing].label.en.toLowerCase()} records. Tell them to ask a manager.`);
@@ -604,6 +641,10 @@ export class Planner {
       if (name === "import_companies") {
         this.allow("company");
         return await this.importCompanies(a);
+      }
+      if (name === "send_message") {
+        this.allow("message");
+        return await this.sendMessage(a);
       }
       const m = /^(create|change)_(.+)$/.exec(name);
       const thing = m?.[2] as ThingName | undefined;

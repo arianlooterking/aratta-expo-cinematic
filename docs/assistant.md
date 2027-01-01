@@ -13,8 +13,8 @@ These few things wait for one tap, or a typed "yes":
 - anything visitors of the public website will see (a draft is saved at once),
 - a whole company list from a file,
 - everything after the 25th change of one message,
-- a change to an existing record after a website visitor's own words were read,
-  because a stranger could have written them for the assistant.
+- a change to an existing record, or a message to a colleague, after a website
+  visitor's own words were read, because a stranger could have written them for the assistant.
 
 ## Who can do what
 
@@ -35,10 +35,15 @@ since.
 | Public website | news | news, drafts, notices, with a picture | news, publish or unpublish |
 | Public website | exhibitions | exhibitions | dates, venue, listing, registration switch, website text |
 | Sales | companies, contacts, sales files, website requests | companies (also from an Excel or CSV list), contacts, sales files, conversations | the same, except conversations |
-| Operations | booths, furniture, stock, problems, tasks, colleagues | tasks, furniture lines, problems | booth status and owners, furniture, tasks, problems |
+| Operations | booths, furniture, stock, problems, tasks, colleagues | tasks, furniture lines, problems | booth status and owners, our own and free spaces, furniture, tasks, problems |
+| Team chat | nothing | a message to one colleague or an open channel, marked as the person's assistant | |
+
+The same assistant also answers inside the team chat, where it can only look things
+up: see "The assistant in the chat" in [staff-platform.md](staff-platform.md).
 
 It cannot touch invoices, payments, prices, staff access, passwords or the hall
-drawing. It cannot delete anything or write to customers. The fixed texts of the
+drawing. It cannot delete anything, write to customers or read the team chat on
+its own page. The fixed texts of the
 public pages (headlines, services, contact details) are in the code
 (`src/data/aratta-content.ts`), so neither the assistant nor the portal edits them.
 

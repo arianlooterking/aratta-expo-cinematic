@@ -43,7 +43,8 @@ export type ThingName =
   | "problem"
   | "news"
   | "website_request"
-  | "colleague";
+  | "colleague"
+  | "message";
 
 export type Thing = {
   table: PortalTable;
@@ -318,9 +319,23 @@ export const THINGS: Record<ThingName, Thing> = {
     change: false,
     fields: {},
   },
+  // Sent with its own tool, and never looked up: what colleagues write to each other stays theirs.
+  message: {
+    table: "chat_messages",
+    label: L("پیام به همکار", "Message to a colleague"),
+    area: "portal",
+    about: "A message in the team chat.",
+    names: [],
+    create: false,
+    change: false,
+    fields: {},
+  },
 };
 
-export const THING_NAMES = Object.keys(THINGS) as ThingName[];
+/** What can be looked up. */
+export const THING_NAMES = (Object.keys(THINGS) as ThingName[]).filter((t): t is Exclude<ThingName, "message"> => t !== "message");
+/** As long as a message of the assistant may be. */
+export const MAX_MESSAGE = 1500;
 
 /** Columns whose name for the AI differs from the database. */
 export const COLUMN: Record<string, string> = { sales_file_id: "deal_id", picture: "image_path", use: "zone" };
@@ -391,23 +406,28 @@ export function mayWrite(who: Asker, thing: ThingName): boolean {
 
 /** Whether this person may take a new one back: the database lets only managers delete most things. */
 export function mayTakeBack(who: Asker, thing: ThingName): boolean {
-  return mayWrite(who, thing) && (who.role !== "member" || thing === "news" || thing === "problem");
+  return mayWrite(who, thing) && (who.role !== "member" || thing === "news" || thing === "problem" || thing === "message");
 }
+
+const lookUpTool = (kinds: readonly ThingName[]) =>
+  tool(
+    "look_up",
+    `Find things in the portal. Use it before changing anything, to get ids and current values. Kinds: ${kinds.map((n) => `${n} (${THINGS[n].about.split(/[.:]/)[0]})`).join("; ")}.`,
+    {
+      what: { type: "string", enum: kinds, description: "What to look for." },
+      text: { type: "string", description: "Part of a name, code, phone or email, or of the company it belongs to. Leave out to list." },
+      where: { type: "object", description: 'Only rows with these exact values, such as {"stage":"won"}, {"company_id":"…"} or {"exhibition_id":"…"}.', additionalProperties: true },
+      limit: { type: "integer", description: "Up to 100, default 25." },
+    },
+    ["what"],
+  );
+const reportTool = () =>
+  tool("report", `The portal's own exact list for the exhibition that is open: ${REPORTS.map((r) => `${r.key} (${r.about})`).join(", ")}. Use it instead of counting look_up results.`, { about: { type: "string", enum: REPORTS.map((r) => r.key) } }, ["about"]);
 
 export function toolDefinitions(who: Asker = { role: "owner", departments: [] }): ToolDefinition[] {
   const out: ToolDefinition[] = [
-    tool(
-      "look_up",
-      `Find things in the portal. Use it before changing anything, to get ids and current values. Kinds: ${THING_NAMES.map((n) => `${n} (${THINGS[n].about.split(/[.:]/)[0]})`).join("; ")}.`,
-      {
-        what: { type: "string", enum: THING_NAMES, description: "What to look for." },
-        text: { type: "string", description: "Part of a name, code, phone or email, or of the company it belongs to. Leave out to list." },
-        where: { type: "object", description: 'Only rows with these exact values, such as {"stage":"won"}, {"company_id":"…"} or {"exhibition_id":"…"}.', additionalProperties: true },
-        limit: { type: "integer", description: "Up to 100, default 25." },
-      },
-      ["what"],
-    ),
-    tool("report", `The portal's own exact list for the exhibition that is open: ${REPORTS.map((r) => `${r.key} (${r.about})`).join(", ")}. Use it instead of counting look_up results.`, { about: { type: "string", enum: REPORTS.map((r) => r.key) } }, ["about"]),
+    lookUpTool(THING_NAMES),
+    reportTool(),
     tool("read_file", "Read more of a file the person attached.", {
       name: { type: "string", description: "The file's exact name." },
       from: { type: "integer", description: "Character to start from, default 0." },
@@ -420,6 +440,19 @@ export function toolDefinitions(who: Asker = { role: "owner", departments: [] })
         ]
       : []),
   ];
+  if (mayWrite(who, "message"))
+    out.push(
+      tool(
+        "send_message",
+        "Write to one colleague, or in a channel of the team chat. It arrives at once, marked as this person's assistant. Only when the person asks you to tell or ask somebody something. The answer comes in the chat, not to you. For work to be done, create_task is better: the colleague is notified and the work can be followed.",
+        {
+          to: { type: "string", description: "The id of a colleague, from look_up." },
+          channel: { type: "string", description: "Instead of to: the name of an open channel." },
+          text: { type: "string", description: `What to say, up to ${MAX_MESSAGE} characters, as the assistant of this person speaking to the colleague: "Sara asks whether …". Normally in Persian.` },
+        },
+        ["text"],
+      ),
+    );
   for (const name of THING_NAMES) {
     if (!mayWrite(who, name)) continue;
     const t = THINGS[name];
@@ -441,3 +474,9 @@ export function toolDefinitions(who: Asker = { role: "owner", departments: [] })
   }
   return out;
 }
+
+/** Not for answers in the team chat: strangers wrote these, and they hold visitors' phone numbers. */
+export const CHAT_CLOSED: readonly ThingName[] = ["website_request"];
+
+/** In the team chat the assistant only looks things up: others read along, and what they write must not change the portal. */
+export const chatToolDefinitions = (): ToolDefinition[] => [lookUpTool(THING_NAMES.filter((t) => !CHAT_CLOSED.includes(t))), reportTool()];
