@@ -1,7 +1,7 @@
 "use client";
 
 import { AtSign, ListTodo, Loader2, Paperclip, Plus, SendHorizontal, X } from "lucide-react";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { CHAT_MAX_FILE_BYTES, findMentions, mentionQuery, storageName, type ChatAttachment } from "@/lib/portal/chat";
 import { askedAssistant, QUESTION, withoutMark } from "@/lib/portal/chat-ai";
@@ -69,16 +69,18 @@ export function Composer({
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
 
-  const fill = useEffectEvent((given: string) => {
-    setText(given);
-    setCursor(given.length);
-    requestAnimationFrame(() => {
-      area.current?.focus();
-      area.current?.setSelectionRange(given.length, given.length);
-    });
-  });
+  const [filled, setFilled] = useState(words);
+  if (words !== filled) {
+    setFilled(words);
+    if (words) {
+      setText(words.text);
+      setCursor(words.text.length);
+    }
+  }
   useEffect(() => {
-    if (words) fill(words.text);
+    if (!words) return;
+    area.current?.focus();
+    area.current?.setSelectionRange(words.text.length, words.text.length);
   }, [words]);
 
   const withAssistants = Boolean(onAsking);
