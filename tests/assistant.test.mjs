@@ -686,3 +686,26 @@ test("a Word table reads row by row", () => {
   const xml = `<w:p><w:r><w:t>A</w:t></w:r></w:p><w:tbl><w:tr>${cell("1")}${cell("2")}</w:tr><w:tr>${cell("3")}${cell("4")}</w:tr></w:tbl><w:p><w:r><w:t>B</w:t></w:r></w:p>`;
   assert.equal(docxToText(xml), "A\n1 | 2\n3 | 4\nB");
 });
+
+test("a call with a follow-up is saved though logging it moves the sales file by itself", async () => {
+  const o = office(true);
+  const deal = o.t.deals[0];
+  const insert = o.tools.store.insert;
+  // The database does the same: a new conversation writes its follow-up into the sales file.
+  o.tools.store.insert = async (table, row) => {
+    const res = await insert(table, row);
+    if (table === "activities") o.t.deals = o.t.deals.map((d) => (d.id === row.deal_id ? { ...d, last_contact_at: NOW, next_follow_up_at: row.next_follow_up_at } : d));
+    return res;
+  };
+  const r = await o.planner.run("create_conversation", { company_id: deal.company_id, kind: "call", summary: "Wants A-12", next_follow_up_at: "1405-10-14" });
+  assert.equal(r.saved, true, JSON.stringify(r));
+  assert.equal(o.t.activities.length, 1);
+  assert.equal(o.t.deals[0].next_follow_up_at, o.t.activities[0].next_follow_up_at);
+  // Somebody else's change still stops it.
+  o.tools.store.insert = async (table, row) => {
+    const res = await insert(table, row);
+    if (table === "activities") o.t.deals = o.t.deals.map((d) => (d.id === row.deal_id ? { ...d, next_follow_up_at: "2030-01-01T00:00:00Z" } : d));
+    return res;
+  };
+  assert.ok((await o.planner.run("create_conversation", { company_id: deal.company_id, kind: "call", summary: "Again", next_follow_up_at: "1405-10-20" })).error);
+});

@@ -22,10 +22,11 @@ const same = (a: unknown, b: unknown) => {
   return new Date(a).getTime() === new Date(b).getTime();
 };
 
-async function unchanged(tools: ApplyTools, table: PortalTable, id: string, expected: Record<string, unknown>) {
+/** `wanted` is what the step is about to write. A column that holds it already is no surprise: logging a call moves the sales file's follow-up by itself. */
+async function unchanged(tools: ApplyTools, table: PortalTable, id: string, expected: Record<string, unknown>, wanted: Record<string, unknown> = {}) {
   const row = (await tools.rows(table)).find((r) => r.id === id);
   if (!row) return "gone";
-  return Object.entries(expected).every(([k, v]) => same(row[k], v)) ? null : "changed";
+  return Object.entries(expected).every(([k, v]) => same(row[k], v) || (k in wanted && same(row[k], wanted[k]))) ? null : "changed";
 }
 
 /** What would be orphaned or deleted along with a new row, if others have built on it since. */
@@ -87,7 +88,7 @@ async function save(tools: ApplyTools, step: Step): Promise<{ ops: Op[]; error: 
     const op = ops[i];
     let error: string | null = null;
     if (op.kind === "update") {
-      error = await unchanged(tools, op.table, op.id, op.before);
+      error = await unchanged(tools, op.table, op.id, op.before, op.patch);
       if (!error) {
         const res = await tools.store.update(op.table, op.id, op.patch as never);
         if (!res.ok) error = res.error;

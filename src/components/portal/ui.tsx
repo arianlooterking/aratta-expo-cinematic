@@ -259,10 +259,16 @@ export function Sheet({
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const host = useSheetHost();
+  // Most callers pass a new function each time they draw. It must not restart the effect
+  // below: that would pull the cursor out of the field somebody is typing in.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     if (!open || !host) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") close.current();
     };
     window.addEventListener("keydown", onKey);
     const previous = document.activeElement as HTMLElement | null;
@@ -274,7 +280,7 @@ export function Sheet({
       window.removeEventListener("keydown", onKey);
       previous?.focus?.();
     };
-  }, [open, onClose, host]);
+  }, [open, host]);
   if (!open || !host) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
