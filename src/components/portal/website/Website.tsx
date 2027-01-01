@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ExternalLink, Inbox, Newspaper } from "lucide-react";
+import { CalendarDays, ExternalLink, Images, Inbox, LayoutTemplate, Newspaper } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { canManageWebsite } from "@/lib/portal/website";
 import { num } from "@/lib/portal/format";
@@ -11,9 +11,11 @@ import { Inquiries } from "./Inquiries";
 import { Listings } from "./Listings";
 import { NewsDesk } from "./NewsDesk";
 import { useNewInquiryCount } from "./useWebsite";
+import { ContentDesk } from "./content/ContentDesk";
+import { MediaLibrary } from "./content/MediaLibrary";
 
-type Tab = "requests" | "news" | "exhibitions";
-const TABS: Tab[] = ["requests", "news", "exhibitions"];
+type Tab = "requests" | "content" | "media" | "news" | "exhibitions";
+const TABS: Tab[] = ["requests", "content", "media", "news", "exhibitions"];
 
 /** Everything between the portal and the public website, in one place. */
 export function Website() {
@@ -32,7 +34,7 @@ export function Website() {
       <PageHeader
         eyebrow={fa ? "سایت عمومی" : "Public website"}
         title={fa ? "وب سایت" : "Website"}
-        hint={fa ? "به درخواست های سایت پاسخ بدهید، خبر منتشر کنید و نمایشگاه های روی سایت را تنظیم کنید." : "Answer requests from the website, publish news and choose which exhibitions it shows."}
+        hint={fa ? "به درخواست های سایت پاسخ بدهید، متن ها، عکس ها، فیلم ها و بخش های صفحه اول را تنظیم کنید، خبر منتشر کنید و نمایشگاه های روی سایت را انتخاب کنید." : "Answer requests from the website, arrange the home page texts, pictures, films and sections, publish news and choose which exhibitions it shows."}
         actions={
           <a href={`/${lang}`} target="_blank" rel="noreferrer">
             <Button icon={<ExternalLink className="size-4" />} tabIndex={-1}>
@@ -56,6 +58,8 @@ export function Website() {
                 </>
               ),
             },
+            { value: "content", label: fa ? "صفحه اول و بخش ها" : "Home page", icon: <LayoutTemplate className="size-4" /> },
+            { value: "media", label: fa ? "عکس و فیلم" : "Media", icon: <Images className="size-4" /> },
             { value: "news", label: fa ? "خبرها" : "News", icon: <Newspaper className="size-4" /> },
             { value: "exhibitions", label: fa ? "نمایشگاه ها" : "Exhibitions", icon: <CalendarDays className="size-4" /> },
           ]}
@@ -63,6 +67,8 @@ export function Website() {
       </div>
       <div data-tour="website-body">
         {tab === "requests" ? <Inquiries openId={params.get("inquiry")} /> : null}
+        {tab === "content" ? <ContentDesk /> : null}
+        {tab === "media" ? <MediaLibrary /> : null}
         {tab === "news" ? <NewsDesk canPublish={canManageWebsite(user)} /> : null}
         {tab === "exhibitions" ? <Listings /> : null}
       </div>

@@ -10,8 +10,9 @@ export const dynamic = "force-dynamic";
 export async function POST() {
   const session = await getStaffSession();
   if (session.state === "unconfigured") return Response.json({ ok: true, demo: true });
-  if (session.state !== "active" || !hasRole(session.staff, "member")) return Response.json({ ok: false }, { status: 403 });
+  if (session.state !== "active" || !(hasRole(session.staff, "member") || session.staff.website_editor)) return Response.json({ ok: false }, { status: 403 });
   revalidateTag("website-news", { expire: 0 });
+  revalidateTag("website-content", { expire: 0 });
   revalidateTag("website-exhibitions", { expire: 0 });
   return Response.json({ ok: true });
 }

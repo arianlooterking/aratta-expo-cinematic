@@ -39,6 +39,8 @@ import { AvatarChooser, personName, StaffAvatar } from "../people";
 import { Button, Card, Empty, Field, Input, Select, Sheet, Skeleton, Textarea } from "../ui";
 import { History } from "./History";
 import { ChipToggles } from "./InviteSheet";
+import { Toggle } from "../website/ListingCard";
+import { canManageWebsite } from "@/lib/portal/website";
 import { TaskForm } from "../tasks/TaskForm";
 import { CopyInvite, RolePill, StatusPill, TeamChip, inviteMailto } from "./shared";
 import { PasswordSheet } from "./StartingPassword";
@@ -366,6 +368,7 @@ function AccessCard({ person, allowed, isMe }: { person: StaffMember; allowed: b
             disabled={!deptEditable}
           />
         </Field>
+        <WebsiteRight person={person} />
         {!allowed ? <p className="rounded-xl bg-p-surface-2 px-3 py-2 text-xs text-p-ink-3">{reason}</p> : null}
         {deptEditable ? (
           <div className="flex justify-end gap-2">
@@ -400,6 +403,41 @@ function AccessCard({ person, allowed, isMe }: { person: StaffMember; allowed: b
         ) : null}
       </div>
     </Card>
+  );
+}
+
+/** The right to edit the public website, given to one colleague whatever their role. */
+function WebsiteRight({ person }: { person: StaffMember }) {
+  const { lang, user, store, toast } = usePortal();
+  const fa = lang === "fa";
+  const byRole = canManageWebsite({ role: person.role, departments: person.departments });
+  const on = byRole || Boolean(person.website_editor);
+  const admin = hasAdmin(user.role);
+  return (
+    <div className="rounded-xl border border-p-line p-3">
+      <Toggle
+        label={fa ? "ویرایش سایت (متن، عکس، فیلم، بخش ها و خبر)" : "Edit the website (texts, pictures, films, sections and news)"}
+        on={on}
+        disabled={!admin || byRole}
+        onChange={async (v) => {
+          const res = await store.update("staff_members", person.id, { website_editor: v });
+          if (res.ok) toast(v ? (fa ? "اجازه ویرایش سایت داده شد" : "Website editing allowed") : fa ? "اجازه ویرایش سایت گرفته شد" : "Website editing removed");
+        }}
+      />
+      <p className="mt-1.5 text-xs leading-5 text-p-ink-3">
+        {byRole
+          ? fa
+            ? "با این نقش یا واحد، خودبه خود این اجازه را دارد."
+            : "This role or department has it already."
+          : admin
+            ? fa
+              ? "بدون تغییر نقش، فقط اجازه ویرایش سایت را می دهد."
+              : "Gives only website editing, without changing the role."
+            : fa
+              ? "فقط مدیر سامانه یا مالک این اجازه را می دهد."
+              : "Only admins and owners give this."}
+      </p>
+    </div>
   );
 }
 

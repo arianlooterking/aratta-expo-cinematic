@@ -1,17 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Script from "next/script";
-import { BoothBuildHero } from "@/components/BoothBuildHero";
-import { HomeSections } from "@/components/HomeSections";
-import { SiteChrome } from "@/components/SiteChrome";
 import { getContent } from "@/data/aratta-content";
-import { latestEdition } from "@/data/past-editions";
 import { getBrandAssets } from "@/lib/brand-assets";
 import { isLang, languages, type Lang } from "@/lib/lang";
-import { getLanguageSeo, siteName, siteUrl, socialCover } from "@/lib/seo";
-import { openingExhibition, toCards } from "@/lib/public-calendar";
-import { getSitePosts } from "@/lib/site-news-source";
-import { getUpcomingExhibitions } from "@/lib/public-calendar-source";
+import { getLanguageSeo, siteName, socialCover } from "@/lib/seo";
+import { HomePage } from "@/components/HomePage";
+import { getLiveSite } from "@/lib/website-content-source";
 
 type PageProps = {
   params: Promise<{ lang: string }>;
@@ -74,43 +68,5 @@ export default async function LangPage({ params }: PageProps) {
   if (!isLang(rawLang)) {
     notFound();
   }
-
-  const lang = rawLang as Lang;
-  const content = getContent(lang);
-  const calendar = await getUpcomingExhibitions(lang);
-  const upcoming = { items: toCards(calendar.items, lang, `${siteUrl}/${lang}/exhibitions`), live: calendar.live };
-  const latest = latestEdition(lang, calendar.held);
-  const posts = await getSitePosts(lang);
-  const pinned = posts.find((p) => p.kind === "notice" && p.pinned);
-  const notice = pinned ? { title: pinned.title, href: `/${lang}/news/${pinned.slug}` } : null;
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: lang === "fa" ? "شرکت توسعه تجارت اَرَتَ" : "Aratta Trade Development Company",
-    alternateName: "Aratta Expo",
-    url: siteUrl,
-    email: "info@arattaexpo.ir",
-    telephone: content.contact.phones,
-    hasMap: content.contact.mapsUrl,
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: lang === "fa" ? "کرمان" : "Kerman",
-      streetAddress: content.contact.address,
-    },
-  };
-
-  return (
-    <>
-      <Script
-        id="aratta-structured-data"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
-      <SiteChrome content={content} />
-      <main id="main-content" dir={content.dir} lang={content.lang}>
-        <BoothBuildHero content={content} next={openingExhibition(upcoming.items)} notice={notice} />
-        <HomeSections content={content} upcoming={upcoming} latest={latest} posts={posts} />
-      </main>
-    </>
-  );
+  return <HomePage lang={rawLang as Lang} site={await getLiveSite()} />;
 }

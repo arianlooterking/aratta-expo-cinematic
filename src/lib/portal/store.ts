@@ -202,6 +202,8 @@ export abstract class PortalStore {
   /** Upload a file and return a path the store can turn into a URL. */
   abstract uploadFile(bucket: FileBucket, path: string, file: File): Promise<{ ok: true; path: string } | { ok: false; error: string }>;
   abstract fileUrl(bucket: FileBucket, path: string): Promise<string | null>;
+  /** Deletes uploaded files; files that are already gone count as deleted. */
+  abstract removeFiles(bucket: FileBucket, paths: string[]): Promise<{ ok: true } | { ok: false; error: string }>;
 }
 
 export type { Collection, Filter };

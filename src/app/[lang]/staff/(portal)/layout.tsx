@@ -48,6 +48,7 @@ export default async function PortalLayout({
           email: session.email ?? session.staff.email,
           role: session.staff.role,
           departments: session.staff.departments,
+          websiteEditor: Boolean(session.staff.website_editor),
         }
       : demoUser(lang);
 

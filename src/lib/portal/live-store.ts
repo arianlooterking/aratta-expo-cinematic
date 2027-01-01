@@ -426,6 +426,13 @@ export class LiveStore extends PortalStore {
     return { ok: true as const, path };
   }
 
+  async removeFiles(bucket: FileBucket, paths: string[]) {
+    if (!paths.length) return { ok: true as const };
+    const { error } = await this.sb.storage.from(bucket).remove(paths);
+    if (error) return { ok: false as const, error: friendly(error.message) };
+    return { ok: true as const };
+  }
+
   async fileUrl(bucket: FileBucket, path: string) {
     if (bucket === "website") return this.sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
     const { data } = await this.sb.storage.from(bucket).createSignedUrl(path, 60 * 60);

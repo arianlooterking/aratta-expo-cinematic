@@ -261,7 +261,7 @@ test("landing hero builds a real 3D booth while the visitor scrolls", async () =
 
 test("the next exhibition opens the home page, before the build", async () => {
   const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
-  const [hero, opening, page] = await Promise.all([read("src/components/BoothBuildHero.tsx"), read("src/components/ExhibitionOpening.tsx"), read("src/app/[lang]/page.tsx")]);
+  const [hero, opening, page] = await Promise.all([read("src/components/BoothBuildHero.tsx"), read("src/components/ExhibitionOpening.tsx"), read("src/components/HomePage.tsx")]);
   assert.match(page, /next=\{openingExhibition\(upcoming\.items\)\}/);
   // The poster comes first in the page, then the build's scroll length.
   assert.ok(hero.indexOf("<ExhibitionOpening item={next}") < hero.indexOf("booth3d__track h-[1000svh]"));

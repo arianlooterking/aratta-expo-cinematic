@@ -10,7 +10,7 @@ import type { AuditEntry, Insert, MutationResult, Patch, PortalTable, Row } from
 const STORAGE_KEY = "aratta.portal.demo.v1";
 const HISTORY_KEY = "aratta.portal.demo.history.v1";
 /** Tables whose changes are kept in the history, as the audit triggers do. */
-const AUDITED = new Set<PortalTable>(["staff_members", "teams", "exhibitions", "halls", "booths", "deals", "invoices", "payments", "expenses", "tasks", "equipment_orders", "access_requests", "access_settings", "website_inquiries", "website_posts", "recognitions"]);
+const AUDITED = new Set<PortalTable>(["staff_members", "teams", "exhibitions", "halls", "booths", "deals", "invoices", "payments", "expenses", "tasks", "equipment_orders", "access_requests", "access_settings", "website_inquiries", "website_posts", "website_content", "website_media", "recognitions"]);
 const HISTORY_MAX = 400;
 
 type Tables = Record<PortalTable, Map<string, AnyRow>>;
@@ -44,6 +44,9 @@ const TABLES: PortalTable[] = [
   "access_settings",
   "website_inquiries",
   "website_posts",
+  "website_content",
+  "website_content_versions",
+  "website_media",
   "learning_progress",
   "recognitions",
 ];
@@ -87,7 +90,7 @@ function defaults(table: PortalTable, now: string): Record<string, unknown> {
     case "problems":
       return { ...stamps, booth_id: null, deal_id: null, order_id: null, step: "other", note: null, raised_by: DEMO_STAFF_ID, raised_at: now, assignee_id: null, resolved_at: null, resolved_by: null, resolution: null };
     case "staff_members":
-      return { ...stamps, user_id: null, display_name: null, job_title: null, role: "member", departments: [], status: "invited", phone: null, avatar_url: null, locale: "fa", invited_by: null, last_seen_at: null, bio: null, start_date: null, skills: [] };
+      return { ...stamps, user_id: null, display_name: null, job_title: null, role: "member", departments: [], status: "invited", phone: null, avatar_url: null, locale: "fa", invited_by: null, last_seen_at: null, bio: null, start_date: null, skills: [], website_editor: false };
     case "teams":
       return { ...stamps, name_en: null, description: null, color: "#0e5d4c", lead_id: null, member_ids: [], exhibition_id: null, sort_order: 0, archived_at: null, created_by: null };
     case "notifications":
@@ -104,6 +107,12 @@ function defaults(table: PortalTable, now: string): Record<string, unknown> {
       return { ...stamps, kind: "contact", locale: "fa", company: null, phone: null, email: null, exhibition_name: null, exhibition_id: null, area_m2: null, state: "new", assignee_id: null, company_id: null, deal_id: null, staff_note: null, handled_by: null, handled_at: null };
     case "website_posts":
       return { ...stamps, kind: "news", title_en: null, summary_fa: null, summary_en: null, body_fa: "", body_en: null, image_path: null, pinned: false, published: false, published_at: null, created_by: null };
+    case "website_content":
+      return { ...stamps, draft: null, published: null, published_at: null, published_by: null, updated_by: null };
+    case "website_content_versions":
+      return { published_at: now, published_by: DEMO_STAFF_ID };
+    case "website_media":
+      return { ...stamps, name: "", alt_fa: null, alt_en: null, width: null, height: null, bytes: null, duration_s: null, poster_path: null, created_by: DEMO_STAFF_ID };
     case "learning_progress":
       return { ...stamps, staff_id: DEMO_STAFF_ID, tours: 0, quizzes: 0, practices: 0 };
     case "recognitions":
@@ -180,6 +189,8 @@ export class DemoStore extends PortalStore {
         const seed = this.seed();
         for (const t of ["learning_progress", "recognitions"] as const) saved[t] = seed[t] ?? [];
       }
+      // And for the website's own texts and media.
+      for (const t of ["website_content", "website_content_versions", "website_media"] as const) saved[t] ??= [];
       return this.fromSnapshot(saved);
     } catch {
       return null;
@@ -424,7 +435,16 @@ export class DemoStore extends PortalStore {
     if (notices.length) this.touched("notifications");
   }
 
+  // website_content_keep_version: every newly published copy is kept.
+  private keepVersion(row: AnyRow, before: AnyRow | undefined) {
+    if (row.published == null || (before && JSON.stringify(before.published) === JSON.stringify(row.published))) return;
+    const id = crypto.randomUUID();
+    this.tables.website_content_versions.set(id, { id, content_key: row.key, data: row.published, published_by: row.published_by ?? DEMO_STAFF_ID, published_at: row.published_at ?? new Date().toISOString() });
+    this.touched("website_content_versions");
+  }
+
   private afterWrite(table: PortalTable, row: AnyRow) {
+    if (table === "website_content") this.keepVersion(row, undefined);
     if (table === "tasks") this.notifyTask(row, undefined);
     if (table === "recognitions") this.notifyThanks(row);
     this.afterChat(table, row);
@@ -501,6 +521,7 @@ export class DemoStore extends PortalStore {
     this.touched(table);
     if (table === "tasks") this.notifyTask(next, before);
     if (table === "booths") this.carry(next, before);
+    if (table === "website_content") this.keepVersion(next, before);
     return { ok: true, row: next as unknown as Row<T> };
   }
 
@@ -701,6 +722,15 @@ export class DemoStore extends PortalStore {
     const url = URL.createObjectURL(file);
     this.blobs.set(path, url);
     return { ok: true as const, path };
+  }
+
+  async removeFiles(_bucket: FileBucket, paths: string[]) {
+    for (const p of paths) {
+      const url = this.blobs.get(p);
+      if (url) URL.revokeObjectURL(url);
+      this.blobs.delete(p);
+    }
+    return { ok: true as const };
   }
 
   async fileUrl(_bucket: FileBucket, path: string) {

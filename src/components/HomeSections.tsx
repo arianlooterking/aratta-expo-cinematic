@@ -33,6 +33,9 @@ import type { LatestEdition } from "@/data/past-editions";
 import type { CalendarCard } from "@/lib/public-calendar";
 import { LatestPosts, PostCards } from "@/components/NewsPosts";
 import type { SitePost } from "@/lib/site-news";
+import { Fragment } from "react";
+import { AddedSection } from "@/components/AddedSection";
+import type { HomeGuides, SectionKey, ShownBlock } from "@/lib/website-content";
 
 type HomeSectionsProps = {
   content: SiteContent;
@@ -42,35 +45,63 @@ type HomeProps = HomeSectionsProps & {
   upcoming: { items: CalendarCard[]; live: boolean };
 };
 
-export function HomeSections({ content, upcoming, latest, posts }: HomeProps & { latest: LatestEdition; posts: readonly SitePost[] }) {
+type Section = { kind: "built-in"; key: SectionKey } | { kind: "block"; block: ShownBlock };
+
+/** The home page below the opening, in the order colleagues set in the portal. */
+export function HomeSections({ content, guides, sections, upcoming, latest, posts }: HomeProps & { guides: HomeGuides; sections: readonly Section[]; latest: LatestEdition; posts: readonly SitePost[] }) {
+  const builtIn = (key: SectionKey) => {
+    switch (key) {
+      case "quick-actions":
+        return (
+          <section id="quick-actions" className="section-shell relative isolate z-10 -mt-px pt-10 sm:pt-14">
+            <BuildBackdrop motif="plan" lang={content.lang} tone="quiet" className="inset-x-0 top-0 mx-auto w-[min(1640px,260vw)] max-w-none" />
+            <QuickActions lang={content.lang} />
+          </section>
+        );
+      case "upcoming":
+        return <UpcomingSection content={content} upcoming={upcoming} latest={latest} posts={posts} />;
+      case "held":
+        return (
+          <section id="held" data-hue="copper" className="section-pad hue-wash relative isolate">
+            <div className="section-shell">
+              <HeldEditions lang={content.lang} latest={latest.key} limit={10} />
+            </div>
+          </section>
+        );
+      case "about":
+        return <AboutExperience content={content} />;
+      case "partners":
+        return <PartnersSection lang={content.lang} />;
+      case "services":
+        return <AnimatedTabs content={content} />;
+      case "journey":
+        return (
+          <section id="journey" data-hue="turquoise" className="hue-wash relative isolate section-pad">
+            <BuildBackdrop motif="route" lang={content.lang} className="end-[-25%] top-0 w-[150vw] lg:end-[calc(50%-min(var(--shell-half),47%)-5rem)] lg:top-[-2.5rem] lg:w-[min(780px,54vw)]" />
+            <div className="section-shell">
+              <ExhibitorJourney lang={content.lang} guide={guides.journey} />
+            </div>
+          </section>
+        );
+      case "registration":
+        return <RegistrationSection content={content} />;
+      case "news":
+        return <NewsSection content={content} posts={posts} heading={guides.news} />;
+      case "industry-news":
+        return <RelatedNewsSection content={content} />;
+      case "blog":
+        return <BlogSection content={content} />;
+      case "gallery":
+        return <GallerySection content={content} />;
+      case "faq":
+        return <FaqSection content={content} guide={guides.faq} />;
+      case "contact":
+        return <ContactSection content={content} />;
+    }
+  };
   return (
     <>
-      <section id="quick-actions" className="section-shell relative isolate z-10 -mt-px pt-10 sm:pt-14">
-        <BuildBackdrop motif="plan" lang={content.lang} tone="quiet" className="inset-x-0 top-0 mx-auto w-[min(1640px,260vw)] max-w-none" />
-        <QuickActions lang={content.lang} />
-      </section>
-      <UpcomingSection content={content} upcoming={upcoming} latest={latest} posts={posts} />
-      <section id="held" data-hue="copper" className="section-pad hue-wash relative isolate">
-        <div className="section-shell">
-          <HeldEditions lang={content.lang} latest={latest.key} limit={10} />
-        </div>
-      </section>
-      <AboutExperience content={content} />
-      <PartnersSection lang={content.lang} />
-      <AnimatedTabs content={content} />
-      <section id="journey" data-hue="turquoise" className="hue-wash relative isolate section-pad">
-        <BuildBackdrop motif="route" lang={content.lang} className="end-[-25%] top-0 w-[150vw] lg:end-[calc(50%-min(var(--shell-half),47%)-5rem)] lg:top-[-2.5rem] lg:w-[min(780px,54vw)]" />
-        <div className="section-shell">
-          <ExhibitorJourney lang={content.lang} />
-        </div>
-      </section>
-      <RegistrationSection content={content} />
-      <NewsSection content={content} posts={posts} />
-      <RelatedNewsSection content={content} />
-      <BlogSection content={content} />
-      <GallerySection content={content} />
-      <FaqSection content={content} />
-      <ContactSection content={content} />
+      {sections.map((s) => (s.kind === "block" ? <AddedSection key={s.block.id} block={s.block} lang={content.lang} /> : <Fragment key={s.key}>{builtIn(s.key)}</Fragment>))}
       <SiteFooter content={content} />
     </>
   );
@@ -167,7 +198,7 @@ function RegistrationSection({ content }: HomeSectionsProps) {
 
 const NEWEST = 4;
 
-function NewsSection({ content, posts }: HomeSectionsProps & { posts: readonly SitePost[] }) {
+function NewsSection({ content, posts, heading }: HomeSectionsProps & { posts: readonly SitePost[]; heading: HomeGuides["news"] }) {
   const fa = content.lang === "fa";
   // The openings with photos come before the ones that only have a poster.
   const reports = posts
@@ -182,8 +213,8 @@ function NewsSection({ content, posts }: HomeSectionsProps & { posts: readonly S
         <div>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="section-kicker">{fa ? "تازه‌های اَرَتَ" : "Latest from Aratta"}</p>
-              <h2 className="section-display-title mt-3 font-black text-ink">{fa ? "خبرها و اطلاعیه‌ها" : "News and notices"}</h2>
+              <p className="section-kicker">{heading.kicker}</p>
+              <h2 className="section-display-title mt-3 font-black text-ink">{heading.title}</h2>
             </div>
             <Link href={`/${content.lang}/news`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/20 px-5 py-2 text-[var(--gold)]">
               {fa ? "همه خبرها" : "All news"}
@@ -209,24 +240,22 @@ function NewsSection({ content, posts }: HomeSectionsProps & { posts: readonly S
   );
 }
 
-function FaqSection({ content }: HomeSectionsProps) {
+function FaqSection({ content, guide }: HomeSectionsProps & { guide: HomeGuides["faq"] }) {
   const fa = content.lang === "fa";
   return (
     <section id="faq" data-hue="turquoise" className="hue-wash relative isolate section-pad">
       <BuildBackdrop motif="walls" lang={content.lang} className="start-[-2%] bottom-[6%] w-[min(600px,125vw)] max-lg:bottom-auto max-lg:top-0" />
       <div className="section-shell grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
         <div>
-          <div className="section-kicker">{fa ? "پرسش‌های پرتکرار" : "Common questions"}</div>
-          <h2 className="section-display-title mt-4 font-black text-ink">{fa ? "پیش از تماس بدانید" : "Before you call"}</h2>
-          <p className="site-copy mt-4 text-ink-60">
-            {fa ? "پاسخ کوتاه به سوال‌هایی که بیشتر از دفتر اَرَتَ پرسیده می‌شود." : "Short answers to the questions the Aratta office hears most."}
-          </p>
+          <div className="section-kicker">{guide.kicker}</div>
+          <h2 className="section-display-title mt-4 font-black text-ink">{guide.title}</h2>
+          <p className="site-copy mt-4 text-ink-60">{guide.intro}</p>
           <Link href={`/${content.lang}/contact`} className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-2xl border border-aqua-200/22 bg-aqua-200/8 px-4 py-3 text-sm font-black text-ink hover:border-aqua-200/42">
             <Phone size={16} />
             {fa ? "سوال دیگری دارید؟" : "Another question?"}
           </Link>
         </div>
-        <FaqList lang={content.lang} />
+        <FaqList lang={content.lang} items={guide.items} />
       </div>
     </section>
   );

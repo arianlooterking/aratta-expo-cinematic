@@ -125,6 +125,93 @@ export type Database = {
         };
         Relationships: [];
       };
+      website_content: {
+        Row: {
+          id: string;
+          key: string;
+          draft: Json | null;
+          published: Json | null;
+          published_at: string | null;
+          published_by: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          key: string;
+          draft?: Json | null;
+          published?: Json | null;
+          published_at?: string | null;
+          published_by?: string | null;
+          updated_by?: string | null;
+        };
+        Update: {
+          draft?: Json | null;
+          published?: Json | null;
+          published_at?: string | null;
+          published_by?: string | null;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      website_content_versions: {
+        Row: {
+          id: string;
+          content_key: string;
+          data: Json;
+          published_by: string | null;
+          published_at: string;
+        };
+        Insert: {
+          id?: string;
+          content_key: string;
+          data: Json;
+          published_by?: string | null;
+          published_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      website_media: {
+        Row: {
+          id: string;
+          path: string;
+          kind: "image" | "video";
+          name: string;
+          alt_fa: string | null;
+          alt_en: string | null;
+          width: number | null;
+          height: number | null;
+          bytes: number | null;
+          duration_s: number | null;
+          poster_path: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          path: string;
+          kind: "image" | "video";
+          name?: string;
+          alt_fa?: string | null;
+          alt_en?: string | null;
+          width?: number | null;
+          height?: number | null;
+          bytes?: number | null;
+          duration_s?: number | null;
+          poster_path?: string | null;
+          created_by?: string | null;
+        };
+        Update: {
+          name?: string;
+          alt_fa?: string | null;
+          alt_en?: string | null;
+          poster_path?: string | null;
+        };
+        Relationships: [];
+      };
       ai_agents: {
         Row: {
           id: string;
@@ -1709,6 +1796,7 @@ export type Database = {
           bio: string | null;
           start_date: string | null;
           skills: string[];
+          website_editor: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -1729,6 +1817,7 @@ export type Database = {
           bio?: string | null;
           start_date?: string | null;
           skills?: string[];
+          website_editor?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -1749,6 +1838,7 @@ export type Database = {
           bio?: string | null;
           start_date?: string | null;
           skills?: string[];
+          website_editor?: boolean;
           created_at?: string;
           updated_at?: string;
         };

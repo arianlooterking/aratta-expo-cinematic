@@ -29,6 +29,9 @@ export type PortalTable =
   | "access_settings"
   | "website_inquiries"
   | "website_posts"
+  | "website_content"
+  | "website_content_versions"
+  | "website_media"
   | "learning_progress"
   | "recognitions";
 
@@ -58,6 +61,9 @@ export type Team = Row<"teams">;
 export type AccessRequest = Row<"access_requests">;
 export type WebsiteInquiry = Row<"website_inquiries">;
 export type WebsitePost = Row<"website_posts">;
+export type WebsiteContent = Row<"website_content">;
+export type WebsiteContentVersion = Row<"website_content_versions">;
+export type WebsiteMedia = Row<"website_media">;
 export type LearningRow = Row<"learning_progress">;
 export type Recognition = Row<"recognitions">;
 

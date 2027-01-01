@@ -284,6 +284,9 @@ export function demoSeed(): DemoSnapshot {
     access_settings: [],
     website_inquiries: [],
     website_posts: [],
+    website_content: [],
+    website_content_versions: [],
+    website_media: [],
     learning_progress: [],
     recognitions: [],
   };
