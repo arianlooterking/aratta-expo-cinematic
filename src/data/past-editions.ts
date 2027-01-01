@@ -55,7 +55,7 @@ export const PAST_EDITIONS: readonly EditionSpec[] = [
       { fa: "۶۶ شرکت", en: "66 companies" },
       { fa: "افتتاح با حضور استاندار کرمان", en: "Opened with the governor of Kerman" },
     ],
-    poster: { file: "kimex-10-rafsanjan", width: 1351, height: 1800 },
+    poster: { file: "kimex-10-mehr", width: 1440, height: 1937 },
     cover: { file: "kimex-10-cover", photo: true },
     films: ["kimex-10-opening", "kimex-10-days", "kimex-10-closing"],
     report: "/news/kimex-10",

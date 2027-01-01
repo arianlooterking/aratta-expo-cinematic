@@ -26,7 +26,7 @@ test("KIMEX 10 is shown as held in Rafsanjan, with the poster that prints those 
     assert.match(kimex.city, lang === "fa" ? /رفسنجان/ : /Rafsanjan/);
     assert.match(kimex.dateText, lang === "fa" ? /۲۲ تا ۲۵ مهر ۱۴۰۵/ : /14–17 October 2026/);
     // Not the first poster, which printed August and Kerman.
-    assert.equal(kimex.poster.large, "/posters/kimex-10-rafsanjan.webp");
+    assert.equal(kimex.poster.large, "/posters/kimex-10-mehr.webp");
   }
   assert.ok(officialPosts.some((p) => p.slug === "kimex-10"));
 });
