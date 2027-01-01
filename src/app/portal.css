@@ -430,11 +430,65 @@
   }
 }
 
+/* A contract reads like paper on screen too. Its pages are numbered, so none goes missing. */
+.portal .contract-sheet {
+  font-size: 13.5px;
+  line-height: 1.85;
+}
+@page contract {
+  size: A4;
+  margin: 14mm 14mm 16mm;
+  @bottom-center {
+    content: counter(page) " / " counter(pages);
+    direction: ltr;
+    font-size: 9pt;
+    color: #444;
+  }
+}
+@page contract-fa {
+  size: A4;
+  margin: 14mm 14mm 16mm;
+  @bottom-center {
+    content: "صفحهٔ " counter(page, persian) " از " counter(pages, persian);
+    direction: rtl;
+    font-family: Tahoma, sans-serif;
+    font-size: 9pt;
+    color: #444;
+  }
+}
+@media print {
+  .portal .contract-sheet {
+    page: contract;
+    font-size: 10.2pt;
+    line-height: 1.7;
+  }
+  .portal .contract-sheet:lang(fa) {
+    page: contract-fa;
+  }
+  .contract-sheet :is(li, tr, p) {
+    break-inside: avoid;
+  }
+  .contract-sheet h3 {
+    break-after: avoid;
+  }
+}
+
 /* Printing an invoice: plain white paper, no app chrome, colours kept for the small accents. */
 @media print {
   @page {
     size: A4;
     margin: 12mm;
+  }
+  /* The site's own dark background would fill the rest of the last page. */
+  html:has(.portal),
+  html:has(.portal) body {
+    background: #fff !important;
+    color-scheme: light !important;
+  }
+  /* An open window, the tour or a message never prints over the paper. */
+  .portal .fixed,
+  .portal [role="dialog"] {
+    display: none !important;
   }
   .portal {
     background: #fff !important;

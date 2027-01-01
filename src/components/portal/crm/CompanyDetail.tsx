@@ -294,6 +294,11 @@ function DealCard({ companyId }: { companyId: string }) {
             ) : null}
             <span className="flex-1" />
             {booths[0] ? (
+              <Link href={`${base}/contracts/${deal.id}`} className="font-medium text-p-brand hover:underline">
+                {fa ? "قرارداد" : "Contract"}
+              </Link>
+            ) : null}
+            {booths[0] ? (
               <Link href={`${base}/map?booth=${booths[0].id}`} className="font-medium text-p-brand hover:underline">
                 {fa ? "دیدن روی نقشه" : "See on the map"}
               </Link>

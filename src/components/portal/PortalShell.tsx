@@ -14,6 +14,7 @@ import {
   ChevronDown,
   CircleHelp,
   CloudOff,
+  FileSignature,
   Globe2,
   GraduationCap,
   KeyRound,
@@ -175,6 +176,7 @@ function Shell({
             badge: today.followUps,
             tone: "brand",
           },
+          { href: `${base}/contracts`, label: fa ? "قراردادها" : "Contracts", icon: <FileSignature className={icon} />, match: (p) => p.startsWith(`${base}/contracts`) },
           {
             href: `${base}/website`,
             label: fa ? "وب سایت" : "Website",
