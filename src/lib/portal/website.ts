@@ -29,9 +29,10 @@ export const inquiryForm = (q: Pick<WebsiteInquiry, "kind" | "message">) => (q.k
 /** What a request is called in the list; a filled-in form is more than a booth request. */
 export const inquiryLabel = (q: Pick<WebsiteInquiry, "kind" | "message">) => (inquiryForm(q) ? { fa: "فرم ثبت نام", en: "Registration form" } : inquiryKindLabel[q.kind]);
 
-/** The same rule the database enforces: managers, and editors in marketing. */
-export function canManageWebsite(user: Pick<PortalUser, "role" | "departments">) {
+/** The same rule the database enforces: managers, editors in marketing, and anyone given the right. */
+export function canManageWebsite(user: Pick<PortalUser, "role" | "departments" | "websiteEditor">) {
   if (user.role === "owner" || user.role === "admin" || user.role === "manager") return true;
+  if (user.websiteEditor) return true;
   return user.role === "member" && user.departments.includes("marketing");
 }
 

@@ -8,6 +8,8 @@ export type PortalUser = {
   email: string | null;
   role: StaffRole;
   departments: Department[];
+  /** Given the right to edit the public website by an administrator. */
+  websiteEditor?: boolean;
 };
 
 /** The signed-in person in demo mode: an owner, so every screen can be tried. */
