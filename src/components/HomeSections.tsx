@@ -49,7 +49,7 @@ export function HomeSections({ content, upcoming, latest, posts }: HomeProps & {
         <BuildBackdrop motif="plan" lang={content.lang} tone="quiet" className="inset-x-0 top-0 mx-auto w-[min(1640px,260vw)] max-w-none" />
         <QuickActions lang={content.lang} />
       </section>
-      <UpcomingSection content={content} upcoming={upcoming} />
+      <UpcomingSection content={content} upcoming={upcoming} latest={latest} />
       <section id="latest" data-hue="ruby" className="section-pad hue-wash relative isolate" aria-labelledby="latest-title">
         <div className="section-shell">
           <LatestEditionSection item={latest} posts={posts} lang={content.lang} />
@@ -81,7 +81,7 @@ export function HomeSections({ content, upcoming, latest, posts }: HomeProps & {
   );
 }
 
-function UpcomingSection({ content, upcoming }: HomeProps) {
+function UpcomingSection({ content, upcoming, latest }: HomeProps & { latest: LatestEdition }) {
   return (
     // As high as the quick links above it, whose drawing reaches down here: it stays behind this panel, not on its words.
     <section id="exhibitions" data-hue="turquoise" className="section-pad hue-wash relative isolate z-10">
@@ -89,6 +89,7 @@ function UpcomingSection({ content, upcoming }: HomeProps) {
         <UpcomingExhibitions
           lang={content.lang}
           items={upcoming.items}
+          latest={latest}
           live={upcoming.live}
           backdrop={<BuildBackdrop motif="schedule" lang={content.lang} className="end-[-6%] top-1 w-[112%] sm:end-[2%] sm:top-3 sm:w-[min(620px,54%)]" />}
         />

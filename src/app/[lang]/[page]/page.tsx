@@ -534,7 +534,7 @@ function AboutPage({ content }: { content: Content }) {
 function ExhibitionsPage({ content, calendar, latest, posts }: { content: Content; calendar: Calendar; latest: LatestEdition; posts: SitePost[] }) {
   return (
     <div className="space-y-16">
-      <UpcomingExhibitions lang={content.lang} items={calendar.items} held={calendar.held} live={calendar.live} />
+      <UpcomingExhibitions lang={content.lang} items={calendar.items} held={calendar.held} latest={latest} live={calendar.live} />
       <section id="latest" data-hue="ruby" className="scroll-mt-32" aria-labelledby="latest-title">
         <LatestEditionSection item={latest} posts={posts} lang={content.lang} />
       </section>

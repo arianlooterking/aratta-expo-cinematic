@@ -77,6 +77,43 @@
   height: auto;
 }
 
+/* In a row: one height for posters of any shape, the whole poster inside it. */
+.poster-stage--card {
+  --print: clamp(17rem, 17vw, 21rem);
+  height: calc(var(--print) + 3.5rem);
+  padding: 1.75rem 1rem;
+}
+
+.poster-stage--card .poster-stage__open {
+  width: 100%;
+}
+
+.poster-stage--card .poster-stage__frame {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.poster-stage--card .poster-stage__print img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: var(--print);
+}
+
+.poster-stage--card .poster-stage__hint {
+  position: absolute;
+  bottom: 0.9rem;
+  inset-inline-end: 0.9rem;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  margin: 0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(6, 9, 13, 0.66);
+}
+
 /* The light that slides over the glass when someone points at it. */
 .poster-stage__print::after {
   position: absolute;

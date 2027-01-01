@@ -20,6 +20,7 @@ const mapPanel = await readFile(new URL("../src/components/GoogleMapPanel.tsx", 
 const boothHero = await readFile(new URL("../src/components/BoothBuildHero.tsx", import.meta.url), "utf8");
 const homeSections = await readFile(new URL("../src/components/HomeSections.tsx", import.meta.url), "utf8");
 const upcomingExhibitions = await readFile(new URL("../src/components/UpcomingExhibitions.tsx", import.meta.url), "utf8");
+const earlierEditions = await readFile(new URL("../src/components/EarlierEditions.tsx", import.meta.url), "utf8");
 const blogCards = await readFile(new URL("../src/components/BlogCards.tsx", import.meta.url), "utf8");
 const blogPage = await readFile(new URL("../src/app/[lang]/blog/page.tsx", import.meta.url), "utf8");
 const blogArticlePage = await readFile(new URL("../src/app/[lang]/blog/[slug]/page.tsx", import.meta.url), "utf8");
@@ -480,4 +481,16 @@ test("the hall around the stand is designed and built in the background", async 
   assert.match(hall, /AISLE\.light/);
   const sources = [architecture, neighbours, surroundings, theme].join("\n");
   assert.doesNotMatch(sources, /^\s*(?:if \(.*\)\s*)?\[[\w.,\s]+\]\s*=\s*\[/m);
+});
+
+test("under the next exhibition stand the latest one held and the ones before it, each with its poster", async () => {
+  assert.match(upcomingExhibitions, /<FeaturedCard[\s\S]*<EarlierEditions latest=\{latest\}[\s\S]*<WaitingRow/);
+  assert.match(earlierEditions, /\[latest, \.\.\.before\]/);
+  assert.match(earlierEditions, /<PosterStage\s+card/);
+  const { heldEditions, latestEdition } = await import("../src/data/past-editions.ts");
+  for (const lang of ["fa", "en"]) {
+    const latest = latestEdition(lang);
+    const row = [latest, ...heldEditions(lang).filter((e) => e.poster && e.startsOn < latest.startsOn)].slice(0, 4);
+    assert.deepEqual(row.map((e) => e.key), ["kimex-10", "kimex-9", "sice-5", "simex-2024"]);
+  }
 });

@@ -36,7 +36,7 @@ export function LatestEdition({ item, summary, photos, lang }: { item: Edition; 
       </header>
 
       <article className="latest__card">
-        {item.poster ? <PosterStage poster={{ src: item.poster.large, width: item.poster.width, height: item.poster.height }} name={item.name} lang={lang} /> : null}
+        {item.poster ? <PosterStage poster={{ src: item.poster.large, small: item.poster.small, width: item.poster.width, height: item.poster.height }} name={item.name} lang={lang} /> : null}
         <div className="latest__copy">
           <p className="inline-flex w-fit items-center gap-2 rounded-full border border-jade-200/35 px-3 py-1.5 text-sm font-black text-[var(--success)]">
             <CalendarCheck2 size={15} aria-hidden="true" />

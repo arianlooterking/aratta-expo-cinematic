@@ -1,13 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { BellRing, CalendarCheck2, CalendarClock, CalendarPlus, Clock3, Download, Images, MapPin, Newspaper, PenLine, Send, ShieldCheck } from "lucide-react";
+import { BellRing, CalendarCheck2, CalendarClock, CalendarPlus, Clock3, Download, MapPin, Newspaper, PenLine, Send, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { EarlierEditions } from "@/components/EarlierEditions";
 import { PosterStage } from "@/components/Poster";
 import { ShareButton } from "@/components/ShareButton";
 import { QuickRequest } from "@/components/requests/QuickRequest";
-import { heldEditions, type HeldEdition } from "@/data/past-editions";
+import type { LatestEdition } from "@/data/past-editions";
 import type { CalendarCard as UpcomingCard, CalendarStatus } from "@/lib/public-calendar";
 
 const statusCopy: Record<CalendarStatus, { fa: string; en: string; tone: string }> = {
@@ -22,13 +23,16 @@ export function UpcomingExhibitions({
   lang,
   items,
   held = [],
+  latest,
   live,
   backdrop,
 }: {
   lang: "fa" | "en";
   items: UpcomingCard[];
-  /** Editions that ended recently; shown as a short list under the cards. */
+  /** Editions that ended recently; one that has no card among the earlier exhibitions is listed under them. */
   held?: UpcomingCard[];
+  /** The exhibition held most recently, first among the earlier ones. */
+  latest: LatestEdition;
   live: boolean;
   /** Optional decorative drawing behind the panel header. */
   backdrop?: React.ReactNode;
@@ -41,12 +45,9 @@ export function UpcomingExhibitions({
   const datedCount = items.filter((i) => i.startsOn).length;
   // The next show with open requests, or the one running now, gets the wide card.
   const featured = visible.find((i) => i.status === "live" || i.status === "registration-open");
-  const rest = visible.filter((i) => i !== featured);
-  // Beside the exhibitions ahead: the latest steel and copper show and the latest one in Sirjan.
-  const past = useMemo(() => {
-    const all = heldEditions(lang);
-    return (["steel-copper", "simex"] as const).flatMap((family) => all.find((e) => e.family === family) ?? []);
-  }, [lang]);
+  const rest = visible.filter((i) => i !== featured && (!featured || i.startsOn));
+  const waiting = visible.filter((i) => i !== featured && !rest.includes(i));
+  const unseen = held.filter((i) => i.startsOn && i.startsOn > latest.startsOn);
   const filtered = Boolean(city) || datedOnly;
 
   return (
@@ -102,9 +103,8 @@ export function UpcomingExhibitions({
         {rest.map((item) => (
           <UpcomingCardView key={item.key} item={item} lang={lang} />
         ))}
-        {filtered ? null : past.map((item) => <HeldCardView key={item.key} item={item} lang={lang} />)}
       </div>
-      {rest.length + (filtered ? 0 : past.length) > 1 ? (
+      {rest.length > 1 ? (
         <p className="mt-2 text-center text-xs text-ink-40 lg:hidden">{fa ? "برای دیدن رویدادهای دیگر بکشید" : "Swipe for more events"}</p>
       ) : null}
       {!visible.length ? (
@@ -113,14 +113,24 @@ export function UpcomingExhibitions({
         </p>
       ) : null}
 
-      {held.length ? (
+      {filtered ? null : <EarlierEditions latest={latest} lang={lang} />}
+
+      {waiting.length ? (
+        <ul className="relative z-[1] mt-6 grid gap-3">
+          {waiting.map((item) => (
+            <WaitingRow key={item.key} item={item} lang={lang} />
+          ))}
+        </ul>
+      ) : null}
+
+      {unseen.length ? (
         <div className="mt-7 border-t border-ink/10 pt-6">
           <h3 className="flex items-center gap-2 text-lg font-black text-ink">
             <CalendarCheck2 size={19} className="text-[var(--gold)]" />
             {fa ? "تازه برگزار شده" : "Recently held"}
           </h3>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {held.map((item) => (
+            {unseen.map((item) => (
               <li key={item.key} className="rounded-2xl border border-ink/10 bg-ink/[0.03] px-4 py-3">
                 <p className="font-bold leading-7 text-ink-85">{item.name}</p>
                 <p className="mt-1 text-sm leading-7 text-ink-58">{[item.dateText, item.city].filter(Boolean).join(" · ")}</p>
@@ -316,40 +326,20 @@ function UpcomingCardView({ item, lang }: { item: UpcomingCard; lang: "fa" | "en
   );
 }
 
-/** An exhibition Aratta has held, beside the ones ahead: when, where and its report. */
-function HeldCardView({ item, lang }: { item: HeldEdition; lang: "fa" | "en" }) {
+/** A series whose next dates are not out yet: one line, so it does not stand in front of what is certain. */
+function WaitingRow({ item, lang }: { item: UpcomingCard; lang: "fa" | "en" }) {
   const fa = lang === "fa";
   return (
-    <article className="group flex w-[84%] max-w-[24rem] shrink-0 snap-start flex-col overflow-hidden rounded-[1.8rem] border border-ink/12 bg-shade/24 sm:w-[46%] lg:w-auto lg:max-w-none">
-      <div className="on-photo relative aspect-[16/10]">
-        {item.cover ? <Image src={item.cover.src} alt="" fill unoptimized sizes="(min-width: 1024px) 33vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105" /> : null}
-        <span className="absolute start-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-jade-200/35 bg-shade/70 px-3 py-1 text-xs font-black text-[var(--success)] backdrop-blur-xl">
-          <CalendarCheck2 size={13} aria-hidden="true" />
-          {statusCopy.past[lang]}
-        </span>
-      </div>
-      <div className="flex flex-1 flex-col p-5">
-        <p className="flex items-center gap-2 text-sm font-bold text-[var(--cyan)]">
-          <CalendarClock size={16} className="shrink-0" />
-          {item.dateText}
+    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-ink/12 bg-shade/24 px-4 py-4 sm:px-5">
+      <div className="min-w-0 flex-1 basis-72">
+        <p className="font-black leading-8 text-ink">{item.name}</p>
+        <p className="flex items-start gap-2 text-sm leading-7 text-[var(--cyan)]">
+          <CalendarClock size={16} className="mt-1.5 shrink-0" aria-hidden="true" />
+          {item.expected ?? (fa ? "تاریخ دوره بعد: اعلام نشده" : "Next edition: not announced")}
         </p>
-        <h3 className="mt-3 text-lg font-black leading-8 text-ink sm:text-xl">{item.name}</h3>
-        <p className="mt-3 flex items-center gap-2 text-sm text-ink-60">
-          <MapPin size={15} className="shrink-0 text-[var(--gold)]" />
-          {[item.venue, item.city].filter((part, i, all) => i === 0 || !all[0].includes(part)).join(fa ? "، " : ", ")}
-        </p>
-        <div className="mt-auto grid gap-2 pt-5">
-          <Link href={item.report} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-ink/16 bg-ink/[0.05] px-4 py-3 text-sm font-black text-ink transition hover:border-ink/30">
-            <Newspaper size={17} />
-            {fa ? "خبر این نمایشگاه" : "News of this exhibition"}
-          </Link>
-          <Link href={`/${lang}/exhibitions#held`} className="inline-flex items-center justify-center gap-2 py-1 text-sm font-bold text-[var(--gold)] hover:text-ink">
-            <Images size={16} />
-            {fa ? "همهٔ نمایشگاه‌های برگزارشده" : "All exhibitions held"}
-          </Link>
-        </div>
       </div>
-    </article>
+      <NotifyButton item={item} lang={lang} className="liquid-button inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-black text-ink max-sm:w-full" />
+    </li>
   );
 }
 
