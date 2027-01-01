@@ -1,12 +1,14 @@
 "use client";
 
-import { Crown, ShieldCheck, ShieldHalf, UserRound, Eye } from "lucide-react";
+import { Check, Copy, Crown, ShieldCheck, ShieldHalf, UserRound, Eye } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { departmentLabels, roleLabels, staffStatusLabels } from "@/lib/platform/labels";
 import { pick } from "@/lib/portal/format";
+import { isGoogleMail } from "@/lib/portal/team";
 import type { Department, StaffMember, StaffRole, Team } from "@/lib/portal/types";
 import { usePortal } from "../PortalProvider";
-import { Pill } from "../ui";
+import { Button, Pill } from "../ui";
 
 export const roleIcon: Record<StaffRole, typeof Crown> = {
   owner: Crown,
@@ -90,13 +92,51 @@ export function signInUrl(lang: "fa" | "en") {
   return `${window.location.origin}/${lang}/staff/sign-in`;
 }
 
+/** What to send a colleague who has been let in: the link and how to get in with this email. */
+export function inviteMessage(lang: "fa" | "en", email: string, name: string | null, inviter: string) {
+  const link = signInUrl(lang);
+  const google = isGoogleMail(email);
+  if (lang === "fa")
+    return `سلام${name ? ` ${name}` : ""}،\n\nدسترسی شما به پورتال کارکنان اَرَتَ آماده است. این نشانی را باز کنید:\n${link}\n\n${
+      google
+        ? `دکمه «ادامه با Google» را بزنید و همین حساب را انتخاب کنید: ${email}\nگذرواژه لازم نیست. بار اول نام، شماره و تصویرتان را می گذارید و وارد می شوید.`
+        : `با همین ایمیل (${email}) و گذرواژه شروعی که جداگانه برایتان می فرستم وارد شوید. بعد از اولین ورود، گذرواژه خودتان را انتخاب می کنید.`
+    }\n\n${inviter}`;
+  return `Hi${name ? ` ${name}` : ""},\n\nYour access to the Aratta staff portal is ready. Open this link:\n${link}\n\n${
+    google
+      ? `Press “Continue with Google” and choose this account: ${email}\nYou don't need a password. The first time, you add your name, number and picture, and you're in.`
+      : `Sign in with this email (${email}) and the starting password I'm sending you separately. After your first sign-in you choose your own password.`
+  }\n\n${inviter}`;
+}
+
 /** An email draft in the person's own mail app. Nothing is sent by the portal. */
 export function inviteMailto(lang: "fa" | "en", email: string, name: string | null, inviter: string) {
-  const link = signInUrl(lang);
-  const subject = lang === "fa" ? "دعوت به سامانه کارکنان اَرَتَ" : "Your invitation to the Aratta staff portal";
-  const body =
-    lang === "fa"
-      ? `سلام${name ? ` ${name}` : ""}،\n\nبرای شما در سامانه کارکنان اَرَتَ دسترسی تعریف شد. لطفا از این نشانی و با حساب Google یا Apple همین ایمیل (${email}) وارد شوید:\n${link}\n\n${inviter}`
-      : `Hi${name ? ` ${name}` : ""},\n\nYou now have access to the Aratta staff portal. Sign in here with the Google or Apple account for this email (${email}):\n${link}\n\n${inviter}`;
-  return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const subject = lang === "fa" ? "دعوت به پورتال کارکنان اَرَتَ" : "Your invitation to the Aratta staff portal";
+  return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(inviteMessage(lang, email, name, inviter))}`;
+}
+
+/** Copies the ready message, to paste into WhatsApp, Telegram or anywhere else. */
+export function CopyInvite({ email, name, size }: { email: string; name: string | null; size?: "sm" | "md" }) {
+  const { lang, user, toast } = usePortal();
+  const fa = lang === "fa";
+  const [copied, setCopied] = useState(false);
+  const icon = size === "sm" ? "size-3.5" : "size-4";
+  return (
+    <Button
+      size={size}
+      tone="primary"
+      icon={copied ? <Check className={icon} /> : <Copy className={icon} />}
+      onClick={async () => {
+        const text = inviteMessage(lang, email, name, user.name);
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+        } catch {
+          toast(text);
+        }
+      }}
+    >
+      {copied ? (fa ? "کپی شد" : "Copied") : fa ? "کپی پیام دعوت" : "Copy the invitation"}
+    </Button>
+  );
 }

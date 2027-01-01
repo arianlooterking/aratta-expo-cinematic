@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Download, FileText, Lock, Phone, Plus, Search, Wallet } from "lucide-react";
+import { Ban, Download, FileText, Lock, Phone, Plus, ScrollText, Search, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -11,18 +11,20 @@ import { ageBucketLabel, invoiceKindLabel, invoiceStatusLabel, paymentMethodLabe
 import type { Company, Invoice, Payment } from "@/lib/portal/types";
 import { useExhibition } from "../ExhibitionProvider";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
+import { NoExhibition } from "../SetupCard";
 import { normalizeSearch } from "../SearchPalette";
-import { usePageTour } from "../Tour";
 import { Button, Card, Empty, Pill, Progress, Segmented, Select, Skeleton } from "../ui";
 import { downloadText, PageHeader } from "../crm/shared";
+import { Cheques } from "./Cheques";
+import { Expenses } from "./Expenses";
 import { PaymentForm, VoidPayment } from "./PaymentForm";
+import { Report } from "./Report";
 import { AGE_COLOR, AgeingBar, InvoiceStatusPill, invoiceTitle, useInvoiceMoney } from "./shared";
 
-type Tab = "receivables" | "invoices" | "payments";
-const TABS: Tab[] = ["receivables", "invoices", "payments"];
+type Tab = "receivables" | "invoices" | "payments" | "cheques" | "costs" | "report";
+const TABS: Tab[] = ["receivables", "invoices", "payments", "cheques", "costs", "report"];
 
 export function Accounting() {
-  usePageTour("accounting");
   const { lang, can } = usePortal();
   const x = useExhibition();
   const router = useRouter();
@@ -45,6 +47,8 @@ export function Accounting() {
       </div>
     );
   }
+
+  if (x.ready && !x.exhibition) return <NoExhibition />;
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6 lg:py-7">
@@ -78,6 +82,9 @@ export function Accounting() {
             { value: "receivables", label: fa ? "مطالبات" : "Receivables" },
             { value: "invoices", label: fa ? "فاکتورها" : "Invoices" },
             { value: "payments", label: fa ? "دریافتی ها" : "Payments" },
+            { value: "cheques", label: fa ? "چک ها" : "Cheques" },
+            { value: "costs", label: fa ? "هزینه ها" : "Costs" },
+            { value: "report", label: fa ? "سود و گزارش" : "Profit and report" },
           ]}
         />
       </div>
@@ -92,8 +99,14 @@ export function Accounting() {
         <Receivables onPay={(company) => setPaying({ company })} />
       ) : tab === "invoices" ? (
         <Invoices />
-      ) : (
+      ) : tab === "payments" ? (
         <Payments />
+      ) : tab === "cheques" ? (
+        <Cheques />
+      ) : tab === "costs" ? (
+        <Expenses />
+      ) : (
+        <Report />
       )}
 
       <PaymentForm open={Boolean(paying)} onClose={() => setPaying(null)} company={paying?.company} invoice={paying?.invoice} />
@@ -153,9 +166,9 @@ function Kpis() {
   return (
     <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" data-tour="acc-kpis">
       {tiles.map((t) => (
-        <Card key={t.label} className="grid min-w-0 content-start gap-1 p-3 sm:p-4">
+        <Card key={t.label} className="@container grid min-w-0 content-start gap-1 p-3 sm:p-4">
           <span className="text-xs font-medium text-p-ink-3">{t.label}</span>
-          <span className={cn("truncate text-xl font-bold leading-tight sm:text-2xl", t.tone)} title={money(lang, t.value, currency)}>
+          <span className={cn("truncate text-xl font-bold leading-tight @min-[11rem]:text-2xl", t.tone)} title={money(lang, t.value, currency)}>
             {compact(lang, t.value)}
           </span>
           {t.progress != null ? <Progress value={t.progress} tone="ok" className="my-0.5" label={t.hint} /> : null}
@@ -272,7 +285,7 @@ function Receivables({ onPay }: { onPay: (company: Company) => void }) {
                 {shown.map((r) => (
                   <tr key={r.company.id} className="border-t border-p-line [&>td]:px-3 [&>td]:py-2.5">
                     <td className="max-w-72">
-                      <Link href={`${base}/crm/${r.company.id}`} className="block truncate font-semibold hover:text-p-brand">
+                      <Link href={`${base}/crm/${r.company.id}`} dir="auto" className="block font-semibold company-name hover:text-p-brand">
                         {pick(lang, r.company.name_fa, r.company.name_en)}
                       </Link>
                       <span className="text-xs text-p-ink-3">{fa ? `${num(lang, r.invoices)} فاکتور باز` : `${r.invoices} open invoices`}</span>
@@ -291,6 +304,14 @@ function Receivables({ onPay }: { onPay: (company: Company) => void }) {
                             <Phone className="size-4" />
                           </a>
                         ) : null}
+                        <Link
+                          href={`${base}/accounting/statement/${r.company.id}`}
+                          className="grid size-8 place-items-center rounded-lg text-p-ink-2 hover:bg-p-sunken"
+                          aria-label={fa ? "صورت حساب" : "Statement"}
+                          title={fa ? "صورت حساب" : "Statement"}
+                        >
+                          <ScrollText className="size-4" />
+                        </Link>
                         <Button size="sm" tone="quiet" onClick={() => onPay(r.company)}>
                           {fa ? "دریافتی" : "Payment"}
                         </Button>
@@ -305,7 +326,7 @@ function Receivables({ onPay }: { onPay: (company: Company) => void }) {
                 <li key={r.company.id} className="grid gap-2 px-3 py-3">
                   <div className="flex items-start gap-2">
                     <Link href={`${base}/crm/${r.company.id}`} className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-semibold">{pick(lang, r.company.name_fa, r.company.name_en)}</span>
+                      <span dir="auto" className="block text-[15px] font-semibold company-name">{pick(lang, r.company.name_fa, r.company.name_en)}</span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-p-ink-3">
                         <AgeTag days={r.oldest} />
                         {r.credit ? <span>{fa ? `علی الحساب ${compact(lang, r.credit)}` : `on account ${compact(lang, r.credit)}`}</span> : null}
@@ -323,6 +344,13 @@ function Receivables({ onPay }: { onPay: (company: Company) => void }) {
                         {fa ? "تماس" : "Call"}
                       </a>
                     ) : null}
+                    <Link
+                      href={`${base}/accounting/statement/${r.company.id}`}
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-p-sunken px-3 text-[13px] font-medium text-p-ink"
+                    >
+                      <ScrollText className="size-4" />
+                      {fa ? "صورت حساب" : "Statement"}
+                    </Link>
                     <Button size="sm" tone="quiet" className="h-9 flex-1" onClick={() => onPay(r.company)}>
                       {fa ? "ثبت دریافتی" : "Record payment"}
                     </Button>
@@ -508,7 +536,7 @@ function Invoices() {
                         {invoiceTitle(r.invoice, lang)}
                       </Link>
                     </td>
-                    <td className="max-w-64 truncate">{r.company ? pick(lang, r.company.name_fa, r.company.name_en) : "—"}</td>
+                    <td dir="auto" className="max-w-64 company-name">{r.company ? pick(lang, r.company.name_fa, r.company.name_en) : "—"}</td>
                     <td>
                       <InvoiceStatusPill status={r.invoice.status} />
                     </td>
@@ -541,7 +569,7 @@ function Invoices() {
                 <Link href={`${base}/accounting/invoices/${r.invoice.id}`} className="flex items-center gap-3 px-3 py-3">
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
-                      <span className="truncate text-[15px] font-semibold">{r.company ? pick(lang, r.company.name_fa, r.company.name_en) : "—"}</span>
+                      <span dir="auto" className="min-w-0 text-[15px] font-semibold company-name">{r.company ? pick(lang, r.company.name_fa, r.company.name_en) : "—"}</span>
                     </span>
                     <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-p-ink-3">
                       <span className="font-medium text-p-ink-2">{invoiceTitle(r.invoice, lang)}</span>
@@ -713,7 +741,7 @@ function Payments() {
                   <td className="whitespace-nowrap text-xs">{date(lang, r.p.paid_on)}</td>
                   <td className="max-w-60">
                     {r.company ? (
-                      <Link href={`${base}/crm/${r.company.id}`} className="block truncate font-medium hover:text-p-brand">
+                      <Link href={`${base}/crm/${r.company.id}`} dir="auto" className="block font-medium company-name hover:text-p-brand">
                         {pick(lang, r.company.name_fa, r.company.name_en)}
                       </Link>
                     ) : (
@@ -762,7 +790,7 @@ function Payments() {
             {shown.slice(0, limit).map((r) => (
               <li key={r.p.id} className={cn("flex items-center gap-3 px-3 py-3", r.p.voided_at && "text-p-ink-3")}>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold">{r.company ? pick(lang, r.company.name_fa, r.company.name_en) : "—"}</span>
+                  <span dir="auto" className="block text-[15px] font-semibold company-name">{r.company ? pick(lang, r.company.name_fa, r.company.name_en) : "—"}</span>
                   <span className="mt-0.5 block truncate text-xs text-p-ink-3">
                     {date(lang, r.p.paid_on, "short")}{sep(lang)}{paymentMethodLabel[r.p.method][lang]}{sep(lang)}{r.invoice ? invoiceTitle(r.invoice, lang) : fa ? "علی الحساب" : "On account"}
                   </span>

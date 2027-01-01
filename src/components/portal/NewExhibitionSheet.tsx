@@ -1,9 +1,11 @@
 "use client";
 
-import { ChevronDown, FileText, ImageUp, Loader2, Minus, Plus, RotateCcw, ScanSearch, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { CalendarCheck2, ChevronDown, FileText, LayoutGrid, ImageUp, Loader2, Minus, Plus, RotateCcw, ScanSearch, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { announcedEditions, type AnnouncedEdition } from "@/data/exhibition-series";
 import { cn } from "@/lib/cn";
-import { num } from "@/lib/portal/format";
+import { area, date, num, pick } from "@/lib/portal/format";
+import { isPlanFile, planProblemText, planTotals, readPlanFile, savePlanHall } from "@/lib/portal/hall-plan";
 import { newId } from "@/lib/portal/store";
 import type { Currency } from "@/lib/portal/types";
 import {
@@ -20,6 +22,7 @@ import { DatePicker } from "./DatePicker";
 import { useExhibition } from "./ExhibitionProvider";
 import { MoneyInput, parseDigits } from "./fields";
 import { usePortal } from "./PortalProvider";
+import { useRefreshWebsite } from "./website/useWebsite";
 import { Button, Field, IconButton, Input, Select, Sheet, Textarea } from "./ui";
 
 const COLORS = ["#c8a25a", "#2f9e8f", "#3b82c4", "#8b5cf6", "#d9654b", "#4d7c3a"];
@@ -54,9 +57,10 @@ type Plan = { file: File; preview: string | null; aspect: number | null };
 
 function NewExhibitionForm({ onClose }: { onClose: () => void }) {
   const { lang, store, toast } = usePortal();
-  const { selectExhibition } = useExhibition();
+  const { selectExhibition, exhibitions } = useExhibition();
   const fa = lang === "fa";
   const [busy, setBusy] = useState(false);
+  const refreshWebsite = useRefreshWebsite();
   const [dates, setDates] = useState<Record<"build" | "opens" | "closes" | "strike", string | null>>({
     build: null,
     opens: null,
@@ -70,6 +74,16 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
   const [halls, setHalls] = useState<HallDraft[]>([]);
   const [reader, setReader] = useState<Reader>({ state: "checking" });
   const [error, setError] = useState<string | null>(null);
+  // Editions Aratta has announced on the website and nobody has created here yet.
+  const [preset, setPreset] = useState<AnnouncedEdition | null>(null);
+  const announced = announcedEditions().filter((a) => !exhibitions.some((e) => e.starts_on === a.starts_on && (e.city_fa ?? "") === a.city_fa));
+
+  function fill(a: AnnouncedEdition) {
+    setPreset(a);
+    setColor(a.color);
+    setDates((d) => ({ ...d, opens: a.starts_on, closes: a.ends_on }));
+    if (a.space_rate_rial) setRate(a.space_rate_rial);
+  }
 
   useEffect(() => {
     let alive = true;
@@ -107,8 +121,31 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
 
   async function pickPlan(file: File | null) {
     if (!file) return;
+    if (isPlanFile(file)) {
+      const read = await readPlanFile(file);
+      if (!read.ok) {
+        toast(planProblemText(read.problem, fa), "error");
+        return;
+      }
+      // A ready plan brings whole halls; halls typed by hand stay.
+      const ready = read.plan.halls.map<HallDraft>((h) => ({
+        key: newId(),
+        name_fa: h.name_fa,
+        name_en: h.name_en,
+        width_m: h.width_m,
+        depth_m: h.depth_m,
+        box: null,
+        page: null,
+        booths: null,
+        note: "",
+        source: "manual",
+        plan: h,
+      }));
+      setHalls((current) => [...current.filter((h) => !h.plan && (h.width_m || h.source === "read")), ...ready].slice(0, MAX_HALLS));
+      return;
+    }
     if (!isVenueMimeType(file.type)) {
-      toast(fa ? "فقط عکس (PNG، JPG، WebP) یا PDF" : "Use an image (PNG, JPG, WebP) or a PDF", "error");
+      toast(fa ? "فقط عکس (PNG، JPG، WebP)، PDF یا فایل نقشه آماده" : "Use an image (PNG, JPG, WebP), a PDF or a ready plan file", "error");
       return;
     }
     if (file.size > MAX_VENUE_FILE_BYTES) {
@@ -138,7 +175,7 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
       // Shrinking only drops untouched blank rows from the end.
       while (next.length > count) {
         const last = next[next.length - 1];
-        if (last.source === "read" || last.width_m || last.depth_m) break;
+        if (last.source === "read" || last.plan || last.width_m || last.depth_m) break;
         next.pop();
       }
       return next;
@@ -197,7 +234,10 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
       notes: text("notes"),
       venue_plan_path: venuePlanPath,
       status: "selling",
+      // The website already shows this edition; from now on the portal feeds it.
+      ...(preset ? { website_listed: true, registration_open: preset.registration_open, website_summary_fa: preset.summary_fa, website_summary_en: preset.summary_en } : {}),
     });
+    if (created.ok && preset) void refreshWebsite();
     if (!created.ok) {
       setBusy(false);
       setError(fa ? "نمایشگاه ساخته نشد. دوباره امتحان کنید." : "The exhibition wasn't created. Try again.");
@@ -205,8 +245,17 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
     }
 
     let made = 0;
+    let booths = 0;
     for (const [index, hall] of halls.entries()) {
       const hallId = newId();
+      if (hall.plan) {
+        const ready = { ...hall.plan, name_fa: hall.name_fa.trim(), name_en: hall.name_en.trim() };
+        if (await savePlanHall(store, ready, { hallId, exhibitionId: id, order: index }, newId)) {
+          made += 1;
+          booths += ready.booths.length;
+        }
+        continue;
+      }
       let background: string | null = null;
       const box = hall.box ?? (halls.length === 1 ? { x: 0, y: 0, w: 1, h: 1 } : null);
       if (plan?.preview && box) {
@@ -232,32 +281,56 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
 
     setBusy(false);
     selectExhibition(id);
+    const missed = halls.length - made;
+    if (missed) toast(fa ? `${num(lang, missed)} سالن ذخیره نشد. از بخش نقشه دوباره اضافه کنید.` : `${missed} ${missed === 1 ? "hall wasn't" : "halls weren't"} saved. Add them again from the map.`, "error");
     toast(
-      made
+      booths
         ? fa
-          ? `نمایشگاه با ${num(lang, made)} سالن ساخته شد. غرفه‌ها را روی نقشه بکشید.`
-          : `Exhibition created with ${made} ${made === 1 ? "hall" : "halls"}. Draw the booths on the map.`
-        : fa
-          ? "نمایشگاه ساخته شد. حالا سالن‌ها را روی نقشه بسازید."
-          : "Exhibition created. Now add its halls on the map.",
+          ? `نمایشگاه با ${num(lang, made)} سالن و ${num(lang, booths)} غرفه ساخته شد.`
+          : `Exhibition created with ${made} ${made === 1 ? "hall" : "halls"} and ${booths} booths.`
+        : made
+          ? fa
+            ? `نمایشگاه با ${num(lang, made)} سالن ساخته شد. غرفه‌ها را روی نقشه بکشید.`
+            : `Exhibition created with ${made} ${made === 1 ? "hall" : "halls"}. Draw the booths on the map.`
+          : fa
+            ? "نمایشگاه ساخته شد. حالا سالن‌ها را روی نقشه بسازید."
+            : "Exhibition created. Now add its halls on the map.",
     );
     onClose();
   }
 
   return (
+    // A new key puts the announced details into the fields.
     <form
+      key={preset?.key ?? "blank"}
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         void submit(e.currentTarget);
       }}
     >
+      {announced
+        .filter((a) => a.key !== preset?.key)
+        .map((a) => (
+          <div key={a.key} className="flex flex-wrap items-center gap-3 rounded-2xl border border-p-gold/40 bg-p-gold-soft p-4">
+            <CalendarCheck2 className="size-5 shrink-0 text-p-gold" />
+            <div className="min-w-0 flex-1 basis-56">
+              <p className="text-sm font-semibold leading-6">{pick(lang, a.name_fa, a.name_en)}</p>
+              <p className="text-xs text-p-ink-2">
+                {fa ? "در سایت اعلام شده" : "Announced on the website"} · {date(lang, a.starts_on)} – {date(lang, a.ends_on)}
+              </p>
+            </div>
+            <Button tone="primary" onClick={() => fill(a)}>
+              {fa ? "پر کردن فرم" : "Fill the form"}
+            </Button>
+          </div>
+        ))}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={fa ? "نام فارسی" : "Name (Persian)"}>
-          <Input name="name_fa" required dir="rtl" placeholder={fa ? "مثلاً دهمین نمایشگاه معدن کرمان" : undefined} />
+          <Input name="name_fa" required dir="rtl" defaultValue={preset?.name_fa} placeholder={fa ? "مثلاً دهمین نمایشگاه معدن کرمان" : undefined} />
         </Field>
         <Field label={fa ? "نام انگلیسی" : "Name (English)"}>
-          <Input name="name_en" dir="ltr" placeholder="Kerman Mining Expo" />
+          <Input name="name_en" dir="ltr" defaultValue={preset?.name_en} placeholder="Kerman Mining Expo" />
         </Field>
       </div>
 
@@ -335,21 +408,21 @@ function NewExhibitionForm({ onClose }: { onClose: () => void }) {
         <div className="grid gap-4 border-t border-p-line px-4 py-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={fa ? "محل برگزاری" : "Venue (Persian)"}>
-              <Input name="venue_fa" dir="rtl" placeholder={fa ? "محل دائمی نمایشگاه‌های بین‌المللی کرمان" : undefined} />
+              <Input name="venue_fa" dir="rtl" defaultValue={preset?.venue_fa} placeholder={fa ? "محل دائمی نمایشگاه‌های بین‌المللی کرمان" : undefined} />
             </Field>
             <Field label={fa ? "محل برگزاری (انگلیسی)" : "Venue (English)"}>
-              <Input name="venue_en" dir="ltr" placeholder="Kerman International Fairground" />
+              <Input name="venue_en" dir="ltr" defaultValue={preset?.venue_en} placeholder="Kerman International Fairground" />
             </Field>
             <Field label={fa ? "شهر" : "City (Persian)"}>
-              <Input name="city_fa" dir="rtl" defaultValue="کرمان" />
+              <Input name="city_fa" dir="rtl" defaultValue={preset?.city_fa ?? "کرمان"} />
             </Field>
             <Field label={fa ? "شهر (انگلیسی)" : "City (English)"}>
-              <Input name="city_en" dir="ltr" defaultValue="Kerman" />
+              <Input name="city_en" dir="ltr" defaultValue={preset?.city_en ?? "Kerman"} />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <Field label={fa ? "دوره" : "Edition"} hint={fa ? "مثلاً ۱۰ برای دهمین" : "e.g. 10 for the 10th"}>
-              <Input name="edition" inputMode="numeric" dir="ltr" />
+              <Input name="edition" inputMode="numeric" dir="ltr" defaultValue={preset?.edition} />
             </Field>
             <Field label={fa ? "سال" : "Year label"}>
               <Input name="year_label" dir="ltr" placeholder="۱۴۰۵" />
@@ -501,8 +574,8 @@ function PlanDrop({
           <span className="block text-[13px] text-p-ink-3">
             {reader.state === "off"
               ? fa
-                ? "عکس، اسکن یا PDF تا ۱۰ مگابایت. همراه نمایشگاه ذخیره می‌شود."
-                : "Photo, scan or PDF up to 10 MB. It's saved with the exhibition."
+                ? "عکس، اسکن یا PDF تا ۱۰ مگابایت، یا فایل نقشه آماده با همه غرفه‌ها."
+                : "Photo, scan or PDF up to 10 MB, or a ready plan file with all its booths."
               : fa
                 ? "عکس، اسکن یا PDF تا ۱۰ مگابایت. سالن‌ها از روی آن خوانده و ساخته می‌شوند و همه قابل ویرایش‌اند."
                 : "Photo, scan or PDF up to 10 MB. The halls are read from it and created for you, and you can edit every one."}
@@ -512,7 +585,7 @@ function PlanDrop({
           ref={input}
           type="file"
           hidden
-          accept="image/png,image/jpeg,image/webp,application/pdf"
+          accept="image/png,image/jpeg,image/webp,application/pdf,application/json,.json"
           onChange={(e) => {
             onPick(e.target.files?.[0] ?? null);
             e.target.value = "";
@@ -635,6 +708,7 @@ function HallRow({ index, hall, onChange, onRemove }: { index: number; hall: Hal
         />
         <div className="col-span-3 col-start-1 grid grid-cols-2 gap-2 ps-9 sm:col-span-2 sm:col-start-auto sm:ps-0">
           <Input
+            disabled={Boolean(hall.plan)}
             aria-label={fa ? "طول (متر)" : "Width (m)"}
             placeholder={fa ? "طول م" : "W m"}
             inputMode="decimal"
@@ -644,6 +718,7 @@ function HallRow({ index, hall, onChange, onRemove }: { index: number; hall: Hal
             className="tabular h-9 text-center"
           />
           <Input
+            disabled={Boolean(hall.plan)}
             aria-label={fa ? "عرض (متر)" : "Depth (m)"}
             placeholder={fa ? "عرض م" : "D m"}
             inputMode="decimal"
@@ -654,6 +729,17 @@ function HallRow({ index, hall, onChange, onRemove }: { index: number; hall: Hal
           />
         </div>
       </div>
+      {hall.plan ? (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 ps-9 text-xs text-p-ink-3">
+          <span className="inline-flex items-center gap-1 rounded-md bg-p-ok-soft px-1.5 py-0.5 font-medium text-p-ok">
+            <LayoutGrid className="size-3" />
+            {fa ? "نقشه آماده" : "Ready plan"}
+          </span>
+          <span>
+            {fa ? `${num(lang, hall.plan.booths.length)} غرفه، ${area(lang, planTotals([hall.plan]).area)}` : `${hall.plan.booths.length} booths, ${area(lang, planTotals([hall.plan]).area)}`}
+          </span>
+        </p>
+      ) : null}
       {hall.source === "read" || hall.note ? (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 ps-9 text-xs text-p-ink-3">
           {hall.source === "read" ? (

@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { cn } from "@/lib/cn";
 import { pick, relativeTime, sep } from "@/lib/portal/format";
 import { newId } from "@/lib/portal/store";
+import { spaceLabel } from "@/lib/portal/space-use";
 import type { Problem, ProblemStep } from "@/lib/portal/types";
 import { problemStepLabel } from "@/lib/portal/workflow";
 import { useExhibition } from "./ExhibitionProvider";
@@ -36,7 +37,7 @@ export function useProblemPlace() {
     return {
       booth,
       company,
-      companyName: company ? pick(lang, company.name_fa, company.name_en) : "",
+      companyName: company ? pick(lang, company.name_fa, company.name_en) : booth ? spaceLabel(booth, lang) : "",
       itemName: item ? pick(lang, item.name_fa, item.name_en) : "",
     };
   };
@@ -311,7 +312,7 @@ export function ProblemCard({ problem: p, showPlace = true }: { problem: Problem
   return (
     <li
       className={cn(
-        "grid gap-2 rounded-2xl border px-3 py-3",
+        "grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl border px-3 py-3",
         resolved ? "border-p-line bg-p-surface opacity-75" : "border-p-danger/40 bg-p-danger-soft/60",
       )}
     >
@@ -331,7 +332,7 @@ export function ProblemCard({ problem: p, showPlace = true }: { problem: Problem
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className={cn("text-sm font-semibold", !resolved && "text-p-danger")}>{problemStepLabel[p.step][lang]}</span>
-            {showPlace && where.companyName ? <span className="truncate text-[13px] text-p-ink-2">{where.companyName}</span> : null}
+            {showPlace && where.companyName ? <span dir="auto" className="company-name min-w-0 text-[13px] text-p-ink-2">{where.companyName}</span> : null}
           </span>
           <span className="mt-0.5 block text-[13px] text-p-ink">
             {p.note ?? (where.itemName ? where.itemName : <span className="text-p-ink-3">{fa ? "بدون توضیح" : "No details"}</span>)}

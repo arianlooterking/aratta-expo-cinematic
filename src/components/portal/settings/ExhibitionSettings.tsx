@@ -13,8 +13,9 @@ import { useExhibition } from "../ExhibitionProvider";
 import { DatePicker } from "../DatePicker";
 import { MoneyInput } from "../fields";
 import { usePortal } from "../PortalProvider";
+import { NoExhibition } from "../SetupCard";
 import { History } from "../team/History";
-import { Button, Card, Empty, Field, Input, Select, Skeleton, Textarea } from "../ui";
+import { Button, Card, Field, Input, Select, Skeleton, Textarea } from "../ui";
 
 /** The current exhibition's name, dates, venue, prices and status. */
 export function ExhibitionSettings() {
@@ -22,15 +23,7 @@ export function ExhibitionSettings() {
   const fa = lang === "fa";
   const x = useExhibition();
   if (!x.ready) return <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6"><Skeleton className="h-96" /></div>;
-  if (!x.exhibition) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <Card>
-          <Empty icon={<Settings2 className="size-6" />} title={fa ? "نمایشگاهی انتخاب نشده" : "No exhibition selected"} hint={fa ? "از بالای صفحه یک نمایشگاه بسازید یا انتخاب کنید." : "Create or pick an exhibition from the top bar."} />
-        </Card>
-      </div>
-    );
-  }
+  if (!x.exhibition) return <NoExhibition icon={<Settings2 className="size-6" />} />;
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-5 sm:px-6 lg:py-7">
       <PageHeader

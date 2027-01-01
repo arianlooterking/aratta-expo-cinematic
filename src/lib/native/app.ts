@@ -68,17 +68,24 @@ export async function startNativeSignIn(provider: "google" | "apple", next: stri
  * a browser so the caller can use a normal download.
  */
 export async function shareTextFile(filename: string, text: string) {
+  return shareFile(filename, text);
+}
+
+/** The same for any file, such as a PDF. */
+export async function shareFile(filename: string, content: string | Blob) {
   if (!isNativeApp()) return false;
   const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([
     import("@capacitor/filesystem"),
     import("@capacitor/share"),
   ]);
   const safeName = filename.replace(/[\\/:*?"<>|]+/g, "-");
+  // Text goes over as it is; anything else as base64, which the plugin writes back as bytes.
+  const data = typeof content === "string" ? content : await base64(content);
   const written = await Filesystem.writeFile({
     path: safeName,
-    data: text,
+    data,
     directory: Directory.Cache,
-    encoding: Encoding.UTF8,
+    ...(typeof content === "string" ? { encoding: Encoding.UTF8 } : {}),
   });
   try {
     await Share.share({ title: safeName, files: [written.uri], dialogTitle: safeName });
@@ -87,4 +94,13 @@ export async function shareTextFile(filename: string, text: string) {
     if (!/cancel/i.test(String((err as Error)?.message ?? err))) throw err;
   }
   return true;
+}
+
+function base64(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error ?? new Error("file"));
+    reader.readAsDataURL(blob);
+  });
 }

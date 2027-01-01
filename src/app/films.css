@@ -1,0 +1,118 @@
+/* Aratta's upright films (Films.tsx). */
+
+.films {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.films__frame {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 1.4rem;
+  background: #0b0e12;
+}
+
+.films__frame button {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+}
+
+.films__frame button::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(4, 6, 9, 0.55), transparent 40%);
+  content: "";
+}
+
+.films__frame img,
+.films__frame video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.films__frame img {
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.films__play {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 4.25rem;
+  height: 4.25rem;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 999px;
+  background: rgba(8, 11, 15, 0.62);
+  color: #fff;
+  transform: translate(-50%, -50%);
+  transition: background 0.3s;
+}
+
+.films__play svg {
+  margin-left: 0.2rem;
+}
+
+.films__length {
+  position: absolute;
+  z-index: 1;
+  top: 0.8rem;
+  inset-inline-end: 0.8rem;
+  border-radius: 999px;
+  background: rgba(6, 9, 12, 0.72);
+  padding: 0.05rem 0.65rem;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .films__frame button:hover img {
+    transform: scale(1.03);
+  }
+
+  .films__frame button:hover .films__play {
+    background: rgba(150, 108, 32, 0.92);
+  }
+}
+
+.films__frame:has(:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .films {
+    display: flex;
+    gap: 0.9rem;
+    margin-inline: calc(var(--gutter, 1.25rem) * -1);
+    overflow-x: auto;
+    padding: 0.25rem var(--gutter, 1.25rem) 0.75rem;
+    scroll-padding-inline: var(--gutter, 1.25rem);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .films > li {
+    width: 66%;
+    flex: none;
+    scroll-snap-align: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .films__frame img,
+  .films__play {
+    transition: none;
+  }
+}

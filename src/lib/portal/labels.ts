@@ -65,6 +65,18 @@ export const unitLabel: Record<"m2" | "unit" | "day" | "set" | "lump", L> = {
   lump: { fa: "مقطوع", en: "lump sum" },
 };
 
+export const equipmentCategoryLabel: Record<"furniture" | "av" | "appliance" | "cooling" | "electrical" | "lighting" | "connectivity" | "signage" | "other", L> = {
+  furniture: { fa: "مبلمان", en: "Furniture" },
+  av: { fa: "صوت و تصویر", en: "Audio & video" },
+  appliance: { fa: "لوازم", en: "Appliances" },
+  cooling: { fa: "سرمایش", en: "Cooling" },
+  electrical: { fa: "برق", en: "Electrical" },
+  lighting: { fa: "نور", en: "Lighting" },
+  connectivity: { fa: "اینترنت", en: "Connectivity" },
+  signage: { fa: "تابلو", en: "Signage" },
+  other: { fa: "سایر", en: "Other" },
+};
+
 export const taskStatusLabel: Record<"todo" | "in_progress" | "blocked" | "done" | "cancelled", L> = {
   todo: { fa: "انجام نشده", en: "To do" },
   in_progress: { fa: "در حال انجام", en: "In progress" },
@@ -94,4 +106,16 @@ export const ageBucketLabel: Record<"current" | "d30" | "d60" | "d90" | "older",
   d60: { fa: "۳۱ تا ۶۰ روز", en: "31–60 days" },
   d90: { fa: "۶۱ تا ۹۰ روز", en: "61–90 days" },
   older: { fa: "بیش از ۹۰ روز", en: "Over 90 days" },
+};
+
+export const expenseCategoryLabel: Record<"venue" | "build" | "equipment" | "marketing" | "staff" | "transport" | "hospitality" | "permits" | "other", L> = {
+  venue: { fa: "اجاره سالن و محل", en: "Venue and halls" },
+  build: { fa: "ساخت غرفه و سازه", en: "Booth building" },
+  equipment: { fa: "تجهیزات، نور و برق", en: "Equipment, light, power" },
+  marketing: { fa: "تبلیغات و چاپ", en: "Advertising and print" },
+  staff: { fa: "نیروی انسانی", en: "People and wages" },
+  transport: { fa: "حمل و نقل", en: "Transport" },
+  hospitality: { fa: "پذیرایی و اقامت", en: "Catering and hotels" },
+  permits: { fa: "مجوز و عوارض", en: "Permits and fees" },
+  other: { fa: "سایر", en: "Other" },
 };

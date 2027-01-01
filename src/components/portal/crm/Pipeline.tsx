@@ -15,16 +15,30 @@ import { DUE_GROUPS, groupByDue, stagePatch, weightedValue } from "@/lib/portal/
 import { useExhibition } from "../ExhibitionProvider";
 import { PickerField, dayToIso } from "../fields";
 import { useNow, usePortal } from "../PortalProvider";
+import { NoExhibition } from "../SetupCard";
 import { normalizeSearch } from "../SearchPalette";
-import { usePageTour } from "../Tour";
+import { usePhone } from "../useMediaQuery";
 import { Button, Card, Empty, Field, Segmented, Select, Sheet, Skeleton } from "../ui";
 import { useBoardDrag } from "../useBoardDrag";
 import { ActivityForm } from "./ActivityForm";
 import { LostSheet } from "./CompanyDetail";
+import { CompanyFormBody } from "./CompanyForm";
 import { StaffAvatar } from "../people";
 import { PageHeader, STAGES } from "./shared";
 
 type View = "board" | "followups";
+
+/** Cards drawn per stage before "show more". */
+const CARDS = 60;
+
+/** The stage strip opens with the chosen stage in view. */
+function showActiveStage(strip: HTMLDivElement | null) {
+  const active = strip?.querySelector<HTMLElement>("[aria-selected=true]");
+  if (!strip || !active) return;
+  const s = strip.getBoundingClientRect();
+  const a = active.getBoundingClientRect();
+  strip.scrollLeft += a.left + a.width / 2 - (s.left + s.width / 2);
+}
 
 /** A deal's value: its estimate, else the list price of its booths, else the area it wants at the space rate. */
 function useDealValue() {
@@ -39,24 +53,26 @@ function useDealValue() {
 }
 
 export function Pipeline() {
-  usePageTour("pipeline");
   const { lang, store, can, user } = usePortal();
   const x = useExhibition();
   const params = useSearchParams();
   const router = useRouter();
   const fa = lang === "fa";
-  const [view, setViewState] = useState<View>(params.get("view") === "followups" ? "followups" : "board");
+  const view: View = params.get("view") === "followups" ? "followups" : "board";
+  const phone = usePhone();
+  const [stageChoice, setStageChoice] = useState<DealStage | null>(null);
   const [mine, setMine] = useState(false);
   const [query, setQuery] = useState("");
   const [lost, setLost] = useState<Deal | null>(null);
   const [logFor, setLogFor] = useState<Company | null>(null);
   const [adding, setAdding] = useState(false);
+  /** How many cards of a stage are drawn: hundreds at once make the board slow. */
+  const [drawn, setDrawn] = useState<Partial<Record<DealStage, number>>>({});
   const board = useRef<HTMLDivElement>(null);
   const dealValue = useDealValue();
   const currency = x.exhibition?.currency ?? "IRR";
 
   const setView = (v: View) => {
-    setViewState(v);
     router.replace(`/${lang}/staff/crm/pipeline${v === "followups" ? "?view=followups" : ""}`, { scroll: false });
   };
 
@@ -82,7 +98,28 @@ export function Pipeline() {
     [x.deals, x.companyById, x.boothsByDeal, mine, q, user.id],
   );
   const open = deals.filter((d) => d.stage !== "won" && d.stage !== "lost");
+  const byStage = new Map(
+    STAGES.map((stage) => [
+      stage,
+      deals.filter((d) => d.stage === stage).sort((a, b) => (a.next_follow_up_at ?? "9").localeCompare(b.next_follow_up_at ?? "9")),
+    ]),
+  );
+  // On a phone one stage shows at a time: the one picked, else the first with files in it.
+  const phoneStage = stageChoice ?? STAGES.find((stage) => byStage.get(stage)!.length) ?? STAGES[0];
   const weighted = open.reduce((s, d) => s + weightedValue({ ...d, estimated_value: dealValue(d) }), 0);
+
+  const more = (stage: DealStage) => {
+    const now = drawn[stage] ?? CARDS;
+    const left = byStage.get(stage)!.length - now;
+    if (left <= 0) return null;
+    return (
+      <li>
+        <Button className="w-full" onClick={() => setDrawn((d) => ({ ...d, [stage]: now + CARDS * 2 }))}>
+          {fa ? `نمایش بیشتر (${num(lang, left)} پرونده دیگر)` : `Show more (${num(lang, left)} left)`}
+        </Button>
+      </li>
+    );
+  };
 
   if (!x.ready)
     return (
@@ -91,6 +128,7 @@ export function Pipeline() {
         <Skeleton className="h-96" />
       </div>
     );
+  if (!x.exhibition) return <NoExhibition />;
 
   return (
     <div className="space-y-4 px-4 py-5 sm:px-6 lg:py-7">
@@ -142,13 +180,64 @@ export function Pipeline() {
         </div>
       </div>
 
-      {view === "board" ? (
+      {view === "board" && phone ? (
+        <div data-tour="pipeline-board">
+          <div ref={showActiveStage} role="tablist" aria-label={fa ? "مرحله ها" : "Stages"} className="thin-scroll scroll-fade -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+            {STAGES.map((stage) => {
+              const active = stage === phoneStage;
+              const count = byStage.get(stage)!.length;
+              return (
+                <button
+                  key={stage}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={(e) => {
+                    setStageChoice(stage);
+                    e.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+                  }}
+                  className={cn(
+                    "inline-flex h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold",
+                    active ? "border-p-brand bg-p-brand-soft text-p-brand" : cn("border-p-line bg-p-surface", count ? "text-p-ink-2" : "text-p-ink-3"),
+                  )}
+                >
+                  <span className={cn("size-2 rounded-full", stageDot[stage])} />
+                  {dealStageLabel[stage][lang]}
+                  <span className="tabular font-medium opacity-70">{num(lang, count)}</span>
+                </button>
+              );
+            })}
+          </div>
+          {byStage.get(phoneStage)!.length ? (
+            <ul className="mt-3 grid gap-2">
+              {byStage.get(phoneStage)!.slice(0, drawn[phoneStage] ?? CARDS).map((d) => (
+                <DealCard
+                  key={d.id}
+                  deal={d}
+                  dragging={false}
+                  onOpen={() => router.push(`/${lang}/staff/crm/${d.company_id}`)}
+                  onMove={(s) => move(d.id, s)}
+                  onLog={() => setLogFor(x.companyById.get(d.company_id) ?? null)}
+                  value={dealValue(d)}
+                />
+              ))}
+              {more(phoneStage)}
+            </ul>
+          ) : (
+            <Card className="mt-3">
+              <Empty
+                icon={<SquareKanban className="size-5" />}
+                title={fa ? "در این مرحله پرونده ای نیست" : "No files at this stage"}
+                hint={mine || q ? (fa ? "شاید فیلتر بالا آن را پنهان کرده باشد." : "The filter above may be hiding some.") : undefined}
+              />
+            </Card>
+          )}
+        </div>
+      ) : view === "board" ? (
         <div ref={board} className="thin-scroll -mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6" data-tour="pipeline-board">
           <div className="flex w-max min-w-full items-stretch gap-3">
             {STAGES.map((stage) => {
-              const list = deals
-                .filter((d) => d.stage === stage)
-                .sort((a, b) => (a.next_follow_up_at ?? "9").localeCompare(b.next_follow_up_at ?? "9"));
+              const list = byStage.get(stage)!;
               const sum = list.reduce((s, d) => s + (dealValue(d) ?? 0), 0);
               const over = drag?.over === stage;
               // Empty stages fold into a slim strip so the busy ones get the room. They still take drops.
@@ -185,7 +274,7 @@ export function Pipeline() {
                   </header>
                   {sum ? <p className="tabular px-3 pb-2 text-[11px] text-p-ink-3">{compact(lang, sum)}</p> : null}
                   <ul className="thin-scroll grid max-h-[calc(100dvh-20rem)] min-h-24 content-start gap-2 overflow-y-auto px-2 pb-2">
-                    {list.map((d) => (
+                    {list.slice(0, drawn[stage] ?? CARDS).map((d) => (
                       <DealCard
                         key={d.id}
                         deal={d}
@@ -200,6 +289,7 @@ export function Pipeline() {
                         value={dealValue(d)}
                       />
                     ))}
+                    {more(stage)}
                   </ul>
                 </section>
               );
@@ -250,7 +340,8 @@ function DealCard({
   value: number | null;
   deal: Deal;
   dragging: boolean;
-  onPointerDown: (e: React.PointerEvent<HTMLLIElement>) => void;
+  /** Absent where cards are not dragged (phones). */
+  onPointerDown?: (e: React.PointerEvent<HTMLLIElement>) => void;
   onOpen: () => void;
   onMove: (stage: DealStage) => void;
   onLog: () => void;
@@ -270,21 +361,21 @@ function DealCard({
       onPointerDown={can.edit ? onPointerDown : undefined}
       onClick={onOpen}
       className={cn(
-        "group grid cursor-pointer select-none gap-1.5 rounded-xl border border-p-line bg-p-surface p-2.5 shadow-[var(--p-shadow)] transition-[opacity,border] hover:border-p-line-strong",
+        "group grid cursor-pointer select-none gap-1.5 rounded-xl border border-p-line bg-p-surface p-2.5 max-sm:gap-2 max-sm:p-3.5 shadow-[var(--p-shadow)] transition-[opacity,border] hover:border-p-line-strong",
         dragging && "opacity-40",
       )}
     >
       <div className="flex items-start gap-1.5">
-        {can.edit ? <GripVertical className="mt-0.5 size-4 shrink-0 text-p-ink-3 opacity-40 group-hover:opacity-100" aria-hidden /> : null}
-        <p className="min-w-0 flex-1 text-[13px] font-semibold leading-snug">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
+        {can.edit && onPointerDown ? <GripVertical className="mt-0.5 size-4 shrink-0 text-p-ink-3 opacity-40 group-hover:opacity-100" aria-hidden /> : null}
+        <p className="min-w-0 flex-1 text-[13px] font-semibold leading-snug max-sm:text-[15px]">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
         {owner ? <StaffAvatar staff={owner} size={24} /> : null}
       </div>
-      <p className="flex flex-wrap gap-x-2 text-[11px] text-p-ink-3">
+      <p className="flex flex-wrap gap-x-2 text-[11px] text-p-ink-3 max-sm:text-[13px]">
         {booths.length ? <bdi dir="ltr">{booths.map((b) => b.code).join(", ")}</bdi> : deal.expected_area_m2 ? <span>~{num(lang, deal.expected_area_m2)} m²</span> : null}
         {value ? <span className="tabular">{compact(lang, value)}</span> : null}
         {balance && balance.balance > 0 ? <span className="tabular text-p-warn">{fa ? "مانده" : "owes"} {compact(lang, balance.balance)}</span> : null}
       </p>
-      <div className="flex items-center gap-1.5 text-[11px]">
+      <div className="flex items-center gap-1.5 text-[11px] max-sm:text-[13px]">
         {deal.next_follow_up_at ? (
           <span className={cn("inline-flex items-center gap-1", overdue ? "font-semibold text-p-danger" : "text-p-ink-2")}>
             <AlarmClock className="size-3" />
@@ -295,7 +386,7 @@ function DealCard({
         ) : null}
         <span className="flex-1" />
         {phone ? (
-          <a href={`tel:${phone}`} onClick={(e) => e.stopPropagation()} className="grid size-7 place-items-center rounded-lg text-p-ink-2 hover:bg-p-sunken" aria-label={fa ? "تماس" : "Call"}>
+          <a href={`tel:${phone}`} onClick={(e) => e.stopPropagation()} className="grid size-7 place-items-center rounded-lg text-p-ink-2 hover:bg-p-sunken max-sm:size-11 max-sm:rounded-xl max-sm:bg-p-sunken" aria-label={fa ? "تماس" : "Call"}>
             <Phone className="size-3.5" />
           </a>
         ) : null}
@@ -304,7 +395,7 @@ function DealCard({
             <button type="button" onClick={(e) => {
                 e.stopPropagation();
                 onLog();
-              }} className="grid size-7 place-items-center rounded-lg text-p-ink-2 hover:bg-p-sunken" aria-label={fa ? "ثبت تماس" : "Log a call"}>
+              }} className="grid size-7 place-items-center rounded-lg text-p-ink-2 hover:bg-p-sunken max-sm:size-11 max-sm:rounded-xl max-sm:bg-p-sunken" aria-label={fa ? "ثبت تماس" : "Log a call"}>
               <PhoneCall className="size-3.5" />
             </button>
             <select
@@ -312,7 +403,7 @@ function DealCard({
               onClick={(e) => e.stopPropagation()}
               onChange={(e) => onMove(e.target.value as DealStage)}
               aria-label={fa ? "تغییر مرحله" : "Change stage"}
-              className="h-7 max-w-24 rounded-lg border border-p-line bg-p-surface px-1 text-[11px]"
+              className="h-7 max-w-24 rounded-lg border border-p-line bg-p-surface px-1 text-[11px] max-sm:h-11 max-sm:max-w-32 max-sm:rounded-xl max-sm:px-2"
             >
               {STAGES.map((s) => (
                 <option key={s} value={s}>
@@ -364,7 +455,7 @@ function FollowUps({ deals, onLog }: { deals: Deal[]; onLog: (c: Company) => voi
                 return (
                   <div key={d.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
                     <Link href={`/${lang}/staff/crm/${d.company_id}`} className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{c ? pick(lang, c.name_fa, c.name_en) : "—"}</span>
+                      <span dir="auto" className="block text-sm font-semibold company-name">{c ? pick(lang, c.name_fa, c.name_en) : "—"}</span>
                       <span className="block truncate text-xs text-p-ink-3">
                         {dealStageLabel[d.stage][lang]}{sep(lang)}{d.next_follow_up_at ? date(lang, d.next_follow_up_at, "short") : ""}
                         {d.last_contact_at ? `${sep(lang)}${fa ? "آخرین تماس" : "last contact"} ${relativeTime(lang, d.last_contact_at)}` : ""}
@@ -407,53 +498,83 @@ function NewDeal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const fa = lang === "fa";
   const [company, setCompany] = useState<Company | null>(null);
   const [stage, setStage] = useState<DealStage>("lead");
+  const [newCompany, setNewCompany] = useState<string | null>(null);
   const existing = company ? x.deals.find((d) => d.company_id === company.id) : null;
   return (
-    <Sheet open={open} onClose={onClose} closeLabel={fa ? "بستن" : "Close"} title={fa ? "پرونده فروش جدید" : "New deal"}>
-      <form
-        className="grid gap-4"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!company || !x.exhibition || existing) return;
-          const res = await store.insert("deals", { id: newId(), exhibition_id: x.exhibition.id, company_id: company.id, stage, owner_id: user.id, source: "pipeline" });
-          if (res.ok) {
-            toast(fa ? "پرونده باز شد" : "Deal opened");
-            setCompany(null);
-            onClose();
-          }
-        }}
-      >
-        <Field label={fa ? "شرکت" : "Company"}>
-          <PickerField
-            value={company}
-            items={x.companies}
-            getKey={(c) => c.id}
-            getLabel={(c) => pick(lang, c.name_fa, c.name_en)}
-            getHint={(c) => (x.deals.some((d) => d.company_id === c.id) ? (fa ? "پرونده دارد" : "has a deal") : c.city)}
-            onChange={setCompany}
-            placeholder={fa ? "انتخاب شرکت" : "Choose a company"}
-            emptyText={fa ? "شرکتی پیدا نشد. از «ثبت سریع» شرکت جدید بسازید." : "No company found. Add it from Quick add."}
-          />
-        </Field>
-        {existing ? <p className="rounded-xl bg-p-warn-soft px-3 py-2 text-xs text-p-warn">{fa ? `این شرکت در مرحله «${dealStageLabel[existing.stage].fa}» پرونده دارد.` : `This company already has a deal (${dealStageLabel[existing.stage].en}).`}</p> : null}
-        <Field label={fa ? "مرحله" : "Stage"}>
-          <Select value={stage} onChange={(e) => setStage(e.target.value as DealStage)}>
-            {STAGES.filter((s) => s !== "lost").map((s) => (
-              <option key={s} value={s}>
-                {dealStageLabel[s][lang]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <div className="flex justify-end gap-2">
-          <Button tone="ghost" onClick={onClose}>
-            {fa ? "انصراف" : "Cancel"}
-          </Button>
-          <Button tone="primary" type="submit" disabled={!company || Boolean(existing)}>
-            {fa ? "باز کردن پرونده" : "Open deal"}
-          </Button>
-        </div>
-      </form>
+    <Sheet
+      open={open}
+      onClose={() => {
+        setNewCompany(null);
+        onClose();
+      }}
+      closeLabel={fa ? "بستن" : "Close"}
+      title={newCompany !== null ? (fa ? "شرکت جدید" : "New company") : fa ? "پرونده فروش جدید" : "New deal"}
+      wide={newCompany !== null}
+    >
+      {newCompany !== null ? (
+        <CompanyFormBody
+          company={null}
+          initialName={newCompany}
+          onClose={() => setNewCompany(null)}
+          onSaved={(c) => {
+            setCompany(c);
+            setNewCompany(null);
+          }}
+        />
+      ) : (
+        <form
+          className="grid gap-4"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!company || !x.exhibition || existing) return;
+            const res = await store.insert("deals", { id: newId(), exhibition_id: x.exhibition.id, company_id: company.id, stage, owner_id: user.id, source: "pipeline" });
+            if (res.ok) {
+              toast(fa ? "پرونده باز شد" : "Deal opened");
+              setCompany(null);
+              onClose();
+            }
+          }}
+        >
+          <Field label={fa ? "شرکت" : "Company"}>
+            <PickerField
+              value={company}
+              items={x.companies}
+              getKey={(c) => c.id}
+              getLabel={(c) => pick(lang, c.name_fa, c.name_en)}
+              getHint={(c) => (x.deals.some((d) => d.company_id === c.id) ? (fa ? "پرونده دارد" : "has a deal") : c.city)}
+              onChange={setCompany}
+              placeholder={fa ? "انتخاب شرکت یا نوشتن نام شرکت جدید" : "Choose a company or type a new name"}
+              emptyText={fa ? "شرکتی پیدا نشد" : "No company found"}
+              createLabel={(q) => (fa ? `+ ساخت شرکت جدید «${q}»` : `+ Create new company “${q}”`)}
+              onCreate={(q) => setNewCompany(q)}
+            />
+          </Field>
+          {company ? null : (
+            <button type="button" onClick={() => setNewCompany("")} className="-mt-2 inline-flex items-center gap-1 justify-self-start text-sm font-medium text-p-brand hover:underline">
+              <Plus className="size-4" />
+              {fa ? "شرکت در فهرست نیست؟ ساخت شرکت جدید" : "Not in the list? Create a new company"}
+            </button>
+          )}
+          {existing ? <p className="rounded-xl bg-p-warn-soft px-3 py-2 text-xs text-p-warn">{fa ? `این شرکت در مرحله «${dealStageLabel[existing.stage].fa}» پرونده دارد.` : `This company already has a deal (${dealStageLabel[existing.stage].en}).`}</p> : null}
+          <Field label={fa ? "مرحله" : "Stage"}>
+            <Select value={stage} onChange={(e) => setStage(e.target.value as DealStage)}>
+              {STAGES.filter((s) => s !== "lost").map((s) => (
+                <option key={s} value={s}>
+                  {dealStageLabel[s][lang]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="flex justify-end gap-2">
+            <Button tone="ghost" onClick={onClose}>
+              {fa ? "انصراف" : "Cancel"}
+            </Button>
+            <Button tone="primary" type="submit" disabled={!company || Boolean(existing)}>
+              {fa ? "باز کردن پرونده" : "Open deal"}
+            </Button>
+          </div>
+        </form>
+      )}
     </Sheet>
   );
 }

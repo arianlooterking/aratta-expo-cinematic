@@ -56,6 +56,8 @@ export type SiteContent = {
     primary: string;
     secondary: string;
     stages: Array<{ label: string; title: string; body: string }>;
+    finale: { kicker: string; title: string; body: string };
+    scrollHint: string;
     metrics: Array<{ value: string; label: string }>;
   };
   exhibitions: {
@@ -89,12 +91,14 @@ export type SiteContent = {
     downloads: Array<{
       label: string;
       href: string;
-      sourceHref: string;
+      /** Where the original is published; empty when this site is the source. */
       type: string;
       fileName: string;
       size: string;
       category: "form" | "participants" | "equipment";
       description: string;
+      /** The page of this site where the form can be filled in. */
+      fillHref?: string;
     }>;
   };
   gallery: {
@@ -148,15 +152,8 @@ export type SiteContent = {
   };
 };
 
-const officialLinks = {
-  kimex: "https://arattaexpo.ir/wp-content/uploads/2025/07/kimex-2025-v7.pdf",
-  participants:
-    "https://arattaexpo.ir/wp-content/uploads/2025/07/%D9%84%DB%8C%D8%B3%D8%AA-%D9%85%D8%B4%D8%A7%D8%B1%DA%A9%D8%AA-%DA%A9%D9%86%D9%86%D8%AF%DA%AF%D8%A7%D9%86-kimex2025-V7.pdf",
-  equipment:
-    "https://arattaexpo.ir/wp-content/uploads/2023/12/%D8%AA%D8%AC%D9%87%DB%8C%D8%B2%D8%A7%D8%AA-scaled.jpg",
-};
-
 const localFiles = {
+  jimex: "/downloads/jimex-1405-registration-form.pdf",
   kimex: "/downloads/kimex-2025-participation-form.pdf",
   participants: "/downloads/kimex-2025-participants-list.pdf",
   equipment: "/downloads/aratta-expo-equipment-list.jpg",
@@ -172,22 +169,26 @@ const officeMap = {
     "https://maps.google.com/maps?hl=fa&q=8322%2BPQ5%2C%20Kerman%2C%20Kerman%20Province%2C%20Iran&z=16&output=embed",
 };
 
+/** The page of the 9th KIMEX on the old website. */
+const kimex9Page = 
+  "https://arattaexpo.ir/%d9%86%d9%87%d9%85%db%8c%d9%86-%d9%86%d9%85%d8%a7%db%8c%d8%b4%da%af%d8%a7%d9%87-%d8%a8%db%8c%d9%86-%d8%a7%d9%84%d9%85%d9%84%d9%84%db%8c-%d9%85%d8%b9%d8%af%d9%86%d8%8c-%d8%b5%d9%86%d8%a7%db%8c%d8%b9/";
+
 const faExhibitions: Exhibition[] = [
   {
     title:
-      "نهمین نمایشگاه بین‌المللی معدن، صنایع معدنی، ماشین‌آلات راه‌سازی و تجهیزات وابسته",
-    date: "۱۲ تا ۱۵ مرداد ۱۴۰۴",
-    location: "کرمان",
+      "دهمین نمایشگاه بین‌المللی معدن، صنایع معدنی، ماشین‌آلات راه‌سازی و تجهیزات وابسته",
+    date: "۲۲ تا ۲۵ مهر ۱۴۰۵",
+    location: "رفسنجان",
     status: "archived",
     image: "/archive-covers/mining-machinery-archive.webp",
-    href: "https://arattaexpo.ir/%d9%86%d9%87%d9%85%db%8c%d9%86-%d9%86%d9%85%d8%a7%db%8c%d8%b4%da%af%d8%a7%d9%87-%d8%a8%db%8c%d9%86-%d8%a7%d9%84%d9%85%d9%84%d9%84%db%8c-%d9%85%d8%b9%d8%af%d9%86%d8%8c-%d8%b5%d9%86%d8%a7%db%8c%d8%b9/",
+    href: "/fa/news/kimex-10",
     summary:
-      "رویداد رسمی حوزه معدن و ماشین‌آلات که بر اساس تاریخ منتشرشده اکنون به عنوان آرشیو نمایش داده می‌شود.",
+      "دهمین دورهٔ نمایشگاه معدن کرمان، با ۶۶ شرکت در رفسنجان برگزار شد.",
   },
   {
     title:
       "پنجمین نمایشگاه زنجیره تامین فولاد، مس، انرژی، فلزات آهنی و غیرآهنی و تجهیزات وابسته",
-    date: "۸ تا ۱۱ بهمن ۱۴۰۳",
+    date: "بهمن ۱۴۰۳",
     location: "کرمان",
     status: "archived",
     image: "/archive-covers/steel-copper-energy-archive.webp",
@@ -210,19 +211,19 @@ const faExhibitions: Exhibition[] = [
 const enExhibitions: Exhibition[] = [
   {
     title:
-      "9th International Exhibition of Mining, Mineral Industries, Road Machinery and Related Equipment",
-    date: "August 3-6, 2025",
-    location: "Kerman",
+      "10th International Exhibition of Mining, Mineral Industries, Road Machinery and Related Equipment",
+    date: "October 14-17, 2026",
+    location: "Rafsanjan",
     status: "archived",
     image: "/archive-covers/mining-machinery-archive.webp",
-    href: faExhibitions[0].href,
+    href: "/en/news/kimex-10",
     summary:
-      "Official mining and machinery event shown as archive because the published date has already passed.",
+      "The 10th Kerman mining exhibition, held in Rafsanjan with 66 companies.",
   },
   {
     title:
       "5th Steel, Copper, Energy, Ferrous and Non-Ferrous Metals Supply Chain Exhibition",
-    date: "January 27-30, 2025",
+    date: "January 2025",
     location: "Kerman",
     status: "archived",
     image: "/archive-covers/steel-copper-energy-archive.webp",
@@ -251,6 +252,7 @@ const fa: SiteContent = {
     { id: "home", label: "خانه" },
     { id: "about", label: "درباره ما" },
     { id: "exhibitions", label: "نمایشگاه‌ها" },
+    { id: "plans", label: "پلان‌ها" },
     { id: "registration", label: "ثبت نام" },
     { id: "forms", label: "فرم‌ها" },
     { id: "equipment", label: "اجاره تجهیزات" },
@@ -262,43 +264,60 @@ const fa: SiteContent = {
     { id: "contact", label: "تماس" },
   ],
   hero: {
-    title: "نمایشگاه‌های صنعت و معدن",
+    title: "برگزارکنندهٔ نمایشگاه، سازندهٔ غرفه",
     subtitle:
-      "رویدادهای حرفه‌ای برای معرفی توانمندی‌ها، توسعه ارتباطات و شکل‌گیری همکاری‌های تجاری.",
+      "نمایشگاه‌های معدن، فولاد و مس استان کرمان را برگزار می‌کنیم و غرفهٔ شرکت‌ها را طراحی می‌کنیم و می‌سازیم.",
     primary: "ثبت درخواست",
     secondary: "مشاهده نمایشگاه‌ها",
+    // What each step of the build is for, not what the camera shows.
     stages: [
       {
-        label: "مرحله ۰۱",
-        title: "آغاز از صحنه خالص",
-        body: "نور محیط، خطوط کف و جایگاه اولیه، سالن را به نقطه شروع یک تجربه نمایشگاهی دقیق تبدیل می‌کند.",
+        label: "زمین",
+        title: "هر غرفه با یک پرسش آغاز می‌شود",
+        body: "چه کسی باید این‌جا بایستد و با چه فکری برود؟ نقشه، پیش از هر متر سازه، پاسخ همین پرسش است.",
       },
       {
-        label: "مرحله ۰۲",
-        title: "نقشه فنی و مسیر حرکت",
-        body: "شبکه نور، مسیر بازدیدکننده و محدوده‌های اجرایی، جانمایی غرفه را به یک نقشه قابل اجرا تبدیل می‌کنند.",
+        label: "آویز",
+        title: "اول، آن‌چه دیده نمی‌شود",
+        body: "نور، تابلو و پرده همه به سازه‌ای تکیه دارند که پیش از آن‌ها بالا می‌رود. اعتماد هم همین‌طور ساخته می‌شود.",
       },
       {
-        label: "مرحله ۰۳",
-        title: "ورود اجرا و متریال",
-        body: "تیم نصب، تجهیزات، پنل‌ها و زیرساخت‌ها وارد سالن می‌شوند تا طرح از تصویر به ساخت نزدیک شود.",
+        label: "کف",
+        title: "زیر پای مهمان، همه‌چیز آماده است",
+        body: "برق و شبکه از زیر کف می‌گذرد تا روز نمایشگاه، چیزی میان شما و گفت‌وگو نباشد.",
       },
       {
-        label: "مرحله ۰۴",
-        title: "شکل‌گیری معماری غرفه",
-        body: "ستون‌ها، شیشه، قاب‌های فلزی و نورهای خطی، حجم اصلی غرفه را با هویت صنعتی می‌سازند.",
+        label: "سازه",
+        title: "پایین برای دیدن، بالا برای تصمیم",
+        body: "طبقهٔ دوم، راهرو را از میز مذاکره جدا می‌کند. هر گفت‌وگو جای خودش را پیدا می‌کند.",
       },
       {
-        label: "مرحله ۰۵",
-        title: "هویت برند و روایت صنعتی",
-        body: "تابلوهای دو زبانه، نمایشگرهای معدن و فولاد و مسیر خدمات، پیام اَرَتَ را در صحنه فعال می‌کنند.",
+        label: "دیوار",
+        title: "مرز میان شلوغی و تمرکز",
+        body: "چوب، شیشه و پنل مات مسیر نگاه را می‌سازند؛ باز به روی رهگذر، آرام برای جلسه.",
       },
       {
-        label: "مرحله ۰۶",
-        title: "فضای آماده مذاکره",
-        body: "پذیرش، جلسه، فرم‌های رسمی و مسیر تماس، تجربه نهایی را برای مشارکت‌کننده و بازدیدکننده کامل می‌کنند.",
+        label: "نور",
+        title: "نور می‌گوید چه چیزی مهم است",
+        body: "چشم، پیش از خواندن هر نوشته، به سوی نور می‌رود. ما نور را جایی می‌گذاریم که محصول شماست.",
+      },
+      {
+        label: "هویت",
+        title: "نام شما، پیش از سلام",
+        body: "کسی که از آن سوی سالن نگاه می‌کند، باید در یک لحظه بداند که هستید و چرا باید نزدیک شود.",
+      },
+      {
+        label: "میزبانی",
+        title: "غرفه آماده است؛ حالا نوبت آدم‌هاست",
+        body: "همهٔ این ساختن برای چند دقیقه گفت‌وگوست؛ گفت‌وگویی که می‌تواند آغاز یک همکاری چندساله باشد.",
       },
     ],
+    finale: {
+      kicker: "یک تیم، از سالن تا غرفه",
+      title: "نمایشگاه با ما، غرفه هم با ما",
+      body: "سالن را آماده می‌کنیم، غرفهٔ شما را می‌سازیم و تا پایان نمایشگاه کنارتان هستیم.",
+    },
+    scrollHint: "آرام پایین بروید؛ غرفه ساخته می‌شود",
     metrics: [
       { value: "۱۰۰+", label: "غرفه در SIMEX 2020" },
       { value: "۸۰", label: "شرکت در SICE 2023" },
@@ -310,16 +329,20 @@ const fa: SiteContent = {
     kicker: "آرشیو نمایشگاه‌ها",
     title: "رویدادهای تخصصی اَرَتَ",
     note:
-      "دوره‌های زیر برگزار شده‌اند. تاریخ دوره‌های بعد به محض اعلام رسمی در تقویم پیش رو منتشر می‌شود.",
+      "این دوره‌ها برگزار شده‌اند. تاریخ دوره‌های بعد، پس از اعلام رسمی، در تقویم منتشر می‌شود.",
     items: faExhibitions,
   },
   services: {
     kicker: "خدمات نمایشگاهی",
-    title: "از برنامه‌ریزی رویداد تا حضور حرفه‌ای در نمایشگاه",
+    title: "برگزاری نمایشگاه و ساخت غرفه، با یک تیم",
     items: [
       {
-        title: "طراحی و سازماندهی رویداد",
+        title: "برگزاری نمایشگاه",
         body: "طراحی سالن و نقشه غرفه‌ها، زمان‌بندی دوره، هماهنگی با حامیان و برنامه بازدید؛ از اولین جلسه تا روز افتتاح.",
+      },
+      {
+        title: "طراحی و ساخت غرفه",
+        body: "از طرح اولیه تا سازه، کف، نور و هویت بصری؛ غرفه‌ای که اندازه، بودجه و هدف حضور شما را می‌شناسد و پیش از افتتاح تحویل می‌شود.",
       },
       {
         title: "ثبت نام و فرم‌های رسمی",
@@ -337,10 +360,10 @@ const fa: SiteContent = {
   },
   registration: {
     kicker: "ثبت‌نام",
-    title: "آغاز فرآیند حضور در نمایشگاه",
+    title: "حضور در نمایشگاه را آغاز کنید",
     body:
-      "فرم رسمی را دانلود کنید یا درخواست غرفه را در سه قدم آماده کنید. درخواست با ایمیل به دفتر اَرَتَ می‌رسد و کارشناس فروش برای متراژ، جانمایی و قرارداد با شما تماس می‌گیرد.",
-    formTitle: "پیش‌نویس درخواست غرفه",
+      "فرم رسمی را دانلود کنید یا درخواست غرفه را در سه قدم بسازید. درخواست به دفتر اَرَتَ می‌رسد و کارشناس فروش برای متراژ، جانمایی و قرارداد تماس می‌گیرد.",
+    formTitle: "درخواست غرفه در سه قدم",
     fields: {
       name: "نام و نام خانوادگی",
       company: "نام شرکت",
@@ -350,14 +373,24 @@ const fa: SiteContent = {
       message: "شرح درخواست",
       submit: "ساخت پیش‌نویس ایمیل",
       success: "درخواست باز کردن برنامه ایمیل انجام شد. اگر باز نشد، متن درخواست را کپی کنید و به info@arattaexpo.ir بفرستید. پیامی خودکار ارسال نشده است.",
-      error: "نام، ایمیل معتبر و شرح درخواست با حداقل ۱۲ نویسه را وارد کنید.",
+      error: "نام، شماره تماس یا ایمیل درست و شرح درخواست را وارد کنید.",
       honeypot: "این فیلد را خالی بگذارید",
     },
     downloads: [
       {
+        label: "فرم ثبت‌نام جیمکس ۱۴۰۵ (جیرفت)",
+        href: localFiles.jimex,
+        type: "PDF",
+        fileName: "jimex-1405-registration-form.pdf",
+        size: "1.3 MB",
+        category: "form",
+        description:
+          "فرم رسمی ثبت‌نام دومین نمایشگاه معدن جنوب استان کرمان، ۱۷ تا ۱۹ بهمن ۱۴۰۵، همراه با نرخ‌ها و شرایط. می‌توانید آن را در سایت پر کنید.",
+        fillHref: "/fa/registration-form",
+      },
+      {
         label: "فرم شرکت در نمایشگاه KIMEX 2025",
         href: localFiles.kimex,
-        sourceHref: officialLinks.kimex,
         type: "PDF",
         fileName: "kimex-2025-participation-form.pdf",
         size: "1.0 MB",
@@ -368,7 +401,6 @@ const fa: SiteContent = {
       {
         label: "فهرست مشارکت‌کنندگان KIMEX 2025",
         href: localFiles.participants,
-        sourceHref: officialLinks.participants,
         type: "PDF",
         fileName: "kimex-2025-participants-list.pdf",
         size: "1.8 MB",
@@ -379,10 +411,9 @@ const fa: SiteContent = {
       {
         label: "لیست تجهیزات نمایشگاه",
         href: localFiles.equipment,
-        sourceHref: officialLinks.equipment,
         type: "JPG",
         fileName: "aratta-expo-equipment-list.jpg",
-        size: "447 KB",
+        size: "407 KB",
         category: "equipment",
         description:
           "تصویر رسمی لیست تجهیزات برای بررسی نیازهای اجرایی غرفه و هماهنگی اجاره.",
@@ -391,7 +422,7 @@ const fa: SiteContent = {
   },
   gallery: {
     kicker: "گالری",
-    title: "تصویر واقعی از کف نمایشگاه",
+    title: "نمایشگاه از نزدیک",
     items: [
       { src: "/gallery/simex-2019-01.jpg", alt: "نمایشگاه سیمکس ۲۰۱۹", caption: "سیمکس ۲۰۱۹" },
       { src: "/gallery/expo-floor-01.jpg", alt: "سالن نمایشگاه", caption: "کف نمایشگاه" },
@@ -407,13 +438,13 @@ const fa: SiteContent = {
   },
   news: {
     kicker: "اتاق خبر",
-    title: "آخرین خبرهای رسمی اَرَتَ",
+    title: "تازه‌ترین خبرهای اَرَتَ",
     items: [
       {
         date: "۲۲ اردیبهشت ۱۴۰۴",
         title: "نهمین نمایشگاه بین‌المللی معدن، صنایع معدنی و ماشین‌آلات وابسته",
         body: "اطلاعیه و مدارک منتشرشده برای رویداد کرمان، همراه با یادداشت تعلیق موقت نمایشگاه‌های تجاری در زمان انتشار.",
-        href: faExhibitions[0].href,
+        href: kimex9Page,
       },
       {
         date: "۲۵ آذر ۱۴۰۳",
@@ -441,9 +472,9 @@ const fa: SiteContent = {
       },
     ],
     relatedKicker: "اخبار صنعت",
-    relatedTitle: "اخبار مرتبط با معدن، فولاد، مس و زنجیره تامین",
+    relatedTitle: "معدن، فولاد، مس و زنجیرهٔ تأمین",
     relatedBody:
-      "گزارش‌ها، گفتگوها و مطالب آموزشی مرتبط با بازارهای معدن، فولاد، مس و زنجیره تامین؛ هر مطلب با تاریخ، حوزه و لینک منبع نمایش داده می‌شود.",
+      "گزارش، گفت‌وگو و مطالب آموزشی؛ هر مطلب با تاریخ، حوزه و لینک منبع.",
     relatedItems: [
       {
         date: "۱۴ دی ۱۴۰۲",
@@ -479,9 +510,9 @@ const fa: SiteContent = {
   },
   blog: {
     kicker: "مجله اَرَتَ",
-    title: "راهنمای عملی برای ساخت و مدیریت نمایشگاه",
+    title: "راهنمای عملی نمایشگاه",
     body:
-      "مقاله‌های کوتاه و اجرایی برای تیم‌های برگزارکننده، غرفه‌داران و مدیران عملیات؛ از برنامه‌ریزی سالن تا تحویل تجهیزات و پیگیری تجاری.",
+      "مقاله‌های کوتاه و کاربردی برای برگزارکنندگان، غرفه‌داران و تیم‌های اجرایی؛ از برنامه‌ریزی سالن تا تحویل تجهیزات.",
     emptyLabel: "هنوز مقاله منتشرشده‌ای وجود ندارد.",
     readMoreLabel: "مطالعه مقاله",
     allPostsLabel: "مشاهده همه مقاله‌ها",
@@ -563,20 +594,20 @@ const fa: SiteContent = {
   },
   about: {
     kicker: "درباره اَرَتَ",
-    title: "زیرساخت قابل اعتماد برای رویدادهای تخصصی صنعتی",
+    title: "نمایشگاه برگزار می‌کنیم و غرفه می‌سازیم",
     body:
-      "شرکت توسعه تجارت اَرَتَ برگزارکننده رویدادهای تخصصی در حوزه معدن، صنایع معدنی، فولاد، مس و زنجیره تأمین است؛ بستری برای معرفی توانمندی‌ها، ارتباط تأمین‌کنندگان با صنایع و شکل‌گیری همکاری‌های تجاری.",
+      "شرکت توسعه تجارت اَرَتَ دو کار را با یک تیم انجام می‌دهد: برگزاری نمایشگاه‌های تخصصی معدن، فولاد، مس و زنجیرهٔ تأمین، و طراحی و ساخت غرفهٔ شرکت‌هایی که در آن‌ها حاضر می‌شوند.",
     proof: ["معدن و صنایع معدنی", "فولاد و مس", "ماشین‌آلات و تجهیزات", "رسانه و مشارکت"],
   },
   contact: {
     kicker: "تماس",
-    title: "تماس مستقیم با دفتر کرمان",
+    title: "تماس با دفتر کرمان",
     addressLabel: "آدرس دفتر",
     address: "کرمان، بلوار جهاد، نبش کوچه ۴۳، ساختمان بانک پارسیان",
     emailLabel: "ایمیل",
     phoneLabel: "تلفن",
     mapLabel: "محدوده دفتر کرمان",
-    phones: ["034-91305910", "034-91015910"],
+    phones: ["034-91305910"],
     placeName: "شرکت توسعه تجارت اَرَتَ",
     plusCode: officeMap.plusCode,
     mapsUrl: officeMap.mapsUrl,
@@ -597,6 +628,7 @@ const en: SiteContent = {
     { id: "home", label: "Home" },
     { id: "about", label: "About" },
     { id: "exhibitions", label: "Exhibitions" },
+    { id: "plans", label: "Plans" },
     { id: "registration", label: "Registration" },
     { id: "forms", label: "Forms" },
     { id: "equipment", label: "Equipment" },
@@ -608,43 +640,60 @@ const en: SiteContent = {
     { id: "contact", label: "Contact" },
   ],
   hero: {
-    title: "Industry & mining exhibitions",
+    title: "We run exhibitions. We build stands.",
     subtitle:
-      "Professional events designed to connect capabilities, decision-makers and commercial opportunities.",
+      "We hold the mining, steel and copper exhibitions of Kerman Province, and we design and build the stands companies meet their market on.",
     primary: "Register Interest",
     secondary: "View Exhibitions",
+    // What each step of the build is for, not what the camera shows.
     stages: [
       {
-        label: "Stage 01",
-        title: "From blank hall to intent",
-        body: "Ambient light, floor lines, and the first footprint turn the empty venue into a precise starting point.",
+        label: "Plot",
+        title: "Every stand starts with a question",
+        body: "Who should stop here, and what should they leave thinking? The plan answers that before a single metre is built.",
       },
       {
-        label: "Stage 02",
-        title: "Technical plan and visitor flow",
-        body: "Grid lines, circulation paths, and operating zones translate the booth concept into an executable plan.",
+        label: "Rigging",
+        title: "First, the part nobody sees",
+        body: "Light, signs and screens all hang from a frame that goes up before them. Trust is built the same way.",
       },
       {
-        label: "Stage 03",
-        title: "Execution team and materials",
-        body: "Install crews, equipment, panels, and infrastructure enter the hall as the design moves from image to build.",
+        label: "Floor",
+        title: "Everything is ready underfoot",
+        body: "Power and data run beneath the floor, so on show day nothing comes between you and the conversation.",
       },
       {
-        label: "Stage 04",
-        title: "Architecture takes shape",
-        body: "Columns, glass, metal frames, and linear lighting define the booth volume with industrial clarity.",
+        label: "Structure",
+        title: "Look below, decide above",
+        body: "The upper floor separates the aisle from the negotiating table. Every conversation finds its own place.",
       },
       {
-        label: "Stage 05",
-        title: "Brand identity and industry story",
-        body: "Bilingual signage, mining and steel media, and service pathways bring Aratta's message into the space.",
+        label: "Walls",
+        title: "Between the crowd and the quiet",
+        body: "Timber, glass and matt panels guide the eye: open to the passer-by, calm for the meeting.",
       },
       {
-        label: "Stage 06",
-        title: "Ready for business conversations",
-        body: "Reception, meetings, official forms, and contact paths complete the experience for participants and visitors.",
+        label: "Light",
+        title: "Light says what matters",
+        body: "The eye goes to light before it reads a word. We put it where your product is.",
+      },
+      {
+        label: "Brand",
+        title: "Your name, before hello",
+        body: "Someone looking from across the hall should know in a moment who you are and why to come closer.",
+      },
+      {
+        label: "Hosting",
+        title: "The stand is ready. Now it is about people",
+        body: "All of this is built for a few minutes of conversation, the kind that can start years of working together.",
       },
     ],
+    finale: {
+      kicker: "One team, from hall to stand",
+      title: "Your exhibition and your stand, with us",
+      body: "We prepare the hall, build your stand and stay beside you until the exhibition closes.",
+    },
+    scrollHint: "Scroll slowly and watch it take shape",
     metrics: [
       { value: "100+", label: "booths at SIMEX 2020" },
       { value: "80", label: "companies at SICE 2023" },
@@ -653,19 +702,23 @@ const en: SiteContent = {
     ],
   },
   exhibitions: {
-    kicker: "Archive / Exhibitions",
+    kicker: "Exhibition archive",
     title: "Aratta's specialized events",
     note:
-      "The editions below have been held. Dates for the next editions appear in the upcoming calendar as soon as they are officially announced.",
+      "These editions have been held. Dates for the next ones appear in the calendar once they are officially announced.",
     items: enExhibitions,
   },
   services: {
     kicker: "Exhibition Services",
-    title: "From event planning to a professional exhibition presence",
+    title: "Exhibitions and stands, from one team",
     items: [
       {
-        title: "Event organization",
+        title: "Running exhibitions",
         body: "Hall design and booth plans, the edition timetable, sponsor coordination and the visitor programme, from the first meeting to opening day.",
+      },
+      {
+        title: "Stand design and building",
+        body: "From the first sketch to structure, floor, light and branding: a stand that fits your size, your budget and your reason for coming, handed over before the doors open.",
       },
       {
         title: "Registration and official forms",
@@ -683,10 +736,10 @@ const en: SiteContent = {
   },
   registration: {
     kicker: "Registration",
-    title: "Start your exhibition participation inquiry",
+    title: "Start your exhibition inquiry",
     body:
-      "Download the official form or prepare a booth request in three steps. It reaches the Aratta office by email, and a sales specialist calls you about area, placement and the contract.",
-    formTitle: "Booth inquiry draft",
+      "Download the official form or build a booth request in three steps. It reaches the Aratta office, and a sales specialist contacts you about area, placement and contract.",
+    formTitle: "Booth request in three steps",
     fields: {
       name: "Full name",
       company: "Company",
@@ -696,14 +749,24 @@ const en: SiteContent = {
       message: "Request details",
       submit: "Create email draft",
       success: "Your email app was requested. If it did not open, copy the inquiry and email info@arattaexpo.ir. No message has been sent automatically.",
-      error: "Enter your name, a valid email and at least 12 characters of request details.",
+      error: "Enter your name, a valid phone number or email, and what you need.",
       honeypot: "Leave this field empty",
     },
     downloads: [
       {
+        label: "JIMEX 1405 registration form (Jiroft)",
+        href: localFiles.jimex,
+        type: "PDF",
+        fileName: "jimex-1405-registration-form.pdf",
+        size: "1.3 MB",
+        category: "form",
+        description:
+          "Official registration form of the 2nd southern Kerman mining exhibition, 6–8 February 2027, with rates and terms (in Persian). You can fill it in on this site.",
+        fillHref: "/en/registration-form",
+      },
+      {
         label: "KIMEX 2025 participation form",
         href: localFiles.kimex,
-        sourceHref: officialLinks.kimex,
         type: "PDF",
         fileName: "kimex-2025-participation-form.pdf",
         size: "1.0 MB",
@@ -714,7 +777,6 @@ const en: SiteContent = {
       {
         label: "KIMEX 2025 participant list",
         href: localFiles.participants,
-        sourceHref: officialLinks.participants,
         type: "PDF",
         fileName: "kimex-2025-participants-list.pdf",
         size: "1.8 MB",
@@ -725,10 +787,9 @@ const en: SiteContent = {
       {
         label: "Exhibition equipment list",
         href: localFiles.equipment,
-        sourceHref: officialLinks.equipment,
         type: "JPG",
         fileName: "aratta-expo-equipment-list.jpg",
-        size: "447 KB",
+        size: "407 KB",
         category: "equipment",
         description:
           "Official equipment list image for booth requirements and rental coordination.",
@@ -737,7 +798,7 @@ const en: SiteContent = {
   },
   gallery: {
     kicker: "Gallery",
-    title: "Real moments from the exhibition floor",
+    title: "From the exhibition floor",
     items: [
       { src: "/gallery/simex-2019-01.jpg", alt: "SIMEX 2019 exhibition", caption: "SIMEX 2019" },
       { src: "/gallery/expo-floor-01.jpg", alt: "Exhibition hall", caption: "Exhibition floor" },
@@ -753,7 +814,7 @@ const en: SiteContent = {
   },
   news: {
     kicker: "Newsroom",
-    title: "Latest official news from Aratta",
+    title: "Latest news from Aratta",
     items: [
       {
         date: "May 12, 2025",
@@ -786,10 +847,10 @@ const en: SiteContent = {
         href: "https://arattaexpo.ir/video-%d8%b5%d8%ad%d8%a8%d8%aa-%d9%87%d8%a7%db%8c-%d9%85%d9%87%d9%86%d8%af%d8%b3-%d8%a7%db%8c%d9%85%d8%a7%d9%86-%d8%b9%d8%aa%db%8c%d9%82%db%8c-%d9%85%d8%af%db%8c%d8%b1-%d9%85%d8%ac%d8%aa%d9%85%d8%b9/",
       },
     ],
-    relatedKicker: "Industry Signals",
-    relatedTitle: "Related news for mining, steel, copper, and supply-chain markets",
+    relatedKicker: "Industry news",
+    relatedTitle: "Mining, steel, copper and supply chain",
     relatedBody:
-      "Reports, interviews, and practical insights for mining, steel, copper, and supply-chain markets, with a visible date, sector, and source link for every item.",
+      "Reports, interviews and practical insight, each with its date, sector and source link.",
     relatedItems: [
       {
         date: "January 4, 2024",
@@ -825,9 +886,9 @@ const en: SiteContent = {
   },
   blog: {
     kicker: "Aratta Journal",
-    title: "Practical guidance for building and operating exhibitions",
+    title: "A practical guide to exhibitions",
     body:
-      "Short, field-ready articles for organizers, exhibitors, and operations teams—from hall planning to equipment handover and commercial follow-up.",
+      "Short, practical articles for organizers, exhibitors and operations teams, from hall planning to equipment handover.",
     emptyLabel: "No articles have been published yet.",
     readMoreLabel: "Read article",
     allPostsLabel: "View all articles",
@@ -909,20 +970,20 @@ const en: SiteContent = {
   },
   about: {
     kicker: "About Aratta",
-    title: "Trusted infrastructure for specialized industrial events",
+    title: "We run exhibitions and we build stands",
     body:
-      "Aratta Trade Development Company organizes specialized events for mining, mineral industries, steel, copper, and supply chains—connecting industrial capabilities, suppliers, decision-makers, and new commercial opportunities.",
+      "Aratta Trade Development Company does two jobs with one team: it runs specialist exhibitions for mining, steel, copper and their supply chains, and it designs and builds the stands of the companies that take part.",
     proof: ["Mining industries", "Steel and copper", "Machinery and equipment", "Media and participation"],
   },
   contact: {
     kicker: "Contact",
-    title: "Direct contact with the Kerman office",
+    title: "Contact the Kerman office",
     addressLabel: "Office address",
     address: "Kerman, Jahad Boulevard, corner of Alley 43, Parsian Bank Building",
     emailLabel: "Email",
     phoneLabel: "Phone",
     mapLabel: "Kerman office area",
-    phones: ["034-91305910", "034-91015910"],
+    phones: ["034-91305910"],
     placeName: "Aratta Trade Development Company",
     plusCode: officeMap.plusCode,
     mapsUrl: officeMap.mapsUrl,
@@ -940,7 +1001,6 @@ function connectArchive(content: SiteContent): SiteContent {
   return {...content,
     exhibitions: {...content.exhibitions, items: content.exhibitions.items.map(item=>({...item,href:local(item.href)}))},
     news: {...content.news, items: content.news.items.map(item=>({...item,href:item.href?local(item.href):undefined})),relatedItems:content.news.relatedItems.map(item=>({...item,href:item.href?local(item.href):undefined}))},
-    registration: {...content.registration, downloads:content.registration.downloads.map(item=>({...item,sourceHref:local(item.sourceHref)}))},
   };
 }
 

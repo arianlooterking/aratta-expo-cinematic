@@ -14,7 +14,9 @@ qa/
 *.log
 *.tsbuildinfo
 docs/
-scripts/
+# The app itself reads the exhibition workbook with scripts/workbook.
+scripts/*
+!scripts/workbook
 netlify.toml
 android
 ios

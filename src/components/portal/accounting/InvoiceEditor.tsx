@@ -14,7 +14,6 @@ import { DatePicker } from "../DatePicker";
 import { useExhibition } from "../ExhibitionProvider";
 import { parseDigits, PickerField, todayIso } from "../fields";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
-import { usePageTour } from "../Tour";
 import { Button, Card, Empty, Field, Input, Segmented, Select, Sheet, Skeleton, Textarea } from "../ui";
 import { PaymentForm, VoidPayment } from "./PaymentForm";
 import { InvoiceStatusPill, invoiceTitle, useLinesByInvoice } from "./shared";
@@ -258,7 +257,6 @@ function NoAccess() {
 /* ================================================================ Editor */
 
 export function InvoiceEditor({ id }: { id: string }) {
-  usePageTour("invoice");
   const { lang, can } = usePortal();
   const x = useExhibition();
   const all = useCollection("invoices");

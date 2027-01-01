@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Download, History as HistoryIcon, KeyRound, Search, UserPlus, Users, UsersRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, History as HistoryIcon, Inbox, KeyRound, ListPlus, Search, UserPlus, Users, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -9,21 +9,23 @@ import { Constants } from "@/lib/platform/database.types";
 import { departmentLabels, roleLabels, staffStatusLabels } from "@/lib/platform/labels";
 import { toCsv } from "@/lib/portal/finance";
 import { date, num, pick, relativeTime } from "@/lib/portal/format";
-import { ROLE_ORDER, workloadFor } from "@/lib/portal/team";
-import type { StaffMember, Team as TeamRow } from "@/lib/portal/types";
+import { canManageAccess, ROLE_ORDER, workloadFor } from "@/lib/portal/team";
+import type { Department, StaffMember, Team as TeamRow } from "@/lib/portal/types";
 import { downloadText, PageHeader } from "../crm/shared";
 import { useExhibition } from "../ExhibitionProvider";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
-import { personName, StaffAvatar } from "../people";
+import { personName, shortName, StaffAvatar } from "../people";
 import { normalizeSearch } from "../SearchPalette";
-import { Button, Card, Empty, Input, Segmented, Select, Skeleton } from "../ui";
+import { TaskForm } from "../tasks/TaskForm";
+import { Button, Card, Empty, IconButton, Input, SectionTitle, Segmented, Select, Skeleton } from "../ui";
+import { AccessRequests, useAccessRequestCount } from "./AccessRequests";
 import { History } from "./History";
 import { InviteSheet } from "./InviteSheet";
 import { RolesMatrix } from "./RolesMatrix";
 import { DepartmentChips, RolePill, Stat, StatusPill, TeamChip } from "./shared";
 import { TeamsBoard } from "./TeamsBoard";
 
-type Tab = "people" | "teams" | "roles" | "history";
+type Tab = "people" | "requests" | "teams" | "roles" | "history";
 
 export function Team() {
   const { lang, can } = usePortal();
@@ -31,7 +33,8 @@ export function Team() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const tabs: Tab[] = ["people", "teams", "roles", ...(can.manage ? (["history"] as const) : [])];
+  const tabs: Tab[] = ["people", ...(can.admin ? (["requests"] as const) : []), "teams", "roles", ...(can.manage ? (["history"] as const) : [])];
+  const waiting = useAccessRequestCount();
   const requested = params.get("tab") as Tab | null;
   const tab: Tab = requested && tabs.includes(requested) ? requested : "people";
   const setTab = (next: Tab) => {
@@ -40,7 +43,7 @@ export function Team() {
     else q.set("tab", next);
     router.replace(`${pathname}${q.size ? `?${q}` : ""}`, { scroll: false });
   };
-  const [inviting, setInviting] = useState(false);
+  const [inviting, setInviting] = useState(() => params.get("invite") === "1" && can.admin);
   const x = useExhibition();
   const teams = useCollection("teams");
 
@@ -62,12 +65,30 @@ export function Team() {
           ) : null
         }
       />
-      <div className="thin-scroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="thin-scroll -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0" data-tour="team-tabs">
         <Segmented<Tab>
           value={tab}
           onChange={setTab}
           options={[
             { value: "people", label: fa ? "کارکنان" : "People", icon: <Users className="size-4" /> },
+            ...(can.admin
+              ? [
+                  {
+                    value: "requests" as const,
+                    label: (
+                      <>
+                        {fa ? "درخواست‌های دسترسی" : "Access requests"}
+                        {waiting ? (
+                          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-p-danger px-1 text-[11px] font-semibold leading-none text-white tabular-nums">
+                            {num(lang, waiting)}
+                          </span>
+                        ) : null}
+                      </>
+                    ),
+                    icon: <Inbox className="size-4" />,
+                  },
+                ]
+              : []),
             { value: "teams", label: fa ? "تیم ها" : "Teams", icon: <UsersRound className="size-4" /> },
             { value: "roles", label: fa ? "نقش ها و دسترسی" : "Roles and access", icon: <KeyRound className="size-4" /> },
             ...(can.manage ? [{ value: "history" as const, label: fa ? "تاریخچه" : "History", icon: <HistoryIcon className="size-4" /> }] : []),
@@ -75,6 +96,7 @@ export function Team() {
         />
       </div>
       {tab === "people" ? <People teams={teams.rows as TeamRow[]} onInvite={() => setInviting(true)} /> : null}
+      {tab === "requests" ? <AccessRequests /> : null}
       {tab === "teams" ? <TeamsBoard /> : null}
       {tab === "roles" ? <RolesMatrix /> : null}
       {tab === "history" ? <History tables={["staff_members", "teams", "exhibitions"]} /> : null}
@@ -96,6 +118,7 @@ function People({ teams, onInvite }: { teams: TeamRow[]; onInvite: () => void })
   const [dept, setDept] = useState("");
   const [team, setTeam] = useState("");
   const [status, setStatus] = useState("");
+  const [giving, setGiving] = useState<string[] | null>(null);
 
   const teamsByMember = useMemo(() => {
     const map = new Map<string, TeamRow[]>();
@@ -180,6 +203,8 @@ function People({ teams, onInvite }: { teams: TeamRow[]; onInvite: () => void })
         <Stat label={fa ? "بدون تیم" : "Not on a team"} value={num(lang, counts.noTeam)} hint={counts.noTeam ? (fa ? "از زبانه تیم ها اضافه کنید" : "Add them from the Teams tab") : undefined} />
       </div>
 
+      <NoDepartment />
+
       <Card className="p-3">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
           <label className="relative min-w-0 flex-1">
@@ -251,8 +276,8 @@ function People({ teams, onInvite }: { teams: TeamRow[]; onInvite: () => void })
           />
         </Card>
       ) : (
-        <Card className="overflow-hidden">
-          <div className="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1fr)_1.5rem] gap-4 border-b border-p-line bg-p-surface-2 px-4 py-2 text-xs font-medium text-p-ink-3 lg:grid">
+        <Card className="overflow-hidden" data-tour="team-body">
+          <div className="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1fr)_1.5rem] gap-4 border-b border-p-line bg-p-surface-2 py-2 ps-4 pe-16 text-xs font-medium text-p-ink-3 lg:grid">
             <span>{fa ? "همکار" : "Colleague"}</span>
             <span>{fa ? "نقش" : "Role"}</span>
             <span>{fa ? "تیم ها و واحدها" : "Teams and departments"}</span>
@@ -262,10 +287,10 @@ function People({ teams, onInvite }: { teams: TeamRow[]; onInvite: () => void })
           </div>
           <ul className="divide-y divide-p-line">
             {shown.map((r) => (
-              <li key={r.staff.id}>
+              <li key={r.staff.id} className="flex items-center transition-colors hover:bg-p-surface-2">
                 <Link
                   href={`${base}/team/${r.staff.id}`}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-p-surface-2 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1fr)_1.5rem] lg:gap-4"
+                  className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 ps-4 pe-2 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1fr)_1.5rem] lg:gap-4"
                 >
                   <span className="flex min-w-0 items-center gap-3">
                     <StaffAvatar staff={r.staff} size={40} />
@@ -306,12 +331,65 @@ function People({ teams, onInvite }: { teams: TeamRow[]; onInvite: () => void })
                   </span>
                   <Chevron className="hidden size-4 text-p-ink-3 lg:block" aria-hidden />
                 </Link>
+                <span className="w-14 shrink-0">
+                  {can.edit && r.staff.status !== "suspended" ? (
+                    <IconButton label={fa ? `سپردن کار به ${shortName(r.staff, lang)}` : `Give work to ${shortName(r.staff, lang)}`} onClick={() => setGiving([r.staff.id])}>
+                      <ListPlus className="size-5" />
+                    </IconButton>
+                  ) : null}
+                </span>
               </li>
             ))}
           </ul>
         </Card>
       )}
+      <TaskForm open={giving !== null} onClose={() => setGiving(null)} preset={{ people: giving ?? [] }} />
     </div>
+  );
+}
+
+/** Colleagues whose kind of work isn't set yet, for admins: one tap each, saved at once. */
+function NoDepartment() {
+  const { lang, user, can, store, toast } = usePortal();
+  const x = useExhibition();
+  const fa = lang === "fa";
+  const people = x.staff.filter((s) => s.status !== "suspended" && !s.departments.length && canManageAccess(user, s));
+  if (!can.admin || !people.length) return null;
+  return (
+    <Card className="border-p-gold/40 p-4 sm:p-5">
+      <SectionTitle
+        title={fa ? "هر کدام در چه کاری هستند؟" : "What does each of them work on?"}
+        hint={
+          fa
+            ? "با انتخاب واحد، خبر فروش غرفه، تجهیزات یا فاکتور به فرد درست می رسد. فروش و مالی به فاکتورها هم دسترسی می دهد."
+            : "With a department, news about booths, equipment or invoices reaches the right person. Sales and Finance also give access to invoices."
+        }
+      />
+      <ul className="mt-3 divide-y divide-p-line">
+        {people.map((s) => (
+          <li key={s.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center">
+            <span className="flex min-w-0 items-center gap-2.5 sm:w-56 sm:shrink-0">
+              <StaffAvatar staff={s} size={32} />
+              <bdi className="truncate text-sm font-semibold">{shortName(s, lang)}</bdi>
+            </span>
+            <span className="flex flex-wrap gap-1.5">
+              {Constants.public.Enums.department.map((d: Department) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={async () => {
+                    if ((await store.update("staff_members", s.id, { departments: [d] })).ok) toast(fa ? `${shortName(s, lang)}: واحد ${departmentLabels[d].fa}` : `${shortName(s, lang)}: ${departmentLabels[d].en}`);
+                  }}
+                  className="h-9 rounded-lg border border-p-line bg-p-surface px-3 text-[13px] font-medium text-p-ink-2 hover:border-p-brand hover:text-p-brand"
+                >
+                  {departmentLabels[d][lang]}
+                </button>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

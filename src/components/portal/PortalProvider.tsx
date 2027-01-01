@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  Fragment,
   useCallback,
   useContext,
   useEffect,
@@ -15,6 +16,8 @@ import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { DemoStore } from "@/lib/portal/demo-store";
 import { demoSeed } from "@/lib/portal/demo-seed";
 import { LiveStore } from "@/lib/portal/live-store";
+import type { LessonKey } from "@/lib/portal/lessons";
+import { practiceSeed, practiceUser } from "@/lib/portal/practice";
 import { collectionKey, EMPTY_STATE, type PortalStore, type StoreNotice } from "@/lib/portal/store";
 import type { CollectionState, Filter, PortalTable, Row, StaffRole } from "@/lib/portal/types";
 
@@ -50,6 +53,8 @@ const staffNotices: Record<string, Record<Lang, string>> = {
   "owner-only": { fa: "فقط مالک می تواند دسترسی مالک را بدهد یا تغییر دهد", en: "Only an owner can grant or change owner access" },
   "last-owner": { fa: "دست کم یک مالک فعال لازم است", en: "At least one active owner is required" },
   "email-locked": { fa: "ایمیل همکاری که وارد شده قابل تغییر نیست", en: "A signed-in colleague's email can't be changed" },
+  "password-length": { fa: "گذرواژه باید دست کم ۸ نویسه باشد", en: "The password needs at least 8 characters" },
+  "password-suspended": { fa: "اول دسترسی این همکار را دوباره فعال کنید", en: "Restore this colleague's access first" },
 };
 
 type Toast = { id: number; tone: "error" | "info"; text: string };
@@ -63,6 +68,12 @@ type PortalContextValue = {
   toasts: Toast[];
   toast: (text: string, tone?: Toast["tone"]) => void;
   dismissToast: (id: number) => void;
+  /** The person's own portal, also while they practise: lessons and records always use this. */
+  home: { store: PortalStore; mode: "live" | "demo"; user: PortalUser };
+  /** The lesson being practised with sample data, or null. */
+  practice: LessonKey | null;
+  enterPractice: (lesson: LessonKey) => void;
+  leavePractice: () => void;
 };
 
 const PortalContext = createContext<PortalContextValue | null>(null);
@@ -78,9 +89,13 @@ export function PortalProvider({
   user: PortalUser;
   children: ReactNode;
 }) {
-  const [store] = useState<PortalStore>(() =>
+  const [homeStore] = useState<PortalStore>(() =>
     mode === "live" ? new LiveStore(getBrowserSupabase) : new DemoStore(demoSeed),
   );
+  // Practice swaps in a second store with sample data, kept in memory only. Nothing done there
+  // can reach the real one, and a reload always brings back the real portal.
+  const [practising, setPractising] = useState<{ lesson: LessonKey; round: number; store: PortalStore; user: PortalUser } | null>(null);
+  const store = practising?.store ?? homeStore;
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const dismissToast = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), []);
@@ -118,9 +133,31 @@ export function PortalProvider({
     [store, lang, toast],
   );
 
+  const enterPractice = useCallback(
+    (lesson: LessonKey) => {
+      const me = (homeStore.findRow("staff_members", user.id) as Row<"staff_members"> | undefined) ?? null;
+      setPractising((p) => ({ lesson, round: (p?.round ?? 0) + 1, store: new DemoStore(practiceSeed(user, me), { keep: false }), user: practiceUser(user) }));
+    },
+    [homeStore, user],
+  );
+  const leavePractice = useCallback(() => setPractising(null), []);
+
   const value = useMemo<PortalContextValue>(
-    () => ({ lang, mode, store, user, can: permissionsFor(user), toasts, toast, dismissToast }),
-    [lang, mode, store, user, toasts, toast, dismissToast],
+    () => ({
+      lang,
+      mode: practising ? "demo" : mode,
+      store,
+      user: practising?.user ?? user,
+      can: permissionsFor(user),
+      toasts,
+      toast,
+      dismissToast,
+      home: { store: homeStore, mode, user },
+      practice: practising?.lesson ?? null,
+      enterPractice,
+      leavePractice,
+    }),
+    [lang, mode, store, user, toasts, toast, dismissToast, homeStore, practising, enterPractice, leavePractice],
   );
   return <PortalContext.Provider value={value}>{children}</PortalContext.Provider>;
 }
@@ -129,6 +166,14 @@ export function usePortal() {
   const value = useContext(PortalContext);
   if (!value) throw new Error("usePortal must be used inside PortalProvider");
   return value;
+}
+
+/** Starts every screen afresh when practice begins or ends, so nothing from one shows up in the other. */
+export function PracticeBoundary({ children }: { children: ReactNode }) {
+  const { store } = usePortal();
+  const [seen, setSeen] = useState({ store, round: 0 });
+  if (seen.store !== store) setSeen({ store, round: seen.round + 1 });
+  return <Fragment key={seen.round}>{children}</Fragment>;
 }
 
 const noop = () => () => {};
@@ -140,7 +185,15 @@ export function useCollection<T extends PortalTable>(
   filter?: Filter<T> | null,
   enabled = true,
 ): CollectionState<Row<T>> {
-  const { store } = usePortal();
+  return useRows(usePortal().store, table, filter, enabled);
+}
+
+/** The same from the person's own portal, also while they practise. */
+export function useHomeCollection<T extends PortalTable>(table: T, filter?: Filter<T> | null, enabled = true): CollectionState<Row<T>> {
+  return useRows(usePortal().home.store, table, filter, enabled);
+}
+
+function useRows<T extends PortalTable>(store: PortalStore, table: T, filter: Filter<T> | null | undefined, enabled: boolean): CollectionState<Row<T>> {
   const column = filter?.column ?? null;
   const value = filter?.value ?? null;
   // A filter without a value (nothing selected yet) loads nothing.

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { stat } from "node:fs/promises";
 import { test } from "node:test";
 
 import {
@@ -9,8 +10,11 @@ import {
   googleCalendarHref,
   interestMailto,
   mergeCalendar,
+  openingExhibition,
+  recentlyHeld,
   toCards,
   toIcs,
+  weekdayRange,
 } from "../src/lib/public-calendar.ts";
 import { getExhibitionSeries } from "../src/data/exhibition-series.ts";
 import { boothRequestDraft, equipmentRequestDraft, validateContact } from "../src/lib/public-requests.ts";
@@ -37,20 +41,72 @@ const row = (over = {}) => ({
   ...over,
 });
 
-test("series never carry invented dates and the postponed one says so", () => {
+const recurring = (lang) => getExhibitionSeries(lang).filter((s) => !s.startsOn);
+
+test("ahead are the announced edition and next year's KIMEX, which says it has no dates", () => {
   for (const lang of ["fa", "en"]) {
     const series = getExhibitionSeries(lang);
-    assert.equal(series.length, 3);
-    for (const s of series) {
-      assert.equal(s.startsOn, null);
-      assert.ok(s.lastEdition);
-      assert.ok(s.sourceHref?.startsWith(`/${lang}/`));
-    }
-    const kimex = series.find((s) => s.key === "kimex");
-    assert.equal(calendarStatus(kimex, now), "postponed");
-    assert.ok(kimex.notice);
-    assert.equal(calendarStatus(series[1], now), "dates-tba");
+    assert.deepEqual(series.filter((s) => s.startsOn).map((s) => [s.key, s.startsOn, s.endsOn]), [["jimex-1405", "2027-02-06", "2027-02-08"]]);
+    assert.ok(series.every((s) => s.sourceHref?.startsWith(`/${lang}/`)));
+    assert.deepEqual(series.map((s) => s.key), ["jimex-1405", "kimex"]);
+    const [kimex] = recurring(lang);
+    // KIMEX 10 was held in Rafsanjan in October 2026; the 11th has no dates yet.
+    assert.equal(calendarStatus(kimex, now), "dates-tba");
+    assert.match(kimex.expected, lang === "fa" ? /۱۴۰۶.*مشخص نشده/ : /1406.*not set/);
+    assert.match(kimex.lastEdition, lang === "fa" ? /رفسنجان/ : /Rafsanjan/);
   }
+});
+
+test("an announced edition replaces itself: open, live, then recently held", () => {
+  const jimex = getExhibitionSeries("en").find((s) => s.key === "jimex-1405");
+  assert.equal(calendarStatus(jimex, new Date("2026-12-30T10:00:00Z")), "registration-open");
+  assert.equal(calendarStatus(jimex, new Date("2027-02-07T10:00:00Z")), "live");
+  const after = new Date("2027-02-09T10:00:00Z");
+  assert.equal(calendarStatus(jimex, after), "past");
+  assert.deepEqual(recentlyHeld(getExhibitionSeries("en"), after).map((e) => e.key), ["jimex-1405"]);
+  assert.deepEqual(recentlyHeld(getExhibitionSeries("en"), new Date("2028-06-01T10:00:00Z")), []);
+});
+
+test("the Jiroft edition carries its poster and form, with true file sizes", async () => {
+  for (const lang of ["fa", "en"]) {
+    const jimex = getExhibitionSeries(lang).find((s) => s.key === "jimex-1405");
+    assert.equal(dateRange(lang, jimex.startsOn, jimex.endsOn), lang === "fa" ? "۱۷ تا ۱۹ بهمن ۱۴۰۵" : "6–8 February 2027");
+    for (const doc of jimex.documents) {
+      const { size } = await stat(`public${doc.href}`);
+      const said = doc.size.endsWith("MB") ? Number.parseFloat(doc.size) * 1_000_000 : Number.parseFloat(doc.size) * 1000;
+      assert.ok(Math.abs(size - said) / size < 0.05, `${doc.fileName} is ${size} bytes`);
+    }
+    assert.ok((await stat(`public${jimex.poster.src}`)).size > 0);
+    assert.ok((await stat(`public${jimex.image}`)).size > 0);
+  }
+});
+
+test("the next dated exhibition with a poster opens the home page, and leaves when it is over", () => {
+  const at = (day) => openingExhibition(toCards(getExhibitionSeries("fa"), "fa", "https://example.test/fa/exhibitions", new Date(`${day}T08:00:00Z`)));
+  assert.equal(at("2026-12-30").key, "jimex-1405");
+  assert.equal(at("2026-12-30").shortName, "جیمکس ۱۴۰۵");
+  assert.equal(at("2026-12-30").daysToOpen, 38);
+  assert.equal(at("2027-02-07").status, "live");
+  assert.equal(at("2027-02-10"), null);
+  assert.equal(weekdayRange("fa", "2027-02-06", "2027-02-08"), "شنبه تا دوشنبه");
+  assert.equal(weekdayRange("en", "2027-02-06", "2027-02-08"), "Saturday to Monday");
+  assert.equal(weekdayRange("en", "2027-02-06", null), "Saturday");
+});
+
+test("a portal listing replaces the same edition kept in the code", () => {
+  const portal = fromWebsiteRows([row({ slug: "jimex-2", city_fa: "جیرفت", city_en: "Jiroft", starts_on: "2027-02-06", ends_on: "2027-02-08" })], "en", now);
+  const merged = mergeCalendar(portal, getExhibitionSeries("en"));
+  const keys = merged.map((e) => e.key);
+  assert.ok(keys.includes("jimex-2"));
+  assert.ok(!keys.includes("jimex-1405"));
+  // The poster and the form stay with the edition the portal took over.
+  const listed = merged.find((e) => e.key === "jimex-2");
+  assert.equal(listed.seriesKey, "jimex-1405");
+  assert.equal(listed.documents.length, 2);
+  assert.ok(listed.poster);
+  assert.equal(listed.shortName, "JIMEX 1405");
+  assert.equal(listed.phones.length, 2);
+  assert.ok(listed.stand);
 });
 
 test("calendar status follows the dates and the inquiry switch", () => {
@@ -73,11 +129,11 @@ test("website rows become calendar entries; past and archived ones are dropped",
   assert.equal(fa[0].city, "کرمان");
 });
 
-test("merged calendar puts dated live listings first, then the series", () => {
+test("merged calendar puts dated editions first by opening day, then the series", () => {
   const live = fromWebsiteRows([row({ slug: "b", starts_on: "2027-06-01", ends_on: "2027-06-02" }), row({ slug: "a" })], "en", now);
   const merged = mergeCalendar(live, getExhibitionSeries("en"));
-  assert.deepEqual(merged.slice(0, 2).map((e) => e.key), ["a", "b"]);
-  assert.equal(merged.length, 5);
+  assert.deepEqual(merged.slice(0, 3).map((e) => e.key), ["jimex-1405", "a", "b"]);
+  assert.equal(merged.length, 4);
 });
 
 test("calendar files and links are valid all-day events", () => {
@@ -88,13 +144,13 @@ test("calendar files and links are valid all-day events", () => {
   assert.match(ics, /DTEND;VALUE=DATE:20270514/);
   assert.match(ics, /\r\n/);
   assert.match(googleCalendarHref(e), /dates=20270510%2F20270514/);
-  assert.equal(toIcs(getExhibitionSeries("en")[0], "x"), null);
+  assert.equal(toIcs(recurring("en")[0], "x"), null);
 });
 
 test("interest emails go to the office and depend on the status", () => {
   const [open] = fromWebsiteRows([row()], "en", now);
   assert.match(interestMailto("en", open, now), /^mailto:info@arattaexpo\.ir\?subject=Booth%20inquiry/);
-  const tba = getExhibitionSeries("fa")[1];
+  const [tba] = recurring("fa");
   assert.match(decodeURIComponent(interestMailto("fa", tba, now)), /اطلاع از زمان برگزاری/);
 });
 
@@ -104,7 +160,7 @@ test("date ranges read naturally in both languages", () => {
 });
 
 test("cards hide past entries and carry everything the page needs", () => {
-  const items = mergeCalendar(fromWebsiteRows([row()], "en", now), getExhibitionSeries("en"));
+  const items = mergeCalendar(fromWebsiteRows([row()], "en", now), recurring("en"));
   const cards = toCards(items, "en", "https://example.test/en/exhibitions", now);
   assert.equal(cards[0].status, "registration-open");
   assert.equal(cards[0].daysToOpen, 188);
@@ -112,10 +168,13 @@ test("cards hide past entries and carry everything the page needs", () => {
   assert.equal(cards[1].icsHref, null);
 });
 
-test("booth and equipment drafts are honest email drafts", () => {
+test("booth and equipment requests say what they are and are not", () => {
   const contact = { name: "Sara Ahmadi", company: "Pars Mining", email: "sara@pars.test", phone: "09120000000" };
   assert.deepEqual(validateContact(contact), []);
   assert.deepEqual(validateContact({ ...contact, email: "nope", phone: "12" }), ["email", "phone"]);
+  assert.deepEqual(validateContact({ ...contact, email: "" }), []);
+  assert.deepEqual(validateContact({ ...contact, phone: "" }), []);
+  assert.deepEqual(validateContact({ ...contact, email: "", phone: "" }), ["email", "phone"]);
   const booth = boothRequestDraft("en", { ...contact, exhibition: "KIMEX", sector: "Machinery", boothType: "shell", area: 24, position: "corner", extras: ["furniture", "power"], notes: "" });
   assert.match(booth.mailto, /^mailto:info@arattaexpo\.ir\?subject=Booth%20request/);
   assert.match(booth.body, /Shell scheme/);

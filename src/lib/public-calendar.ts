@@ -3,13 +3,26 @@
 // Two sources feed the "upcoming" list:
 // - live: exhibitions a manager listed on the website from the staff portal
 //   (the website_exhibitions view in Supabase), with real dates;
-// - series: Aratta's recurring exhibition series from the public archive. Their
-//   next dates are not announced, so they are always shown as "dates to be
+// - series: Aratta's exhibition series kept with the code. An edition has a
+//   date only when Aratta announced it; the others are shown as "dates to be
 //   announced" and never with an invented date.
 
 export type CalendarLang = "fa" | "en";
 
-export type CalendarStatus = "postponed" | "dates-tba" | "scheduled" | "registration-open" | "live" | "past";
+export type CalendarStatus = "dates-tba" | "scheduled" | "registration-open" | "live" | "past";
+
+export type ExhibitionDocument = {
+  label: string;
+  href: string;
+  fileName: string;
+  type: string;
+  size: string;
+  /** A small picture of the first page and the page count, for the document card that opens the home page. */
+  preview?: string;
+  pages?: number;
+  /** The page of this site where the form can be filled in. */
+  fillHref?: string;
+};
 
 export type PublicExhibition = {
   key: string;
@@ -27,10 +40,23 @@ export type PublicExhibition = {
   image: string;
   /** The last published edition, as text, for series without new dates. */
   lastEdition?: string;
-  /** Official notice about the next edition, e.g. a postponement. */
-  notice?: string;
-  postponed?: boolean;
+  /** When the next edition is expected, e.g. a year, while it has no dates. */
+  expected?: string;
   sourceHref?: string;
+  /** Files published for this edition, e.g. its registration form. */
+  documents?: ExhibitionDocument[];
+  /** `web` is the path of its WebP copies, without "-640.webp" and "-1240.webp". */
+  poster?: { src: string; width: number; height: number; web?: string };
+  /** The name people use for it, e.g. "JIMEX 1405". */
+  shortName?: string;
+  /** Smallest stand and where stands are, as printed on the form. */
+  stand?: { size: string; note: string };
+  /** What a stand costs and how small it can be, word for word from the form. */
+  terms?: Array<{ label: string; value: string }>;
+  /** Numbers the poster gives for registration and stands. */
+  phones?: string[];
+  /** Key of the edition kept in the code that a portal listing replaced. */
+  seriesKey?: string;
 };
 
 /** A row of the public.website_exhibitions view. */
@@ -61,12 +87,14 @@ function dayStart(iso: string) {
   return Date.UTC(y, (m ?? 1) - 1, d ?? 1);
 }
 
+/** Today in Iran (UTC+3:30, no summer time), as a UTC midnight to count days with. */
 function todayUtc(now: Date) {
-  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const local = new Date(now.getTime() + 210 * 60_000);
+  return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
 }
 
-export function calendarStatus(e: Pick<PublicExhibition, "startsOn" | "endsOn" | "registrationOpen" | "postponed">, now = new Date()): CalendarStatus {
-  if (!e.startsOn) return e.postponed ? "postponed" : "dates-tba";
+export function calendarStatus(e: Pick<PublicExhibition, "startsOn" | "endsOn" | "registrationOpen">, now = new Date()): CalendarStatus {
+  if (!e.startsOn) return "dates-tba";
   const today = todayUtc(now);
   const start = dayStart(e.startsOn);
   const end = dayStart(e.endsOn ?? e.startsOn);
@@ -83,12 +111,12 @@ export function daysToOpen(startsOn: string, now = new Date()) {
 const pick = (lang: CalendarLang, fa: string | null | undefined, en: string | null | undefined) =>
   (lang === "fa" ? fa || en : en || fa) ?? "";
 
-/** Turns website_exhibitions rows into calendar entries; drops past and broken rows. */
-export function fromWebsiteRows(rows: readonly WebsiteExhibitionRow[], lang: CalendarLang, now = new Date()): PublicExhibition[] {
+/** Turns website_exhibitions rows into calendar entries; drops broken rows, and past ones unless asked for. */
+export function fromWebsiteRows(rows: readonly WebsiteExhibitionRow[], lang: CalendarLang, now = new Date(), keepPast = false): PublicExhibition[] {
   const out: PublicExhibition[] = [];
   for (const r of rows) {
     if (!r.slug || !r.name_fa) continue;
-    if (r.status === "archived" || r.status === "closed") continue;
+    if (r.status === "archived") continue;
     const base = pick(lang, r.name_fa, r.name_en);
     const year = r.year_label ? ` ${r.year_label}` : "";
     const entry: PublicExhibition = {
@@ -105,16 +133,59 @@ export function fromWebsiteRows(rows: readonly WebsiteExhibitionRow[], lang: Cal
       color: r.color || "#c8a25a",
       image: "/official-archive/kimex-2025-web-scaled.jpg",
     };
-    if (calendarStatus(entry, now) === "past") continue;
+    // A closed show is only ever listed as "recently held".
+    const past = calendarStatus(entry, now) === "past";
+    if (past ? !keepPast : r.status === "closed") continue;
     out.push(entry);
   }
   return out;
 }
 
-/** Live listings first, by opening day; then the series without announced dates. */
+/** The coming edition of a series whose last one is over, while its dates are not set. */
+export const nextEdition = <T extends Pick<PublicExhibition, "key" | "seriesKey" | "startsOn">>(latest: { series: string }, items: readonly T[]) =>
+  items.find((i) => !i.startsOn && (i.seriesKey ?? i.key) === latest.series);
+
+/** The same edition listed twice: the same key, or overlapping days in the same city. */
+function sameEdition(a: PublicExhibition, b: PublicExhibition) {
+  if (a.key === b.key) return true;
+  if (!a.startsOn || !b.startsOn || a.city.trim() !== b.city.trim()) return false;
+  return a.startsOn <= (b.endsOn ?? b.startsOn) && b.startsOn <= (a.endsOn ?? a.startsOn);
+}
+
+/**
+ * Dated editions first, by opening day; then listings and series without
+ * announced dates. A portal listing replaces the same edition kept in the code.
+ */
 export function mergeCalendar(live: readonly PublicExhibition[], series: readonly PublicExhibition[]) {
-  const dated = [...live].sort((a, b) => (a.startsOn ?? "9999").localeCompare(b.startsOn ?? "9999"));
-  return [...dated, ...series];
+  const listed = live.map((l) => {
+    const known = series.find((s) => sameEdition(l, s));
+    // The portal has no picture, sectors, files or announcement link; keep the known ones.
+    return known
+      ? {
+          ...l,
+          image: known.image,
+          sectors: l.sectors.length ? l.sectors : known.sectors,
+          sourceHref: l.sourceHref ?? known.sourceHref,
+          documents: known.documents,
+          poster: known.poster,
+          shortName: known.shortName,
+          stand: known.stand,
+          terms: known.terms,
+          phones: known.phones,
+          seriesKey: known.key,
+        }
+      : l;
+  });
+  const all = [...listed, ...series.filter((s) => !live.some((l) => sameEdition(l, s)))];
+  const byDay = (a: PublicExhibition, b: PublicExhibition) => (a.startsOn ?? "9999").localeCompare(b.startsOn ?? "9999");
+  return [...all].sort(byDay);
+}
+
+/** Editions that ended in the last `days` days, newest first: "recently held". */
+export function recentlyHeld(items: readonly PublicExhibition[], now = new Date(), days = 400) {
+  return items
+    .filter((e) => calendarStatus(e, now) === "past" && daysToOpen(e.endsOn ?? e.startsOn!, now) >= -days)
+    .sort((a, b) => b.startsOn!.localeCompare(a.startsOn!));
 }
 
 const fmtCache = new Map<string, Intl.DateTimeFormat>();
@@ -218,7 +289,7 @@ export type CalendarCard = PublicExhibition & {
 };
 
 /** Everything a card needs, worked out once on the server. */
-export function toCards(items: readonly PublicExhibition[], lang: CalendarLang, pageUrl: string, now = new Date()): CalendarCard[] {
+export function toCards(items: readonly PublicExhibition[], lang: CalendarLang, pageUrl: string, now = new Date(), keepPast = false): CalendarCard[] {
   return items
     .map((e) => {
       const status = calendarStatus(e, now);
@@ -232,5 +303,22 @@ export function toCards(items: readonly PublicExhibition[], lang: CalendarLang, 
         mailto: interestMailto(lang, e, now),
       };
     })
-    .filter((c) => c.status !== "past");
+    .filter((c) => keepPast || c.status !== "past");
+}
+
+/**
+ * The exhibition that opens the home page: the first one that is on or ahead, has its dates and has
+ * an official poster. When it ends, the next one takes its place, and without one the page opens
+ * with the hall.
+ */
+export function openingExhibition(cards: readonly CalendarCard[]) {
+  return cards.find((c) => c.poster && c.startsOn && (c.status === "live" || c.status === "registration-open" || c.status === "scheduled")) ?? null;
+}
+
+/** "Saturday to Monday" for the days of an exhibition. */
+export function weekdayRange(lang: CalendarLang, startsOn: string, endsOn: string | null) {
+  const f = fmt(lang, { weekday: "long" });
+  const first = f.format(new Date(dayStart(startsOn)));
+  if (!endsOn || endsOn === startsOn) return first;
+  return `${first} ${lang === "fa" ? "تا" : "to"} ${f.format(new Date(dayStart(endsOn)))}`;
 }

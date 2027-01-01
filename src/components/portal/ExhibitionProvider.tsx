@@ -20,7 +20,7 @@ import type {
   StaffMember,
   Task,
 } from "@/lib/portal/types";
-import { useCollection, usePersistentState } from "./PortalProvider";
+import { useCollection, usePersistentState, usePortal } from "./PortalProvider";
 
 export type ExhibitionData = {
   exhibitions: Exhibition[];
@@ -29,6 +29,8 @@ export type ExhibitionData = {
   phase: Phase;
   status: CollectionStatus;
   ready: boolean;
+  /** The list of exhibitions could not be read (not the same as having none). */
+  failed: boolean;
   halls: Hall[];
   booths: Booth[];
   features: HallFeature[];
@@ -85,7 +87,9 @@ function worst(...statuses: CollectionStatus[]): CollectionStatus {
 
 export function ExhibitionProvider({ children }: { children: ReactNode }) {
   const exhibitionsState = useCollection("exhibitions");
-  const [storedId, setStoredId] = usePersistentState<string>("aratta.portal.exhibition", "");
+  // Practice has its own choice, so the real one is still there afterwards.
+  const { practice } = usePortal();
+  const [storedId, setStoredId] = usePersistentState<string>(practice ? "aratta.portal.exhibition.practice" : "aratta.portal.exhibition", "");
 
   const exhibitions = useMemo(
     () =>
@@ -145,6 +149,7 @@ export function ExhibitionProvider({ children }: { children: ReactNode }) {
       selectExhibition: setStoredId,
       phase: exhibition ? exhibitionPhase(exhibition) : "planning",
       status,
+      failed: exhibitionsState.status === "error" && !exhibitions.length,
       ready: exhibitionsState.status !== "loading" && (!exhibition || status !== "loading"),
       halls: [...halls.rows].sort((a, b) => a.sort_order - b.sort_order || a.name_fa.localeCompare(b.name_fa)),
       booths: boothRows,

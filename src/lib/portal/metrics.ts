@@ -1,5 +1,6 @@
 // Pure summaries used by the overview, the map layers and the handover lists.
 import type { Balance } from "./money";
+import { salesTone } from "./space-use.ts";
 
 export type Phase = "planning" | "build" | "show" | "strike" | "after";
 
@@ -112,11 +113,15 @@ export function summariseEquipment(orders: readonly OrderLike[], returnable: (it
   return { lines, pieces, toDeliver, toCollect, delivered, collected, issues, state };
 }
 
-type BoothLike = { id: string; status: string; area_m2: number; deal_id: string | null };
+type BoothLike = { id: string; status: string; area_m2: number; deal_id: string | null; zone?: string | null };
 
 export type SpaceSummary = {
   booths: number;
   byStatus: Record<string, number>;
+  /** As on the map: closed booths with a use count as "own" or "gift". */
+  byTone: Record<string, number>;
+  /** Our own sections and stands given free of charge. */
+  areaFree: number;
   areaTotal: number;
   /** Reserved, contracted or paid. */
   areaSold: number;
@@ -125,15 +130,20 @@ export type SpaceSummary = {
 
 export function summariseSpace(booths: readonly BoothLike[]): SpaceSummary {
   const byStatus: Record<string, number> = { available: 0, held: 0, reserved: 0, contracted: 0, paid: 0, blocked: 0 };
+  const byTone: Record<string, number> = { available: 0, held: 0, reserved: 0, contracted: 0, paid: 0, own: 0, gift: 0, blocked: 0 };
   let areaTotal = 0;
   let areaSold = 0;
+  let areaFree = 0;
   for (const b of booths) {
     byStatus[b.status] = (byStatus[b.status] ?? 0) + 1;
+    const tone = salesTone(b);
+    byTone[tone] = (byTone[tone] ?? 0) + 1;
+    if (tone === "own" || tone === "gift") areaFree += b.area_m2;
     if (b.status === "blocked") continue;
     areaTotal += b.area_m2;
     if (b.status === "reserved" || b.status === "contracted" || b.status === "paid") areaSold += b.area_m2;
   }
-  return { booths: booths.length, byStatus, areaTotal, areaSold, soldShare: areaTotal ? areaSold / areaTotal : 0 };
+  return { booths: booths.length, byStatus, byTone, areaFree, areaTotal, areaSold, soldShare: areaTotal ? areaSold / areaTotal : 0 };
 }
 
 export type MoneySummary = { invoiced: number; paid: number; balance: number; debtors: number };

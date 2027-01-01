@@ -101,10 +101,16 @@ test("converts Jalali dates", () => {
 });
 
 test("splits booth labels", () => {
-  assert.deepEqual(parseBoothLabel("k11     12m کوماتسو مرکزی"), { code: "K11", area: 12, company: "کوماتسو مرکزی", held: false });
-  assert.deepEqual(parseBoothLabel("S45  132"), { code: "S45", area: 132, company: null, held: false });
+  assert.deepEqual(parseBoothLabel("k11     12m کوماتسو مرکزی"), { code: "K11", area: 12, company: "کوماتسو مرکزی", note: null, held: false });
+  assert.deepEqual(parseBoothLabel("S45  132"), { code: "S45", area: 132, company: null, note: null, held: false });
   assert.equal(parseBoothLabel("  K21  161m²  رزرو هلدینگ ماهان").held, true);
   assert.equal(parseBoothLabel("یاتاقان سازی SDFR (B1)").code, "B1");
+  // Two codes: "m27" is the area. "(a)" is a half of a divided booth.
+  const both = parseBoothLabel("(m27 (P18 صنایع نمونه");
+  assert.deepEqual([both.code, both.area, both.company], ["P18", 27, "صنایع نمونه"]);
+  assert.deepEqual([parseBoothLabel("P4(a)بانک نمونه 42m").code, parseBoothLabel("P4(a)بانک نمونه 42m").company], ["P4A", "بانک نمونه"]);
+  // A use of the space is a note, not a company.
+  assert.deepEqual([parseBoothLabel("k1 36m ستاد نمایشگاهی").company, parseBoothLabel("k1 36m ستاد نمایشگاهی").note], [null, "ستاد نمایشگاهی"]);
 });
 
 test("billed totals win over area x unit price", () => {
@@ -188,4 +194,83 @@ test("dataset links companies, booths, invoices, follow-ups and equipment", () =
 
   const contact = [...ds.contacts.values()].find((c) => c.phone === "09120000003");
   assert.equal(contact.full_name, "خانم آزمایشی");
+});
+
+test("total rows of an equipment sheet are left out, and the office's own stock is kept", () => {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("تجهیزات نمایشگاه معدن 1405");
+  ws.getRow(1).values = ["ردیف", "نام شرکت", "تلویزیون 55 (252)", "صندلی چوبیa (311)", "میز (310)", "مبلغ کل", "پرداختی", "مانده"];
+  ws.getRow(2).values = [1, "نمونه یک", 1, 4, null, 22000000, 0, 22000000];
+  ws.getRow(3).values = [null, "جمع کل سفارشات", 1, 4];
+  ws.getRow(4).values = [null, "موجودی کل", 6, 40, 3];
+  ws.getRow(5).values = [null, "مانده", 5, 36, 3];
+  const ds = buildDataset(wb, proposePlan(wb));
+  assert.deepEqual([...ds.companies.values()].map((c) => c.name_fa), ["نمونه یک"]);
+  assert.deepEqual([...ds.items.values()].map((i) => [i.name_fa, i.on_hand, i.category]), [["تلویزیون 55", 6, "av"], ["صندلی چوبی", 40, "furniture"], ["میز", 3, "furniture"]]);
+});
+
+test("the rate of a bill is read from its own numbers", async () => {
+  const { vatOf } = await import("../scripts/workbook/build.mjs");
+  assert.equal(vatOf(1090, 1000, 0.1), 0.09);
+  assert.equal(vatOf(1000, 1000, 0.1), 0);
+  assert.equal(vatOf(110_000_000, null, 0.1), 0.1);
+  assert.equal(vatOf(109_000_000, null, 0.1), 0.09, "9% of a round price");
+});
+
+test("the office workbook is recognised by its sheets, and unknown sheets are only reported", async () => {
+  const { arattaPlan, isArattaWorkbook } = await import("../scripts/workbook/aratta.mjs");
+  const names = ["CRM", "کف سازی", "پارتیشن", "تجهیزات سیرجان", "مس فولاد", "فولاد هرمزگان", "ضمانت تخلیه", "غرفه سازی", "پیش فاکتور معدن 1405"];
+  assert.ok(isArattaWorkbook(names));
+  assert.ok(!isArattaWorkbook(["Sheet1", "CRM", "شرکت ها"]));
+  const wb = new ExcelJS.Workbook();
+  for (const n of names) wb.addWorksheet(n);
+  const extra = wb.addWorksheet("پیش فاکتور معدن 1406");
+  extra.getRow(1).values = ["اسم شرکت", "متراژ", "واحد", "مبلغ فاکتور"];
+  extra.getRow(2).values = ["نمونه", 9, 1000, 9900];
+  const plan = arattaPlan(wb);
+  assert.deepEqual(plan.unknown, ["پیش فاکتور معدن 1406"]);
+  assert.equal(plan.sheets.find((s) => s.sheet === "پیش فاکتور معدن 1406").kind, "skip");
+  assert.equal(plan.sheets.find((s) => s.sheet === "پیش فاکتور معدن 1405").exhibition, "kimex-10");
+});
+
+test("loading the workbook adds what is missing, once, and changes nothing on file", async () => {
+  const { countRows, readExisting, saveWorkbook, workbookRows } = await import("../src/lib/portal/workbook-import.ts");
+  const { DemoStore } = await import("../src/lib/portal/demo-store.ts");
+  const { DEMO_STAFF_ID, demoSeed } = await import("../src/lib/portal/demo-seed.ts");
+  const { randomUUID } = await import("node:crypto");
+  const wb = fixtureWorkbook();
+  const data = buildDataset(wb, proposePlan(wb));
+  const store = new DemoStore(demoSeed);
+  const options = { newId: randomUUID, userId: DEMO_STAFF_ID, today: "2026-12-31" };
+
+  // One of the companies is already there, typed in by hand.
+  const mine = await store.insert("companies", { id: randomUUID(), kind: "exhibitor", name_fa: "شرکت نمونه یک", phone: "034" });
+  const before = await readExisting(store);
+  const rows = workbookRows(data, before, options);
+  assert.equal(rows.booths.length, 6);
+  assert.equal(rows.invoices.length, 4);
+  assert.ok(!rows.companies.some((c) => companyKey(c.name_fa) === companyKey("نمونه یک")), "matched by name");
+  const steps = [];
+  const res = await saveWorkbook(store, rows, (n) => steps.push(n));
+  assert.deepEqual([res.ok, res.saved, steps.at(-1)], [true, countRows(rows), countRows(rows)]);
+
+  const after = await readExisting(store);
+  assert.equal(after.companies.find((c) => c.id === mine.row.id).phone, "034");
+  const k1 = after.booths.find((b) => b.import_key?.endsWith("|K1"));
+  assert.equal(k1.status, "contracted");
+  assert.equal(after.deals.find((d) => d.id === k1.deal_id).company_id, mine.row.id);
+  assert.ok(after.equipment_orders.filter((o) => o.import_key).every((o) => o.stage === "collected"));
+  assert.equal(countRows(workbookRows(data, after, options)), 0, "a second load adds nothing");
+
+  // Stopped halfway: going on adds only the rest.
+  const other = new DemoStore(demoSeed);
+  const all = workbookRows(data, await readExisting(other), options);
+  let calls = 0;
+  const flaky = { insertMany: (t, r) => (++calls > 4 ? Promise.resolve({ ok: false, saved: 0 }) : other.insertMany(t, r)) };
+  const stopped = await saveWorkbook(flaky, all, () => {});
+  assert.equal(stopped.ok, false);
+  const rest = workbookRows(data, await readExisting(other), options);
+  assert.equal(countRows(rest), countRows(all) - stopped.saved);
+  assert.ok((await saveWorkbook(other, rest, () => {})).ok);
+  assert.equal(countRows(workbookRows(data, await readExisting(other), options)), 0);
 });

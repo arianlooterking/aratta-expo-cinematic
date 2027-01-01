@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { getStaffSession, hasRole } from "@/lib/platform/session";
+
 import {
   extractProviderOutputText,
   getProviderResponseStatus,
@@ -180,16 +182,17 @@ export async function POST(request: Request) {
       }, 503);
     }
 
-    const authenticatedEmail = normalizeAuthenticatedEmail(
-      request.headers.get("oai-authenticated-user-email"),
-    );
-    if (!authenticatedEmail) {
+    // Who is asking comes from the portal's own sign-in, never from a request header:
+    // anyone can send any header, so a header alone would let strangers spend the key.
+    const session = await getStaffSession();
+    if (session.state !== "active") {
       return jsonResponse(requestId, {
-        error: "Sign in with ChatGPT before using AI plan reconstruction.",
+        error: "Sign in to the staff portal before using AI plan reconstruction.",
         code: "AUTH_REQUIRED",
       }, 401);
     }
-    if (!allowedEmails.has(authenticatedEmail)) {
+    const authenticatedEmail = normalizeAuthenticatedEmail(session.email ?? session.staff.email);
+    if (!authenticatedEmail || !hasRole(session.staff, "member") || !allowedEmails.has(authenticatedEmail)) {
       return jsonResponse(requestId, {
         error: "Your account is not authorized to use AI plan reconstruction.",
         code: "NOT_AUTHORIZED",

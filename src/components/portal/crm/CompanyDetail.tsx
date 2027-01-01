@@ -31,7 +31,6 @@ import { PaymentForm } from "../accounting/PaymentForm";
 import { useExhibition } from "../ExhibitionProvider";
 import { DateQuick, MoneyInput, dayToIso, isoToDay } from "../fields";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
-import { usePageTour } from "../Tour";
 import { TaskForm } from "../tasks/TaskForm";
 import { Button, Card, Empty, Field, IconButton, Input, Pill, Select, Sheet, Skeleton } from "../ui";
 import { ActivityForm } from "./ActivityForm";
@@ -42,7 +41,6 @@ import { Avatar, STAGES, StagePill } from "./shared";
 import { dealStageLabel } from "@/lib/portal/i18n";
 
 export function CompanyDetail({ id }: { id: string }) {
-  usePageTour("company");
   const { lang, can } = usePortal();
   const x = useExhibition();
   const fa = lang === "fa";
@@ -267,21 +265,23 @@ function DealCard({ companyId }: { companyId: string }) {
               {deal.lost_reason}
             </p>
           ) : null}
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {[
-              [fa ? "غرفه ها" : "Booths", booths.length ? booths.map((b) => b.code).join(", ") : "—"],
-              [fa ? "متراژ" : "Area", booths.length ? `${num(lang, booths.reduce((s, b) => s + b.area_m2, 0))} m²` : deal.expected_area_m2 ? `~${num(lang, deal.expected_area_m2)} m²` : "—"],
-              [fa ? "فاکتور شده" : "Invoiced", compact(lang, balance.invoiced)],
-              [fa ? "مانده" : "Balance", compact(lang, balance.balance)],
-            ].map(([k, v], i) => (
-              <div key={i} className="rounded-xl bg-p-surface-2 px-3 py-2">
-                <dt className="text-[11px] text-p-ink-3">{k}</dt>
-                <dd className={cn("tabular truncate text-sm font-semibold", i === 3 && balance.balance > 0 && "text-p-warn")} dir={i === 0 ? "ltr" : undefined}>
-                  {v}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div className="@container">
+            <dl className="grid grid-cols-2 gap-2 @md:grid-cols-4">
+              {[
+                [fa ? "غرفه ها" : "Booths", booths.length ? booths.map((b) => b.code).join(", ") : "—"],
+                [fa ? "متراژ" : "Area", booths.length ? `${num(lang, booths.reduce((s, b) => s + b.area_m2, 0))} m²` : deal.expected_area_m2 ? `~${num(lang, deal.expected_area_m2)} m²` : "—"],
+                [fa ? "فاکتور شده" : "Invoiced", compact(lang, balance.invoiced)],
+                [fa ? "مانده" : "Balance", compact(lang, balance.balance)],
+              ].map(([k, v], i) => (
+                <div key={i} className="rounded-xl bg-p-surface-2 px-3 py-2">
+                  <dt className="text-[11px] text-p-ink-3">{k}</dt>
+                  <dd className={cn("tabular truncate text-sm font-semibold", i === 3 && balance.balance > 0 && "text-p-warn")} dir={i === 0 ? "ltr" : undefined}>
+                    {v}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
           <DealFields deal={deal} key={deal.id + deal.updated_at} />
           <div className="flex flex-wrap items-center gap-2 text-xs text-p-ink-3">
             {deal.last_contact_at ? <span>{fa ? `آخرین تماس ${relativeTime(lang, deal.last_contact_at)}` : `Last contact ${relativeTime(lang, deal.last_contact_at)}`}</span> : null}
@@ -291,6 +291,11 @@ function DealCard({ companyId }: { companyId: string }) {
               </span>
             ) : null}
             <span className="flex-1" />
+            {booths[0] ? (
+              <Link href={`${base}/contracts/${deal.id}`} className="font-medium text-p-brand hover:underline">
+                {fa ? "قرارداد" : "Contract"}
+              </Link>
+            ) : null}
             {booths[0] ? (
               <Link href={`${base}/map?booth=${booths[0].id}`} className="font-medium text-p-brand hover:underline">
                 {fa ? "دیدن روی نقشه" : "See on the map"}
@@ -633,9 +638,14 @@ function MoneyCard({ companyId }: { companyId: string }) {
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-[15px] font-semibold">{fa ? "فاکتورها و پرداخت ها" : "Invoices and payments"}</h2>
         {can.finance ? (
-          <Link href={`${base}/accounting/invoices/new?company=${companyId}`} className="text-xs font-semibold text-p-brand hover:underline">
-            {fa ? "فاکتور جدید" : "New invoice"}
-          </Link>
+          <>
+            <Link href={`${base}/accounting/statement/${companyId}`} className="text-xs font-semibold text-p-ink-2 hover:text-p-brand hover:underline">
+              {fa ? "صورت حساب" : "Statement"}
+            </Link>
+            <Link href={`${base}/accounting/invoices/new?company=${companyId}`} className="text-xs font-semibold text-p-brand hover:underline">
+              {fa ? "فاکتور جدید" : "New invoice"}
+            </Link>
+          </>
         ) : null}
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">

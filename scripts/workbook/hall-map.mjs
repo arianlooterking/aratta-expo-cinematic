@@ -54,17 +54,32 @@ function colourClass(argb) {
   return "other";
 }
 
+/** Words on a drawing that name a use of the space, not a company. */
+const NOT_A_COMPANY = /^(?:فضای خالی|ستاد|رادیو نمایشگاه|press\s?room|دبیرخانه|نمازخانه|انبار)/i;
+
 /** Split a booth label like "k11 12m کوماتسو مرکزی" into its parts. */
 export function parseBoothLabel(raw) {
   const text = normalizeText(raw);
   let rest = ` ${text} `;
   let code = null;
+  let area = null;
+  // "(m27 (P18 name": m27 is 27 metres when another code stands beside it.
+  const metres = rest.match(/(?:^|[^A-Za-z0-9])m\s?(\d{1,3})(?![A-Za-z0-9])/i);
+  if (metres && CODE.test(rest.replace(metres[0], " "))) {
+    area = Number(metres[1]);
+    rest = rest.replace(metres[0], " ");
+  }
   const codeMatch = rest.match(CODE);
   if (codeMatch) {
     code = `${codeMatch[1]}${codeMatch[2]}`.toUpperCase();
     rest = rest.replace(codeMatch[0], (m) => m.replace(`${codeMatch[1]}`, " ").replace(codeMatch[2], " "));
+    // "P4(a) name" is booth P4A.
+    const part = rest.match(/^[\s(]*([a-z])\)/i);
+    if (part && /\d$/.test(code)) {
+      code += part[1].toUpperCase();
+      rest = rest.replace(part[0], " ");
+    }
   }
-  let area = null;
   const areaMatch = rest.match(AREA);
   if (areaMatch) {
     area = Number(areaMatch[1].replace(",", "."));
@@ -77,8 +92,10 @@ export function parseBoothLabel(raw) {
     }
   }
   const held = /رزرو/.test(rest);
-  const company = normalizeText(rest.replace(/رزرو/g, " ").replace(/^[\s().،,:\-_]+|[\s().،,:\-_]+$/g, "")) || null;
-  return { code, area, company, held };
+  const name = normalizeText(rest.replace(/رزرو/g, " ").replace(/^[\s().،,:\-_\]]+|[\s().،,:\-_\]]+$/g, "")) || null;
+  // Uses of the space and long lists of names are kept as a note on the booth.
+  const plain = name && !NOT_A_COMPANY.test(name) && name.length <= 90 && /[A-Za-z\u0600-\u06ff]{2}/.test(name);
+  return { code, area, company: plain ? name : null, note: name && !plain ? name : null, held };
 }
 
 /**
@@ -112,6 +129,12 @@ export function parseHallMap(ws, options = {}) {
     if (/راهرو|ورودی|بار\s?انداز/.test(text)) {
       const kind = /راهرو/.test(text) ? "aisle" : /ورودی/.test(text) ? "entrance" : "loading";
       blocks.push({ type: "feature", kind, label: text, m });
+      continue;
+    }
+    // Remarks and big free areas written across the drawing are not booths.
+    if (text && !label.code && (text.length > 160 || /فضای سرپوشیده/.test(text))) {
+      if (/فضای سرپوشیده/.test(text)) blocks.push({ type: "feature", kind: "zone", label: text.slice(0, 60), m });
+      else warnings.push(`Remark on the drawing: "${text}"`);
       continue;
     }
     if (label.code || label.area || (label.company && colour === "green")) {
@@ -186,6 +209,7 @@ export function parseHallMap(ws, options = {}) {
       area: label.area ?? drawnArea,
       areaFromLabel: label.area !== null,
       company: label.company,
+      note: label.note,
       status,
     });
   }

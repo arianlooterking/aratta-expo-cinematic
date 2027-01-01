@@ -13,16 +13,27 @@ export type PortalTable =
   | "invoices"
   | "invoice_lines"
   | "payments"
+  | "expenses"
   | "inventory_items"
   | "equipment_orders"
   | "tasks"
+  | "task_comments"
   | "problems"
   | "staff_members"
   | "teams"
   | "notifications"
   | "chat_channels"
   | "chat_members"
-  | "chat_messages";
+  | "chat_messages"
+  | "access_requests"
+  | "access_settings"
+  | "website_inquiries"
+  | "website_posts"
+  | "website_content"
+  | "website_content_versions"
+  | "website_media"
+  | "learning_progress"
+  | "recognitions";
 
 export type Row<T extends PortalTable> = Tables<T>;
 export type Insert<T extends PortalTable> = TablesInsert<T>;
@@ -42,10 +53,19 @@ export type Payment = Row<"payments">;
 export type InventoryItem = Row<"inventory_items">;
 export type EquipmentOrder = Row<"equipment_orders">;
 export type Task = Row<"tasks">;
+export type TaskComment = Row<"task_comments">;
 export type Problem = Row<"problems">;
 export type StaffMember = Row<"staff_members">;
 export type Notification = Row<"notifications">;
 export type Team = Row<"teams">;
+export type AccessRequest = Row<"access_requests">;
+export type WebsiteInquiry = Row<"website_inquiries">;
+export type WebsitePost = Row<"website_posts">;
+export type WebsiteContent = Row<"website_content">;
+export type WebsiteContentVersion = Row<"website_content_versions">;
+export type WebsiteMedia = Row<"website_media">;
+export type LearningRow = Row<"learning_progress">;
+export type Recognition = Row<"recognitions">;
 
 /** One entry of the change history (audit_log). */
 export type AuditEntry = {

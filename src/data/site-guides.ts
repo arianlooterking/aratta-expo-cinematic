@@ -65,22 +65,22 @@ export const faq: FaqItem[] = [
   {
     q: { fa: "چطور غرفه رزرو کنم؟", en: "How do I book a booth?" },
     a: {
-      fa: "درخواست غرفه را در صفحه ثبت نام کامل کنید یا فرم رسمی را دانلود کنید. سایت فقط پیش‌نویس ایمیل می‌سازد؛ رزرو قطعی پس از قرارداد با دفتر اَرَتَ انجام می‌شود.",
-      en: "Complete the booth request on the registration page or download the official form. The website only prepares an email draft; a booking is confirmed once you sign a contract with the Aratta office.",
+      fa: "درخواست غرفه را در صفحهٔ ثبت‌نام کامل کنید، یا فرم رسمی را در سایت پر کنید و بفرستید. درخواست به دفتر می‌رسد و به تنهایی رزرو نیست؛ رزرو قطعی پس از قرارداد با دفتر اَرَتَ انجام می‌شود.",
+      en: "Complete the booth request on the registration page, or fill in the official form on the site and send it. The request reaches the office but is not a booking by itself; a booking is confirmed once you sign a contract with the Aratta office.",
     },
   },
   {
     q: { fa: "نمایشگاه بعدی چه زمانی برگزار می‌شود؟", en: "When is the next exhibition?" },
     a: {
-      fa: "تاریخ‌ها پس از اعلام رسمی در تقویم همین صفحه منتشر می‌شوند. دهمین نمایشگاه معدن کرمان تا اطلاع بعدی به تعویق افتاده است. با دکمه «خبرم کنید» در جریان قرار بگیرید.",
-      en: "Dates appear in the calendar on this page once they are officially announced. The 10th Kerman mining exhibition is postponed until further notice. Use “Notify me” to hear first.",
+      fa: "جیمکس ۱۴۰۵ از ۱۷ تا ۱۹ بهمن ۱۴۰۵ در جیرفت برگزار می‌شود و ثبت‌نام آن باز است. تاریخ دوره‌های دیگر پس از اعلام رسمی در تقویم می‌آید؛ با دکمه «خبرم کنید» زودتر باخبر شوید.",
+      en: "JIMEX 1405 takes place in Jiroft on 6–8 February 2027 and its registration is open. Other dates appear in the calendar once they are officially announced; use “Notify me” to hear first.",
     },
   },
   {
-    q: { fa: "می‌توانم غرفه را خودم بسازم؟", en: "Can I build my own booth?" },
+    q: { fa: "غرفه را شما می‌سازید یا خودم می‌توانم بسازم؟", en: "Do you build the stand, or can I build my own?" },
     a: {
-      fa: "بله. با انتخاب فضای خام، سازنده شما پیش از غرفه‌سازی مجوز ساخت و ضمانت تخلیه را به برگزارکننده ارائه می‌کند. اگر بخواهید، تیم اَرَتَ هم غرفه را طراحی و اجرا می‌کند.",
-      en: "Yes. With raw space, your contractor gives the organiser a build permit and a clearance guarantee before build-up. If you prefer, the Aratta team can design and build it for you.",
+      fa: "بله. تیم اَرَتَ غرفه را برایتان طراحی می‌کند و می‌سازد. اگر سازنده خودتان را دارید، فضای خام بگیرید؛ سازنده شما پیش از غرفه‌سازی مجوز ساخت و ضمانت تخلیه را به برگزارکننده ارائه می‌کند.",
+      en: "Yes. The Aratta team can design and build your stand. If you have your own contractor, take raw space; they give the organiser a build permit and a clearance guarantee before build-up.",
     },
   },
   {
@@ -117,7 +117,7 @@ export const quickActions: QuickAction[] = [
     id: "forms",
     href: "/forms",
     title: { fa: "فرم‌ها و فایل‌ها", en: "Forms and files" },
-    body: { fa: "فرم رسمی، فهرست مشارکت‌کنندگان و لیست تجهیزات.", en: "Official form, participant list and equipment list." },
+    body: { fa: "پر کردن فرم رسمی در سایت، فهرست مشارکت‌کنندگان و لیست تجهیزات.", en: "Fill in the official form online, participant list and equipment list." },
   },
   {
     id: "equipment",

@@ -12,7 +12,7 @@ export type OrderLine = {
   damaged_qty: number;
 };
 
-export type StockItem = { id: string; sku: string; on_hand: number; archived_at?: string | null };
+export type StockItem = { id: string; sku: string; on_hand: number; archived_at?: string | null; name_fa?: string };
 
 const ACTIVE = new Set<OrderLine["stage"]>(["requested", "reserved", "prepared", "delivered", "issue"]);
 
@@ -78,9 +78,20 @@ export function mergeKit(existing: readonly OrderLine[], kit: readonly KitLine[]
   return { updates, inserts };
 }
 
-/** A sensible starting kit for a booth of this size, using the items the store room has. */
+/** Which item on the list plays each part of the kit, when its code doesn't say so. */
+const KIT_NAMES: Record<string, RegExp> = {
+  table: /^میز(?!.*(?:کنفرانس|کانتر))/,
+  chair: /^صندلی(?!.*کنفرانس)/,
+  spot: /اسپات|پروژکتور|چراغ/,
+  socket: /پریز/,
+  bin: /^سطل/,
+  counter: /کانتر/,
+};
+
+/** A sensible starting kit for a booth of this size, using the items the store room has most of. */
 export function standardKit(area: number, items: readonly StockItem[]): KitLine[] {
-  const bySku = new Map(items.filter((i) => !i.archived_at).map((i) => [i.sku, i.id]));
+  const stocked = items.filter((i) => !i.archived_at).sort((a, b) => b.on_hand - a.on_hand);
+  const itemFor = (part: string) => stocked.find((i) => i.sku === part) ?? stocked.find((i) => i.on_hand > 0 && KIT_NAMES[part].test(i.name_fa ?? ""));
   const want: Array<[string, number]> = [
     ["table", area >= 24 ? 2 : 1],
     ["chair", area >= 24 ? 4 : 2],
@@ -89,7 +100,10 @@ export function standardKit(area: number, items: readonly StockItem[]): KitLine[
     ["bin", 1],
   ];
   if (area >= 12) want.push(["counter", 1]);
-  return want.filter(([sku]) => bySku.has(sku)).map(([sku, quantity]) => ({ item_id: bySku.get(sku)!, quantity }));
+  return want.flatMap(([part, quantity]) => {
+    const item = itemFor(part);
+    return item ? [{ item_id: item.id, quantity }] : [];
+  });
 }
 
 /** The kit of another booth, ready to copy: only lines still in play. */

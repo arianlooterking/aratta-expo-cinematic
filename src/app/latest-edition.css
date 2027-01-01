@@ -1,0 +1,101 @@
+/* One row of films and photos under the card of the exhibition held most recently (LatestEdition.tsx). */
+
+.media-rail {
+  --tile: 20rem;
+  display: flex;
+  gap: 0.9rem;
+  margin: 1rem calc(var(--gutter, 1.25rem) * -1) 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 0.25rem var(--gutter, 1.25rem) 0.75rem;
+  scroll-padding-inline: var(--gutter, 1.25rem);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.media-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.media-rail > ul,
+.media-rail .films {
+  display: flex;
+  flex: none;
+  gap: 0.9rem;
+  margin: 0;
+  overflow: visible;
+  padding: 0;
+}
+
+.media-rail li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.media-rail .films > li {
+  width: calc(var(--tile) * 9 / 16);
+}
+
+.media-rail .films p {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.media-rail__set > li {
+  width: calc(var(--tile) * 2 / 3);
+}
+
+.media-rail__photo {
+  aspect-ratio: 2 / 3;
+}
+
+/* On wide screens the row fades where there is more to see, and is clear at either end of it. */
+@property --rail-before {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --rail-after {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes rail-edges {
+  0% {
+    --rail-before: 0px;
+    --rail-after: 5rem;
+  }
+
+  8%,
+  92% {
+    --rail-before: 5rem;
+    --rail-after: 5rem;
+  }
+
+  100% {
+    --rail-before: 5rem;
+    --rail-after: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 1024px) {
+    .media-rail {
+      animation: rail-edges linear both;
+      animation-timeline: scroll(self inline);
+      mask-image: linear-gradient(var(--rail-way, to left), transparent, #000 var(--rail-before), #000 calc(100% - var(--rail-after)), transparent);
+    }
+
+    [dir="ltr"] .media-rail {
+      --rail-way: to right;
+    }
+  }
+}
+
+@media (min-width: 640px) {
+  .media-rail {
+    --tile: 26rem;
+  }
+}

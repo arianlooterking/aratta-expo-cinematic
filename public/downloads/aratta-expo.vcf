@@ -1,0 +1,10 @@
+BEGIN:VCARD
+VERSION:3.0
+N;CHARSET=UTF-8:;نمایشگاه اَرَتَ;;;
+FN;CHARSET=UTF-8:نمایشگاه اَرَتَ (Aratta Expo)
+ORG;CHARSET=UTF-8:شرکت توسعه تجارت اَرَتَ
+TEL;TYPE=WORK,VOICE:+983491305910
+EMAIL;TYPE=WORK:info@arattaexpo.ir
+URL:https://arattaexpo.ir
+ADR;TYPE=WORK;CHARSET=UTF-8:;;بلوار جهاد، نبش کوچه ۴۳، ساختمان بانک پارسیان;کرمان;;;ایران
+END:VCARD

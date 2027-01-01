@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Script from "next/script";
-import { BoothBuildHero } from "@/components/BoothBuildHero";
-import { HomeSections } from "@/components/HomeSections";
-import { SiteChrome } from "@/components/SiteChrome";
 import { getContent } from "@/data/aratta-content";
 import { getBrandAssets } from "@/lib/brand-assets";
 import { isLang, languages, type Lang } from "@/lib/lang";
-import { getLanguageSeo, siteName, siteUrl, socialPreviewImage } from "@/lib/seo";
-import { toCards } from "@/lib/public-calendar";
-import { getUpcomingExhibitions } from "@/lib/public-calendar-source";
+import { getLanguageSeo, siteName, socialCover } from "@/lib/seo";
+import { HomePage } from "@/components/HomePage";
+import { getLiveSite } from "@/lib/website-content-source";
 
 type PageProps = {
   params: Promise<{ lang: string }>;
@@ -18,6 +14,8 @@ type PageProps = {
 export function generateStaticParams() {
   return languages.map((lang) => ({ lang }));
 }
+
+export const revalidate = 600;
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { lang: rawLang } = await params;
@@ -51,13 +49,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       locale: seo.locale,
       alternateLocale: [seo.alternateLocale],
       type: "website",
-      images: [{ ...socialPreviewImage, alt: seo.imageAlt }],
+      images: [{ ...socialCover("site", rawLang), alt: seo.imageAlt }],
     },
     twitter: {
       card: "summary_large_image",
       title: seo.title,
       description: seo.description,
-      images: [socialPreviewImage.url],
+      images: [socialCover("site", rawLang).url],
     },
     other: {
       "content-language": content.lang,
@@ -70,39 +68,5 @@ export default async function LangPage({ params }: PageProps) {
   if (!isLang(rawLang)) {
     notFound();
   }
-
-  const lang = rawLang as Lang;
-  const content = getContent(lang);
-  const calendar = await getUpcomingExhibitions(lang);
-  const upcoming = { items: toCards(calendar.items, lang, `${siteUrl}/${lang}/exhibitions`), live: calendar.live };
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: lang === "fa" ? "شرکت توسعه تجارت اَرَتَ" : "Aratta Trade Development Company",
-    alternateName: "Aratta Expo",
-    url: "https://arattaexpo.ir",
-    email: "info@arattaexpo.ir",
-    telephone: content.contact.phones,
-    hasMap: content.contact.mapsUrl,
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: lang === "fa" ? "کرمان" : "Kerman",
-      streetAddress: content.contact.address,
-    },
-  };
-
-  return (
-    <>
-      <Script
-        id="aratta-structured-data"
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
-      <SiteChrome content={content} />
-      <main id="main-content" dir={content.dir} lang={content.lang}>
-        <BoothBuildHero content={content} />
-        <HomeSections content={content} upcoming={upcoming} />
-      </main>
-    </>
-  );
+  return <HomePage lang={rawLang as Lang} site={await getLiveSite()} />;
 }

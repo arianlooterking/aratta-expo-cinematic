@@ -5,10 +5,9 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Banknote,
-  CalendarClock,
   CheckCircle2,
   Circle,
-  ListChecks,
+  ListTodo,
   Map as MapIcon,
   PackageCheck,
   Phone,
@@ -19,17 +18,23 @@ import {
 import { useMemo } from "react";
 import { cn } from "@/lib/cn";
 import { countdownText } from "@/lib/portal/countdown";
-import { area, compact, date, daysUntil, moneyCompact, num, percent, pick, relativeTime, sep } from "@/lib/portal/format";
+import { area, compact, currencyName, date, daysUntil, moneyCompact, num, percent, pick, relativeTime, sep } from "@/lib/portal/format";
 import { boothStatusLabel, dealStageLabel } from "@/lib/portal/i18n";
 import { dueFollowUps, summariseMoney, summariseSpace, type Phase } from "@/lib/portal/metrics";
+import { spaceGroupLabel, type SpaceGroup } from "@/lib/portal/space-use";
 import type { BoothStatus, DealStage } from "@/lib/portal/types";
+import { AskBox } from "./assistant/AskBox";
+import { BackupReminder } from "./BackupReminder";
 import { useExhibition } from "./ExhibitionProvider";
 import { StaffAvatar } from "./people";
 import { ProblemCard } from "./ProblemFlag";
 import { useNow, usePortal } from "./PortalProvider";
-import { Button, Card, Empty, Pill, Progress, SectionTitle, Skeleton } from "./ui";
+import { NoExhibition, SetupCard } from "./SetupCard";
+import { TeamLearnCard } from "./learn/LearnCard";
+import { TeamToday } from "./TeamToday";
+import { Button, Card, Pill, Progress, SectionTitle, Skeleton } from "./ui";
 
-const STATUSES: BoothStatus[] = ["paid", "contracted", "reserved", "held", "available", "blocked"];
+const TONES: Array<BoothStatus | SpaceGroup> = ["paid", "contracted", "reserved", "held", "available", "own", "gift", "blocked"];
 const STAGES: DealStage[] = ["lead", "contacted", "qualified", "proposal", "negotiation", "won"];
 
 const phases: Array<{ key: Phase; fa: string; en: string }> = [
@@ -82,19 +87,14 @@ export function Overview() {
 
   if (!ready) return <OverviewSkeleton />;
   if (!exhibition) {
+    if (x.failed || !can.manage) return <NoExhibition />;
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16">
-        <Card>
-          <Empty
-            icon={<CalendarClock className="size-6" />}
-            title={fa ? "هنوز نمایشگاهی ثبت نشده" : "No exhibitions yet"}
-            hint={
-              fa
-                ? "از منوی نمایشگاه، یک نمایشگاه بسازید یا فایل اکسل را وارد کنید."
-                : "Create an exhibition from the exhibition menu, or import the Excel workbook."
-            }
-          />
-        </Card>
+      <div className="mx-auto max-w-2xl space-y-4 px-4 py-6 sm:px-6 lg:py-10">
+        <div>
+          <h1 className="text-2xl font-bold leading-tight sm:text-[28px]">{fa ? "به پورتال اَرَتَ خوش آمدید" : "Welcome to the Aratta portal"}</h1>
+          <p className="mt-1.5 text-sm leading-7 text-p-ink-3">{fa ? "با این چند قدم، کل تیم می تواند از همین امروز کار را شروع کند." : "A few steps and the whole team can start working today."}</p>
+        </div>
+        <SetupCard prominent />
       </div>
     );
   }
@@ -107,7 +107,9 @@ export function Overview() {
   const phaseIndex = Math.max(0, phases.findIndex((p) => p.key === phase));
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:py-7">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 pb-5 pt-4 sm:px-6 lg:pb-7">
+      <SetupCard />
+      <BackupReminder />
       {/* Heading */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
@@ -131,8 +133,10 @@ export function Overview() {
         </div>
       </div>
 
+      <AskBox />
+
       {/* Phase timeline */}
-      <Card className="px-4 py-3">
+      <Card className="px-4 py-3" data-tour="overview-phase">
         <ol className="grid grid-cols-4 gap-2">
           {phases.map((p, i) => {
             const state = phase === "after" || i < phaseIndex ? "done" : i === phaseIndex ? "now" : "next";
@@ -158,21 +162,45 @@ export function Overview() {
           progress={data.space.soldShare}
           tone="brand"
         />
-        <Kpi
-          icon={<Banknote className="size-4" />}
-          label={fa ? "وصول شده" : "Collected"}
-          value={moneyCompact(lang, data.money.paid, currency)}
-          detail={`${fa ? "از" : "of"} ${moneyCompact(lang, data.money.invoiced, currency)} ${fa ? "فاکتور" : "invoiced"}`}
-          progress={data.money.invoiced ? data.money.paid / data.money.invoiced : 0}
-          tone="ok"
-        />
-        <Kpi
-          icon={<AlertTriangle className="size-4" />}
-          label={fa ? "مانده طلب" : "Outstanding"}
-          value={moneyCompact(lang, Math.max(0, data.money.balance), currency)}
-          detail={fa ? `${num(lang, data.money.debtors)} شرکت بدهکار` : `${data.money.debtors} companies owe`}
-          tone="warn"
-        />
+        {/* Amounts only reach people who may see invoices; the others get the team's work. */}
+        {can.finance ? (
+          <>
+            <Kpi
+              icon={<Banknote className="size-4" />}
+              label={fa ? "وصول شده" : "Collected"}
+              value={compact(lang, data.money.paid)}
+              unit={currencyName(lang, currency)}
+              detail={`${fa ? "از" : "of"} ${moneyCompact(lang, data.money.invoiced, currency)} ${fa ? "فاکتور" : "invoiced"}`}
+              progress={data.money.invoiced ? data.money.paid / data.money.invoiced : 0}
+              tone="ok"
+            />
+            <Kpi
+              icon={<AlertTriangle className="size-4" />}
+              label={fa ? "مانده طلب" : "Outstanding"}
+              value={compact(lang, Math.max(0, data.money.balance))}
+              unit={currencyName(lang, currency)}
+              detail={fa ? `${num(lang, data.money.debtors)} شرکت بدهکار` : `${data.money.debtors} companies owe`}
+              tone="warn"
+            />
+          </>
+        ) : (
+          <>
+            <Kpi
+              icon={<Phone className="size-4" />}
+              label={fa ? "پیگیری های امروز" : "Follow-ups due"}
+              value={num(lang, data.followUps.length)}
+              detail={fa ? `${num(lang, x.deals.length)} شرکت در جریان` : `${x.deals.length} companies in play`}
+              tone="ok"
+            />
+            <Kpi
+              icon={<ListTodo className="size-4" />}
+              label={fa ? "کارهای باز تیم" : "Open team tasks"}
+              value={num(lang, data.tasks.length)}
+              detail={data.overdueTasks ? (fa ? `${num(lang, data.overdueTasks)} عقب افتاده` : `${data.overdueTasks} overdue`) : fa ? "چیزی عقب نیفتاده" : "Nothing overdue"}
+              tone="warn"
+            />
+          </>
+        )}
         <Kpi
           icon={<PackageCheck className="size-4" />}
           label={equipmentMode === "deliver" ? (fa ? "تجهیزات تحویل شده" : "Equipment delivered") : fa ? "تجهیزات جمع شده" : "Equipment collected"}
@@ -216,12 +244,15 @@ export function Overview() {
         </Card>
       ) : null}
 
+      <TeamToday />
+      <TeamLearnCard />
+
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         {/* Today */}
         <Card className="p-4 sm:p-5">
           <SectionTitle
             title={fa ? "کارهای امروز" : "Today"}
-            hint={fa ? "پیگیری ها، طلب ها و کارهایی که منتظر شماست" : "Follow-ups, balances and tasks waiting on the team"}
+            hint={can.finance ? (fa ? "پیگیری ها، طلب ها و کارهایی که منتظر شماست" : "Follow-ups, balances and tasks waiting on the team") : fa ? "پیگیری ها و کارهایی که منتظر تیم است" : "Follow-ups and tasks waiting on the team"}
           />
           <div className="mt-4 grid gap-5">
             <TodayGroup
@@ -237,7 +268,7 @@ export function Overview() {
                   <li key={d.id} className="flex items-center gap-3 py-2.5">
                     <span className={cn("size-2 shrink-0 rounded-full", overdue ? "bg-p-danger" : "bg-p-warn")} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
+                      <p dir="auto" className="text-sm font-medium company-name">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
                       <p className="truncate text-xs text-p-ink-3">
                         {dealStageLabel[d.stage][lang]}{sep(lang)}{relativeTime(lang, d.next_follow_up_at!)}
                         {owner ? `${sep(lang)}${owner.display_name ?? owner.email}` : ""}
@@ -252,29 +283,31 @@ export function Overview() {
                 );
               })}
             </TodayGroup>
-            <TodayGroup title={fa ? "بیشترین مانده" : "Largest balances"} count={data.debtors.length} empty={fa ? "همه تسویه کرده اند" : "Everyone has paid"}>
-              {data.debtors.slice(0, 5).map(({ deal, balance }) => {
-                const company = x.companyById.get(deal.company_id);
-                const booths = x.boothsByDeal.get(deal.id) ?? [];
-                return (
-                  <li key={deal.id}>
-                    <Link
-                      href={booths[0] ? `${base}/map?booth=${booths[0].id}` : `${base}/map`}
-                      className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-p-sunken"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
-                        <p className="truncate text-xs text-p-ink-3">
-                          {booths.map((b) => b.code).join("، ") || (fa ? "بدون غرفه" : "No booth")}{sep(lang)}{fa ? "پرداخت" : "paid"}{" "}
-                          {percent(lang, balance.invoiced ? balance.paid / balance.invoiced : 0)}
-                        </p>
-                      </div>
-                      <span className="tabular text-sm font-semibold text-p-warn">{moneyCompact(lang, balance.balance, currency)}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </TodayGroup>
+            {can.finance ? (
+              <TodayGroup title={fa ? "بیشترین مانده" : "Largest balances"} count={data.debtors.length} empty={fa ? "همه تسویه کرده اند" : "Everyone has paid"}>
+                {data.debtors.slice(0, 5).map(({ deal, balance }) => {
+                  const company = x.companyById.get(deal.company_id);
+                  const booths = x.boothsByDeal.get(deal.id) ?? [];
+                  return (
+                    <li key={deal.id}>
+                      <Link
+                        href={booths[0] ? `${base}/map?booth=${booths[0].id}` : `${base}/map`}
+                        className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-p-sunken"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p dir="auto" className="text-sm font-medium company-name">{company ? pick(lang, company.name_fa, company.name_en) : "—"}</p>
+                          <p className="truncate text-xs text-p-ink-3">
+                            {booths.map((b) => b.code).join("، ") || (fa ? "بدون غرفه" : "No booth")}{sep(lang)}{fa ? "پرداخت" : "paid"}{" "}
+                            {percent(lang, balance.invoiced ? balance.paid / balance.invoiced : 0)}
+                          </p>
+                        </div>
+                        <span className="tabular text-sm font-semibold text-p-warn">{moneyCompact(lang, balance.balance, currency)}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </TodayGroup>
+            ) : null}
             <TodayGroup title={fa ? "کارهای باز تیم" : "Open team tasks"} count={data.tasks.length} empty={fa ? "کار بازی نیست" : "No open tasks"} badge={data.overdueTasks ? (fa ? `${num(lang, data.overdueTasks)} عقب افتاده` : `${data.overdueTasks} overdue`) : undefined}>
               {data.tasks.slice(0, 5).map((task) => {
                 const assignee = task.assignee_id ? x.staffById.get(task.assignee_id) : null;
@@ -314,18 +347,18 @@ export function Overview() {
               }
             />
             <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-p-sunken">
-              {STATUSES.map((s) =>
-                data.space.byStatus[s] ? (
-                  <span key={s} data-tone={s} className="h-full" style={{ width: `${(data.space.byStatus[s] / Math.max(1, data.space.booths)) * 100}%`, background: "var(--tone-stroke)" }} />
+              {TONES.map((s) =>
+                data.space.byTone[s] ? (
+                  <span key={s} data-tone={s} className="h-full" style={{ width: `${(data.space.byTone[s] / Math.max(1, data.space.booths)) * 100}%`, background: "var(--tone-stroke)" }} />
                 ) : null,
               )}
             </div>
             <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2">
-              {STATUSES.map((s) => (
+              {TONES.map((s) => (
                 <li key={s} data-tone={s} className="flex items-center gap-2 text-sm">
                   <span className="swatch" />
-                  <span className="flex-1 text-p-ink-2">{boothStatusLabel[s][lang]}</span>
-                  <span className="tabular font-semibold">{num(lang, data.space.byStatus[s] ?? 0)}</span>
+                  <span className="flex-1 text-p-ink-2">{(spaceGroupLabel[s as SpaceGroup] ?? boothStatusLabel[s as BoothStatus])[lang]}</span>
+                  <span className="tabular font-semibold">{num(lang, data.space.byTone[s] ?? 0)}</span>
                 </li>
               ))}
             </ul>
@@ -354,7 +387,16 @@ export function Overview() {
 
           {/* Pipeline */}
           <Card className="p-4 sm:p-5">
-            <SectionTitle title={fa ? "قیف فروش" : "Sales pipeline"} hint={fa ? `${num(lang, x.deals.length)} شرکت در جریان` : `${x.deals.length} companies in play`} />
+            <SectionTitle
+              title={fa ? "قیف فروش" : "Sales pipeline"}
+              hint={fa ? `${num(lang, x.deals.length)} شرکت در جریان` : `${x.deals.length} companies in play`}
+              action={
+                <Link href={`${base}/crm/pipeline`} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-p-brand hover:underline">
+                  {fa ? "فروش" : "Sales"}
+                  <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
+                </Link>
+              }
+            />
             <ul className="mt-4 grid gap-2">
               {data.stageCounts.map(({ stage, count }) => {
                 const max = Math.max(1, ...data.stageCounts.map((c) => c.count));
@@ -369,10 +411,6 @@ export function Overview() {
                 );
               })}
             </ul>
-            <p className="mt-4 flex items-center gap-2 rounded-xl bg-p-sunken px-3 py-2 text-xs text-p-ink-3">
-              <ListChecks className="size-4 shrink-0" />
-              {fa ? "صفحه کامل فروش و پیگیری در مرحله بعد اضافه می شود." : "The full sales pipeline screen comes in the next step."}
-            </p>
           </Card>
         </div>
       </div>
@@ -384,6 +422,7 @@ function Kpi({
   icon,
   label,
   value,
+  unit,
   detail,
   progress,
   tone,
@@ -392,6 +431,8 @@ function Kpi({
   icon: React.ReactNode;
   label: string;
   value: string;
+  /** The currency, drawn smaller: it moves to the next line when the card is narrow. */
+  unit?: string;
   detail: string;
   progress?: number;
   tone: "brand" | "ok" | "warn" | "info";
@@ -399,13 +440,16 @@ function Kpi({
 }) {
   const iconTone = { brand: "bg-p-brand-soft text-p-brand", ok: "bg-p-ok-soft text-p-ok", warn: "bg-p-warn-soft text-p-warn", info: "bg-p-info-soft text-p-info" }[tone];
   return (
-    <Card className="flex flex-col gap-3 p-4">
+    <Card className="@container flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[13px] font-medium text-p-ink-2">{label}</span>
+        <span className="line-clamp-2 text-[13px] leading-5 font-medium text-p-ink-2">{label}</span>
         <span className={cn("grid size-8 shrink-0 place-items-center rounded-xl", iconTone)}>{icon}</span>
       </div>
       <div>
-        <p className="tabular text-xl font-bold tracking-tight sm:text-2xl">{value}</p>
+        <p className="tabular text-xl font-bold tracking-tight @min-[11rem]:text-2xl">
+          <span className="whitespace-nowrap">{value}</span>
+          {unit ? <span className="text-sm font-semibold tracking-normal text-p-ink-2"> {unit}</span> : null}
+        </p>
         <p className="mt-0.5 truncate text-xs text-p-ink-3">{detail}</p>
       </div>
       {progress !== undefined ? <Progress value={progress} tone={tone === "warn" ? "warn" : tone} /> : null}

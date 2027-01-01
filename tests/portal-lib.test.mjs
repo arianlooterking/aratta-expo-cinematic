@@ -21,7 +21,7 @@ import {
   summariseMoney,
   summariseSpace,
 } from "../src/lib/portal/metrics.ts";
-import { compact, date, num, pick } from "../src/lib/portal/format.ts";
+import { compact, date, num, pick, shortExhibitionName } from "../src/lib/portal/format.ts";
 import { DemoStore } from "../src/lib/portal/demo-store.ts";
 import { demoSeed } from "../src/lib/portal/demo-seed.ts";
 import { collectionKey } from "../src/lib/portal/store.ts";
@@ -324,4 +324,10 @@ test("removing a missing row reports it instead of throwing", async () => {
   const store = new DemoStore(demoSeed);
   const result = await store.remove("booths", "does-not-exist");
   assert.deepEqual(result, { ok: false, error: "missing" });
+});
+
+test("a long exhibition name gives its short form where there is one line", () => {
+  assert.equal(shortExhibitionName("دومین نمایشگاه تخصصی معدن جنوب استان کرمان (جیمکس ۱۴۰۵)"), "جیمکس ۱۴۰۵");
+  assert.equal(shortExhibitionName("نمایشگاه معدن (کیمکس)"), "نمایشگاه معدن (کیمکس)", "short enough as it is");
+  assert.equal(shortExhibitionName("A very long exhibition name without a short one"), "A very long exhibition name without a short one");
 });

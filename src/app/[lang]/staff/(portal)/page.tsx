@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Overview } from "@/components/portal/Overview";
+import { Home } from "@/components/portal/Home";
 
-export const metadata: Metadata = { title: "Aratta Staff · Overview" };
+export const metadata: Metadata = { title: "Aratta Staff · Home" };
 
-export default function OverviewPage() {
-  return <Overview />;
+export default function HomePage() {
+  return <Home />;
 }

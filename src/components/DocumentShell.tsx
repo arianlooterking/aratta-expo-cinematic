@@ -1,20 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Vazirmatn } from "next/font/google";
 import type { ReactNode } from "react";
+import { geistSans, persianLatin, persianScript } from "@/fonts";
 import { getBrandAssets } from "@/lib/brand-assets";
 import type { Lang } from "@/lib/lang";
-import { getLanguageSeo, siteName, siteUrl, socialPreviewImage } from "@/lib/seo";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const persianSans = Vazirmatn({
-  variable: "--font-persian",
-  subsets: ["arabic", "latin"],
-  display: "swap",
-});
+import { getLanguageSeo, siteName, siteUrl, socialCover } from "@/lib/seo";
+import { themeInitScript } from "@/lib/theme-script";
 
 export function getRootMetadata(lang: Lang): Metadata {
   const seo = getLanguageSeo(lang);
@@ -26,10 +16,14 @@ export function getRootMetadata(lang: Lang): Metadata {
       template: "%s",
     },
     description: seo.description,
-    applicationName: "Aratta Expo Cinematic",
+    applicationName: "Aratta Expo",
     authors: [{ name: "Aratta Expo" }],
+    manifest: "/manifest.webmanifest",
     icons: {
-      icon: [{ url: brand.tab, sizes: "512x512", type: "image/png" }],
+      icon: [
+        { url: brand.icon192, sizes: "192x192", type: "image/png" },
+        { url: brand.tab, sizes: "512x512", type: "image/png" },
+      ],
       apple: [{ url: brand.tab, sizes: "512x512", type: "image/png" }],
     },
     openGraph: {
@@ -40,13 +34,13 @@ export function getRootMetadata(lang: Lang): Metadata {
       type: "website",
       locale: seo.locale,
       alternateLocale: [seo.alternateLocale],
-      images: [{ ...socialPreviewImage, alt: seo.imageAlt }],
+      images: [{ ...socialCover("site", lang), alt: seo.imageAlt }],
     },
     twitter: {
       card: "summary_large_image",
       title: seo.title,
       description: seo.description,
-      images: [socialPreviewImage.url],
+      images: [socialCover("site", lang).url],
     },
   };
 }
@@ -62,9 +56,13 @@ export function DocumentShell({
     <html
       lang={lang}
       dir={lang === "fa" ? "rtl" : "ltr"}
-      className={`${geistSans.variable} ${persianSans.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${persianScript.variable} ${persianLatin.variable} h-full antialiased`}
+      // The inline script at the top of <body> sets data-theme before first
+      // paint and before React hydrates; the server markup is the same for both.
+      suppressHydrationWarning
     >
       <body className="min-h-full bg-[var(--background)] text-[var(--foreground)]">
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         {children}
       </body>
     </html>

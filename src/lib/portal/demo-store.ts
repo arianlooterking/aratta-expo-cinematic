@@ -3,13 +3,14 @@
 import { afterChatMessage, dmKey } from "./chat.ts";
 import { carryFurniture, cleanStaffIds, deriveBooth, deriveHandoverPeople, deriveOrder, deriveProblem, deriveTeam, staffChangeError } from "./rules.ts";
 import { DEMO_STAFF_ID } from "./demo-seed.ts";
-import { PortalStore, newId, type AnyRow, type Collection, type HistoryQuery, type MyProfilePatch } from "./store.ts";
+import { PortalStore, newId, type AccessChoice, type AnyRow, type Collection, type FileBucket, type HistoryQuery, type MyProfilePatch } from "./store.ts";
+import { passwordProblem } from "./team.ts";
 import type { AuditEntry, Insert, MutationResult, Patch, PortalTable, Row } from "./types";
 
 const STORAGE_KEY = "aratta.portal.demo.v1";
 const HISTORY_KEY = "aratta.portal.demo.history.v1";
 /** Tables whose changes are kept in the history, as the audit triggers do. */
-const AUDITED = new Set<PortalTable>(["staff_members", "teams", "exhibitions", "halls", "booths", "deals", "invoices", "payments", "tasks", "equipment_orders"]);
+const AUDITED = new Set<PortalTable>(["staff_members", "teams", "exhibitions", "halls", "booths", "deals", "invoices", "payments", "expenses", "tasks", "equipment_orders", "access_requests", "access_settings", "website_inquiries", "website_posts", "website_content", "website_media", "recognitions"]);
 const HISTORY_MAX = 400;
 
 type Tables = Record<PortalTable, Map<string, AnyRow>>;
@@ -27,9 +28,11 @@ const TABLES: PortalTable[] = [
   "invoices",
   "invoice_lines",
   "payments",
+  "expenses",
   "inventory_items",
   "equipment_orders",
   "tasks",
+  "task_comments",
   "problems",
   "staff_members",
   "teams",
@@ -37,6 +40,15 @@ const TABLES: PortalTable[] = [
   "chat_channels",
   "chat_members",
   "chat_messages",
+  "access_requests",
+  "access_settings",
+  "website_inquiries",
+  "website_posts",
+  "website_content",
+  "website_content_versions",
+  "website_media",
+  "learning_progress",
+  "recognitions",
 ];
 
 // Column defaults, as in the migrations, so demo rows look like database rows.
@@ -65,16 +77,20 @@ function defaults(table: PortalTable, now: string): Record<string, unknown> {
       return { ...stamps, description: null, booth_id: null, quantity: 1, unit: "unit", unit_price: 0, discount: 0, sort_order: 0, import_key: null };
     case "payments":
       return { ...stamps, deal_id: null, invoice_id: null, currency: "IRR", paid_on: now.slice(0, 10), method: "bank_transfer", reference: null, notes: null, recorded_by: null, voided_at: null, void_reason: null, import_key: null };
+    case "expenses":
+      return { ...stamps, category: "other", payee: null, currency: "IRR", spent_on: now.slice(0, 10), paid: true, reference: null, notes: null, import_key: null, created_by: DEMO_STAFF_ID };
     case "inventory_items":
       return { ...stamps, item_code: null, name_en: null, category: "furniture", unit_fa: "عدد", unit_en: "unit", returnable: true, on_hand: 0, low_stock_threshold: 0, rental_rate: null, notes: null, archived_at: null };
     case "equipment_orders":
       return { ...stamps, booth_id: null, deal_id: null, quantity: 1, unit_price: null, stage: "requested", delivered_qty: 0, collected_qty: 0, damaged_qty: 0, delivery_due_at: null, pickup_due_at: null, delivered_at: null, collected_at: null, handled_by: null, delivered_by: [], collected_by: [], notes: null, import_key: null };
     case "tasks":
       return { ...stamps, exhibition_id: null, description: null, status: "todo", priority: "normal", assignee_id: null, created_by: null, due_at: null, started_at: null, completed_at: null, booth_id: null, deal_id: null, company_id: null, checklist: [], sort_order: 0 };
+    case "task_comments":
+      return { ...stamps, author_id: DEMO_STAFF_ID };
     case "problems":
       return { ...stamps, booth_id: null, deal_id: null, order_id: null, step: "other", note: null, raised_by: DEMO_STAFF_ID, raised_at: now, assignee_id: null, resolved_at: null, resolved_by: null, resolution: null };
     case "staff_members":
-      return { ...stamps, user_id: null, display_name: null, job_title: null, role: "member", departments: [], status: "invited", phone: null, avatar_url: null, locale: "fa", invited_by: null, last_seen_at: null, bio: null, start_date: null, skills: [] };
+      return { ...stamps, user_id: null, display_name: null, job_title: null, role: "member", departments: [], status: "invited", phone: null, avatar_url: null, locale: "fa", invited_by: null, last_seen_at: null, bio: null, start_date: null, skills: [], website_editor: false };
     case "teams":
       return { ...stamps, name_en: null, description: null, color: "#0e5d4c", lead_id: null, member_ids: [], exhibition_id: null, sort_order: 0, archived_at: null, created_by: null };
     case "notifications":
@@ -83,6 +99,24 @@ function defaults(table: PortalTable, now: string): Record<string, unknown> {
       return { ...stamps, kind: "channel", slug: null, name: null, topic: null, is_private: false, is_default: false, exhibition_id: null, dm_key: null, created_by: null, last_message_at: null, last_message_preview: null, archived_at: null };
     case "chat_members":
       return { last_read_at: now, unread_count: 0, mention_count: 0, muted: false, joined_at: now };
+    case "access_requests":
+      return { ...stamps, method: "email", email_verified: false, company: null, job_title: null, note: null, state: "pending", decline_reason: null, staff_id: null, decided_by: null, decided_at: null };
+    case "access_settings":
+      return { updated_at: now, singleton: true, requests_open: true };
+    case "website_inquiries":
+      return { ...stamps, kind: "contact", locale: "fa", company: null, phone: null, email: null, exhibition_name: null, exhibition_id: null, area_m2: null, state: "new", assignee_id: null, company_id: null, deal_id: null, staff_note: null, handled_by: null, handled_at: null };
+    case "website_posts":
+      return { ...stamps, kind: "news", title_en: null, summary_fa: null, summary_en: null, body_fa: "", body_en: null, image_path: null, pinned: false, published: false, published_at: null, created_by: null };
+    case "website_content":
+      return { ...stamps, draft: null, published: null, published_at: null, published_by: null, updated_by: null };
+    case "website_content_versions":
+      return { published_at: now, published_by: DEMO_STAFF_ID };
+    case "website_media":
+      return { ...stamps, name: "", alt_fa: null, alt_en: null, width: null, height: null, bytes: null, duration_s: null, poster_path: null, created_by: DEMO_STAFF_ID };
+    case "learning_progress":
+      return { ...stamps, staff_id: DEMO_STAFF_ID, tours: 0, quizzes: 0, practices: 0 };
+    case "recognitions":
+      return { created_at: now, given_by: DEMO_STAFF_ID, kind: "thanks" };
     case "chat_messages":
       return { created_at: now, author_id: null, bot_name: null, kind: "text", body: "", mentions: [], attachments: [], reply_to: null, link: null, entity_type: null, entity_id: null, edited_at: null, deleted_at: null };
   }
@@ -104,9 +138,13 @@ export class DemoStore extends PortalStore {
   private readonly seed: () => DemoSnapshot;
   private log: AuditEntry[] | null = null;
 
-  constructor(seed: () => DemoSnapshot) {
+  /** Practice runs in memory only, so it never touches the saved demo and starts fresh each time. */
+  private readonly keep: boolean;
+
+  constructor(seed: () => DemoSnapshot, { keep = true }: { keep?: boolean } = {}) {
     super();
     this.seed = seed;
+    this.keep = keep;
   }
 
   // Loaded on first use, in the browser only.
@@ -124,6 +162,7 @@ export class DemoStore extends PortalStore {
   }
 
   private load(): Tables | null {
+    if (!this.keep) return null;
     try {
       const raw = typeof window === "undefined" ? null : window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
@@ -133,6 +172,25 @@ export class DemoStore extends PortalStore {
         const seed = this.seed();
         for (const t of ["chat_channels", "chat_members", "chat_messages"] as const) saved[t] = seed[t] ?? [];
       }
+      // A demo saved before access requests existed gets the samples too.
+      if (!saved.access_settings) {
+        const seed = this.seed();
+        for (const t of ["access_requests", "access_settings"] as const) saved[t] = seed[t] ?? [];
+      }
+      // The same for website requests and news.
+      if (!saved.website_inquiries) {
+        const seed = this.seed();
+        for (const t of ["website_inquiries", "website_posts"] as const) saved[t] = seed[t] ?? [];
+      }
+      // And for exhibition costs.
+      if (!saved.expenses) saved.expenses = this.seed().expenses ?? [];
+      // And for lessons and thanks.
+      if (!saved.learning_progress) {
+        const seed = this.seed();
+        for (const t of ["learning_progress", "recognitions"] as const) saved[t] = seed[t] ?? [];
+      }
+      // And for the website's own texts and media.
+      for (const t of ["website_content", "website_content_versions", "website_media"] as const) saved[t] ??= [];
       return this.fromSnapshot(saved);
     } catch {
       return null;
@@ -140,6 +198,7 @@ export class DemoStore extends PortalStore {
   }
 
   private persist() {
+    if (!this.keep) return;
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
       try {
@@ -155,7 +214,7 @@ export class DemoStore extends PortalStore {
   private get audit(): AuditEntry[] {
     if (!this.log) {
       try {
-        const raw = typeof window === "undefined" ? null : window.localStorage.getItem(HISTORY_KEY);
+        const raw = typeof window === "undefined" || !this.keep ? null : window.localStorage.getItem(HISTORY_KEY);
         this.log = raw ? (JSON.parse(raw) as AuditEntry[]) : [];
       } catch {
         this.log = [];
@@ -188,6 +247,7 @@ export class DemoStore extends PortalStore {
       changes,
     });
     this.audit.length = Math.min(this.audit.length, HISTORY_MAX);
+    if (!this.keep) return;
     try {
       window.localStorage.setItem(HISTORY_KEY, JSON.stringify(this.audit));
     } catch {
@@ -199,11 +259,13 @@ export class DemoStore extends PortalStore {
   reset() {
     this.loaded = this.fromSnapshot(this.seed());
     this.log = [];
-    try {
-      window.localStorage.removeItem(HISTORY_KEY);
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
+    if (this.keep) {
+      try {
+        window.localStorage.removeItem(HISTORY_KEY);
+        window.localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // ignore
+      }
     }
     for (const c of this.collections.values()) this.refresh(c);
   }
@@ -277,6 +339,11 @@ export class DemoStore extends PortalStore {
       next = { ...next, channel_id: before.channel_id, author_id: before.author_id, created_at: before.created_at };
     }
     if (table === "chat_channels" && typeof next.name === "string") next = { ...next, name: next.name.replace(/^#+/, "").trim() };
+    // learning_progress_before_write: what was learned is never lost.
+    if (table === "learning_progress" && before) {
+      const most = (key: string) => Math.max(Number(before[key] ?? 0), Number(next[key] ?? 0));
+      next = { ...next, staff_id: before.staff_id, lesson: before.lesson, tours: most("tours"), quizzes: most("quizzes"), practices: most("practices") };
+    }
     if (table === "tasks" && before && before.status !== next.status) {
       if (next.status === "in_progress" && !next.started_at) next = { ...next, started_at: now };
       if (next.status === "done") next = { ...next, completed_at: now };
@@ -308,6 +375,26 @@ export class DemoStore extends PortalStore {
     };
     if (row.assignee_id && row.assignee_id !== actor && (!before || row.assignee_id !== before.assignee_id)) push(row.assignee_id, "task.assigned", row.description);
     if (before && row.status !== before.status && row.created_by && row.created_by !== actor) push(row.created_by, "task.status", row.status);
+  }
+
+  // recognition_after_insert: the person hears that they were thanked.
+  private notifyThanks(row: AnyRow) {
+    const id = newId();
+    const giver = this.tables.staff_members.get(String(row.given_by));
+    this.tables.notifications.set(id, {
+      id,
+      recipient_id: String(row.staff_id),
+      actor_id: row.given_by,
+      kind: "recognition.given",
+      title: giver?.display_name ? `قدردانی از طرف ${String(giver.display_name)}` : "از شما قدردانی شد",
+      body: String(row.note ?? ""),
+      link: "/staff/learn?tab=badges",
+      entity_type: "recognition",
+      entity_id: row.id,
+      read_at: null,
+      created_at: new Date().toISOString(),
+    });
+    this.touched("notifications");
   }
 
   private join(channelId: string, staffId: string) {
@@ -348,8 +435,18 @@ export class DemoStore extends PortalStore {
     if (notices.length) this.touched("notifications");
   }
 
+  // website_content_keep_version: every newly published copy is kept.
+  private keepVersion(row: AnyRow, before: AnyRow | undefined) {
+    if (row.published == null || (before && JSON.stringify(before.published) === JSON.stringify(row.published))) return;
+    const id = crypto.randomUUID();
+    this.tables.website_content_versions.set(id, { id, content_key: row.key, data: row.published, published_by: row.published_by ?? DEMO_STAFF_ID, published_at: row.published_at ?? new Date().toISOString() });
+    this.touched("website_content_versions");
+  }
+
   private afterWrite(table: PortalTable, row: AnyRow) {
+    if (table === "website_content") this.keepVersion(row, undefined);
     if (table === "tasks") this.notifyTask(row, undefined);
+    if (table === "recognitions") this.notifyThanks(row);
     this.afterChat(table, row);
     // activity_after_insert: a logged conversation moves the deal forward.
     if (table === "activities" && row.deal_id && row.kind !== "system") {
@@ -390,6 +487,29 @@ export class DemoStore extends PortalStore {
     return { ok: true, row: full as unknown as Row<T> };
   }
 
+  async insertMany<T extends PortalTable>(table: T, rows: ReadonlyArray<Insert<T> & { id: string }>) {
+    const now = new Date().toISOString();
+    let saved = 0;
+    let ok = true;
+    for (const row of rows) {
+      const full = this.derive(table, { ...defaults(table, now), ...(row as object), id: row.id } as AnyRow, undefined);
+      if (this.refuse(table, undefined, full)) {
+        ok = false;
+        break;
+      }
+      this.tables[table].set(full.id, full);
+      this.record(table, "insert", undefined, full);
+      this.afterWrite(table, full);
+      saved += 1;
+    }
+    this.touched(table);
+    return { ok, saved };
+  }
+
+  async list<T extends PortalTable>(table: T) {
+    return [...this.tables[table].values()] as unknown as Row<T>[];
+  }
+
   async update<T extends PortalTable>(table: T, id: string, patch: Patch<T>): Promise<MutationResult<Row<T>>> {
     const before = this.tables[table].get(id);
     if (!before) return { ok: false, error: "missing" };
@@ -401,6 +521,7 @@ export class DemoStore extends PortalStore {
     this.touched(table);
     if (table === "tasks") this.notifyTask(next, before);
     if (table === "booths") this.carry(next, before);
+    if (table === "website_content") this.keepVersion(next, before);
     return { ok: true, row: next as unknown as Row<T> };
   }
 
@@ -478,6 +599,80 @@ export class DemoStore extends PortalStore {
     return this.update("staff_members", staffId, clean);
   }
 
+  // The demo has no sign-in, so there is nothing to store.
+  async setStaffPassword(staffId: string, password: string) {
+    if (!this.isStaff(staffId)) return this.fail("missing");
+    if (passwordProblem(password)) return this.fail("password-length");
+    return { ok: true as const };
+  }
+
+  // The demo user is the owner, so the same rules as the database apply to them.
+  async approveAccessRequest(requestId: string, choice: AccessChoice) {
+    const request = this.tables.access_requests.get(requestId);
+    if (!request) return { ok: false as const, error: "missing" };
+    if (request.state === "approved") return { ok: false as const, error: "access_request:decided" };
+    const email = String(request.email).toLowerCase();
+    const existing = [...this.tables.staff_members.values()].find((s) => String(s.email).toLowerCase() === email);
+    let staffId: string;
+    if (existing) {
+      if (!request.email_verified) return { ok: false as const, error: "access_request:unverified_invite" };
+      const saved = await this.update("staff_members", existing.id, {
+        status: "active",
+        role: choice.role,
+        departments: choice.departments,
+        display_name: (existing.display_name as string | null) ?? (request.full_name as string),
+        phone: (existing.phone as string | null) ?? (request.phone as string),
+        job_title: (existing.job_title as string | null) ?? (request.job_title as string | null),
+      });
+      if (!saved.ok) return saved;
+      staffId = existing.id;
+    } else {
+      staffId = newId();
+      const saved = await this.insert("staff_members", {
+        id: staffId,
+        email,
+        display_name: request.full_name as string,
+        job_title: request.job_title as string | null,
+        phone: request.phone as string,
+        role: choice.role,
+        departments: choice.departments,
+        status: "active",
+        invited_by: DEMO_STAFF_ID,
+      });
+      if (!saved.ok) return saved;
+    }
+    for (const teamId of choice.teamIds) {
+      const team = this.tables.teams.get(teamId);
+      if (team && !(team.member_ids as string[]).includes(staffId)) await this.update("teams", teamId, { member_ids: [...(team.member_ids as string[]), staffId] });
+    }
+    if (request.avatar) await this.update("staff_members", staffId, { avatar_url: request.avatar as string });
+    await this.update("access_requests", requestId, { state: "approved", staff_id: staffId, decided_by: DEMO_STAFF_ID, decided_at: new Date().toISOString(), decline_reason: null } as never);
+    await this.settleRequest(requestId);
+    return { ok: true as const, staffId };
+  }
+
+  /** A decided request leaves the bell. */
+  private async settleRequest(requestId: string) {
+    const ids = [...this.tables.notifications.values()].filter((n) => n.kind === "access.requested" && n.entity_id === requestId).map((n) => n.id);
+    if (ids.length) await this.markNotificationsRead(ids);
+  }
+
+  async declineAccessRequest(requestId: string, reason: string | null) {
+    const request = this.tables.access_requests.get(requestId);
+    if (!request) return { ok: false as const, error: "missing" };
+    if (request.state !== "pending") return { ok: false as const, error: "access_request:decided" };
+    await this.update("access_requests", requestId, { state: "declined", decline_reason: reason?.trim() || null, decided_by: DEMO_STAFF_ID, decided_at: new Date().toISOString() } as never);
+    await this.settleRequest(requestId);
+    return { ok: true as const };
+  }
+
+  async setAccessRequestsOpen(open: boolean) {
+    const row = [...this.tables.access_settings.values()][0];
+    if (!row) return { ok: false as const, error: "missing" };
+    await this.update("access_settings", row.id, { requests_open: open } as never);
+    return { ok: true as const };
+  }
+
   async history(query: HistoryQuery) {
     const entries = this.audit.filter((e) => query.tables.includes(e.table_name) && (!query.rowId || e.row_id === query.rowId)).slice(0, query.limit ?? 100);
     return { ok: true as const, entries };
@@ -512,13 +707,33 @@ export class DemoStore extends PortalStore {
     return this.update("staff_members", staffId, { avatar_url: avatar });
   }
 
-  async uploadFile(_bucket: "hall-plans" | "documents", path: string, file: File) {
+  /** No storage here: the small photo is kept inside the record. */
+  async uploadMyPhoto(staffId: string, photo: File): Promise<MutationResult<Row<"staff_members">>> {
+    let bytes = "";
+    for (const byte of new Uint8Array(await photo.arrayBuffer())) bytes += String.fromCharCode(byte);
+    return this.update("staff_members", staffId, { avatar_url: `data:${photo.type};base64,${btoa(bytes)}` });
+  }
+
+  async myGooglePhoto() {
+    return null;
+  }
+
+  async uploadFile(_bucket: FileBucket, path: string, file: File) {
     const url = URL.createObjectURL(file);
     this.blobs.set(path, url);
     return { ok: true as const, path };
   }
 
-  async fileUrl(_bucket: "hall-plans" | "documents", path: string) {
+  async removeFiles(_bucket: FileBucket, paths: string[]) {
+    for (const p of paths) {
+      const url = this.blobs.get(p);
+      if (url) URL.revokeObjectURL(url);
+      this.blobs.delete(p);
+    }
+    return { ok: true as const };
+  }
+
+  async fileUrl(_bucket: FileBucket, path: string) {
     return this.blobs.get(path) ?? null;
   }
 }

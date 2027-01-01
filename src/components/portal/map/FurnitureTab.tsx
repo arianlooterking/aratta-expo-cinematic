@@ -31,9 +31,11 @@ import {
   type KitLine,
 } from "@/lib/portal/furniture";
 import { equipmentStageLabel } from "@/lib/portal/i18n";
+import { equipmentCategoryLabel } from "@/lib/portal/labels";
 import { newId } from "@/lib/portal/store";
 import type { Booth, Deal, EquipmentOrder, InventoryItem } from "@/lib/portal/types";
 import { summariseEquipment } from "@/lib/portal/metrics";
+import { spaceLabel } from "@/lib/portal/space-use";
 import { lineProblemStep } from "@/lib/portal/workflow";
 import { ProblemButton } from "../ProblemFlag";
 import { useExhibition } from "../ExhibitionProvider";
@@ -42,18 +44,7 @@ import { normalizeSearch } from "../SearchPalette";
 import { Button, Combobox, IconButton, Input, Pill } from "../ui";
 import { equipmentPatch, nextEquipmentStep } from "@/lib/portal/furniture";
 import { CrewBar, HandoverStamp, useCrew } from "../crew";
-
-const CATEGORY: Record<InventoryItem["category"], { fa: string; en: string }> = {
-  furniture: { fa: "مبلمان", en: "Furniture" },
-  av: { fa: "صوت و تصویر", en: "Audio & video" },
-  appliance: { fa: "لوازم", en: "Appliances" },
-  cooling: { fa: "سرمایش", en: "Cooling" },
-  electrical: { fa: "برق", en: "Electrical" },
-  lighting: { fa: "نور", en: "Lighting" },
-  connectivity: { fa: "اینترنت", en: "Connectivity" },
-  signage: { fa: "تابلو", en: "Signage" },
-  other: { fa: "سایر", en: "Other" },
-};
+import { HandoverTimes } from "../HandoverTimes";
 
 const stageTone: Record<string, "neutral" | "warn" | "info" | "ok" | "danger"> = {
   requested: "warn",
@@ -235,6 +226,8 @@ export function FurnitureTab({ booth: boothProp, deal: dealProp, floor = true }:
         </ul>
       )}
 
+      {floor && booth ? <HandoverTimes orders={orders} /> : null}
+
       {orders.length && rentTotal > 0 && x.exhibition ? (
         <p className="text-xs text-p-ink-3">
           {fa ? "اجاره روزانه این اقلام:" : "Daily rent for these items:"} <span className="tabular font-semibold text-p-ink">{money(lang, rentTotal, x.exhibition.currency)}</span>
@@ -415,7 +408,7 @@ function Catalog({
               category === c ? "bg-p-ink text-p-surface" : "bg-p-sunken text-p-ink-2 hover:bg-p-line",
             )}
           >
-            {c === "all" ? (fa ? "همه" : "All") : CATEGORY[c][lang]}
+            {c === "all" ? (fa ? "همه" : "All") : equipmentCategoryLabel[c][lang]}
           </button>
         ))}
       </div>
@@ -569,7 +562,7 @@ function CopyFrom({ booths, onPick }: { booths: Booth[]; onPick: (b: Booth) => v
         const deal = b.deal_id ? x.dealById.get(b.deal_id) : null;
         const company = deal ? x.companyById.get(deal.company_id) : null;
         const pieces = (x.ordersByBooth.get(b.id) ?? []).reduce((s, o) => s + (o.stage === "cancelled" ? 0 : o.quantity), 0);
-        return [company ? pick(lang, company.name_fa, company.name_en) : null, fa ? `${num(lang, pieces)} قلم` : `${pieces} pieces`].filter(Boolean).join(sep(lang));
+        return [company ? pick(lang, company.name_fa, company.name_en) : spaceLabel(b, lang) || null, fa ? `${num(lang, pieces)} قلم` : `${pieces} pieces`].filter(Boolean).join(sep(lang));
       }}
       placeholder={fa ? "کد غرفه" : "Booth code"}
       emptyText={fa ? "غرفه ای پیدا نشد" : "No booth found"}

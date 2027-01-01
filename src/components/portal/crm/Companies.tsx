@@ -1,8 +1,8 @@
 "use client";
 
-import { Building2, Download, Phone, Plus, Search } from "lucide-react";
+import { Building2, Download, FileSpreadsheet, Phone, Plus, Search } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { toCsv } from "@/lib/portal/finance";
@@ -10,13 +10,14 @@ import { compact, date, num, pick, relativeTime, sep } from "@/lib/portal/format
 import { dealStageLabel } from "@/lib/portal/i18n";
 import { companyKindLabel } from "@/lib/portal/labels";
 import { ZERO_BALANCE } from "@/lib/portal/money";
+import { sortByName } from "@/lib/portal/name-order";
 import type { Company, Deal } from "@/lib/portal/types";
 import { useExhibition } from "../ExhibitionProvider";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
 import { normalizeSearch } from "../SearchPalette";
-import { usePageTour } from "../Tour";
 import { Button, Card, Empty, Pill, Segmented, Select, Skeleton } from "../ui";
 import { CompanyForm } from "./CompanyForm";
+import { ImportCompanies } from "./ImportCompanies";
 import { downloadText, PageHeader, StagePill } from "./shared";
 
 type Scope = "all" | "current" | "past" | "never";
@@ -32,7 +33,6 @@ type Row = {
 };
 
 export function Companies() {
-  usePageTour("crm");
   const { lang, can } = usePortal();
   const x = useExhibition();
   const router = useRouter();
@@ -49,6 +49,8 @@ export function Companies() {
   const [sort, setSort] = useState<Sort>("name");
   const [limit, setLimit] = useState(60);
   const [creating, setCreating] = useState(false);
+  const params = useSearchParams();
+  const [importing, setImporting] = useState(params.get("import") === "1");
 
   const rows = useMemo<Row[]>(() => {
     const current = x.exhibition?.id;
@@ -61,10 +63,16 @@ export function Companies() {
     }
     const people = new Map<string, string>();
     for (const c of contacts.rows) people.set(c.company_id, `${people.get(c.company_id) ?? ""} ${c.full_name} ${c.phone ?? ""}`);
-    return x.companies
-      .filter((c) => !c.archived_at)
+    // One deal per company: the first that is not lost, otherwise the first.
+    const dealOf = new Map<string, Deal>();
+    for (const d of x.deals) {
+      const held = dealOf.get(d.company_id);
+      if (!held || (held.stage === "lost" && d.stage !== "lost")) dealOf.set(d.company_id, d);
+    }
+    // Sorted by name here once, so that typing in the search box does not sort thousands of names again.
+    return sortByName(x.companies.filter((c) => !c.archived_at), (c) => c.name_fa)
       .map((company) => {
-        const deal = x.deals.find((d) => d.company_id === company.id && d.stage !== "lost") ?? x.deals.find((d) => d.company_id === company.id) ?? null;
+        const deal = dealOf.get(company.id) ?? null;
         const booths = deal ? (x.boothsByDeal.get(deal.id) ?? []).map((b) => b.code) : [];
         const balance = deal ? (x.balanceByDeal.get(deal.id) ?? ZERO_BALANCE).balance : 0;
         return {
@@ -83,23 +91,25 @@ export function Companies() {
   }, [x.companies, x.deals, x.boothsByDeal, x.balanceByDeal, x.exhibition?.id, allDeals.rows, contacts.rows]);
 
   const q = normalizeSearch(query);
-  const shown = rows
-    .filter((r) => {
-      if (q && !r.search.includes(q)) return false;
-      if (scope === "current" && !r.deal) return false;
-      if (scope === "past" && !r.pastShows) return false;
-      if (scope === "never" && (r.deal || r.pastShows)) return false;
-      if (kind && r.company.kind !== kind) return false;
-      if (owner && (r.deal?.owner_id ?? r.company.owner_id) !== owner) return false;
-      if (owes && r.balance <= 0) return false;
-      return true;
-    })
-    .sort((a, b) => {
-      if (sort === "balance") return b.balance - a.balance;
-      if (sort === "followup") return (a.deal?.next_follow_up_at ?? "9").localeCompare(b.deal?.next_follow_up_at ?? "9");
-      if (sort === "contact") return (b.deal?.last_contact_at ?? "").localeCompare(a.deal?.last_contact_at ?? "");
-      return a.company.name_fa.localeCompare(b.company.name_fa, "fa");
-    });
+  const found = rows.filter((r) => {
+    if (q && !r.search.includes(q)) return false;
+    if (scope === "current" && !r.deal) return false;
+    if (scope === "past" && !r.pastShows) return false;
+    if (scope === "never" && (r.deal || r.pastShows)) return false;
+    if (kind && r.company.kind !== kind) return false;
+    if (owner && (r.deal?.owner_id ?? r.company.owner_id) !== owner) return false;
+    if (owes && r.balance <= 0) return false;
+    return true;
+  });
+  // The rows are in name order already, and stay in it where two are equal.
+  const shown =
+    sort === "name"
+      ? found
+      : [...found].sort((a, b) => {
+          if (sort === "balance") return b.balance - a.balance;
+          if (sort === "followup") return (a.deal?.next_follow_up_at ?? "9").localeCompare(b.deal?.next_follow_up_at ?? "9");
+          return (b.deal?.last_contact_at ?? "").localeCompare(a.deal?.last_contact_at ?? "");
+        });
 
   const exportCsv = () => {
     const header = fa
@@ -137,6 +147,11 @@ export function Companies() {
             <Button icon={<Download className="size-4" />} onClick={exportCsv} className="hidden sm:inline-flex">
               {fa ? "خروجی اکسل" : "Export CSV"}
             </Button>
+            {can.edit ? (
+              <Button icon={<FileSpreadsheet className="size-4" />} onClick={() => setImporting(true)}>
+                {fa ? "ورود از اکسل" : "Import Excel"}
+              </Button>
+            ) : null}
             {can.edit ? (
               <Button tone="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)} data-tour="crm-new">
                 {fa ? "شرکت جدید" : "New company"}
@@ -215,13 +230,28 @@ export function Companies() {
         <Card>
           <Empty
             icon={<Building2 className="size-6" />}
-            title={fa ? "شرکتی با این مشخصات نیست" : "No company matches"}
-            hint={fa ? "فیلترها را عوض کنید یا شرکت تازه ثبت کنید." : "Change the filters or add a new company."}
+            title={x.companies.length ? (fa ? "شرکتی با این مشخصات نیست" : "No company matches") : fa ? "هنوز شرکتی ثبت نشده" : "No companies yet"}
+            hint={
+              x.companies.length
+                ? fa
+                  ? "فیلترها را عوض کنید یا شرکت تازه ثبت کنید."
+                  : "Change the filters or add a new company."
+                : fa
+                  ? "فهرست خودتان را از اکسل بیاورید یا اولین شرکت را دستی ثبت کنید."
+                  : "Bring your own list from Excel, or add the first company by hand."
+            }
             action={
               can.edit ? (
-                <Button tone="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
-                  {fa ? "شرکت جدید" : "New company"}
-                </Button>
+                <span className="flex flex-wrap justify-center gap-2">
+                  {x.companies.length ? null : (
+                    <Button tone="primary" icon={<FileSpreadsheet className="size-4" />} onClick={() => setImporting(true)}>
+                      {fa ? "ورود از اکسل" : "Import Excel"}
+                    </Button>
+                  )}
+                  <Button tone={x.companies.length ? "primary" : "secondary"} icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
+                    {fa ? "شرکت جدید" : "New company"}
+                  </Button>
+                </span>
               ) : null
             }
           />
@@ -250,7 +280,7 @@ export function Companies() {
                     className="cursor-pointer border-b border-p-line last:border-0 hover:bg-p-surface-2 [&>td]:px-3 [&>td]:py-2.5"
                   >
                     <td className="max-w-80">
-                      <Link href={`${base}/crm/${r.company.id}`} className="block truncate font-semibold hover:text-p-brand" onClick={(e) => e.stopPropagation()}>
+                      <Link href={`${base}/crm/${r.company.id}`} dir="auto" className="company-name block font-semibold hover:text-p-brand" onClick={(e) => e.stopPropagation()}>
                         {pick(lang, r.company.name_fa, r.company.name_en)}
                       </Link>
                       <span className="block truncate text-xs text-p-ink-3">
@@ -278,7 +308,7 @@ export function Companies() {
               return (
                 <li key={r.company.id} className="flex items-center gap-3 px-3 py-3">
                   <Link href={`${base}/crm/${r.company.id}`} className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-semibold">{pick(lang, r.company.name_fa, r.company.name_en)}</span>
+                    <span dir="auto" className="block text-[15px] font-semibold company-name">{pick(lang, r.company.name_fa, r.company.name_en)}</span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-p-ink-3">
                       {r.deal ? <StagePill stage={r.deal.stage} small /> : null}
                       {r.booths.length ? <bdi dir="ltr">{r.booths.join(", ")}</bdi> : null}
@@ -310,6 +340,7 @@ export function Companies() {
           <Pill>{fa ? `${num(lang, shown.length)} نتیجه` : `${shown.length} results`}</Pill>
         </p>
       ) : null}
+      <ImportCompanies open={importing} onClose={() => setImporting(false)} />
       <CompanyForm open={creating} onClose={() => setCreating(false)} onSaved={(c) => router.push(`${base}/crm/${c.id}`)} />
     </div>
   );

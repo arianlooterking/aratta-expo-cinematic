@@ -61,5 +61,9 @@ export default async function StaffPage({ params }: StaffPageProps) {
     redirect(`/${lang}/staff/sign-in`);
   }
 
+  // The first prototype keeps its data in this browser only. Once the shared
+  // database is connected, work belongs in the portal.
+  if (session.state === "active") redirect(`/${lang}/staff`);
+
   return <StaffPortal initialLocale={lang} />;
 }

@@ -1,0 +1,333 @@
+/* The wall of posters: every exhibition Aratta has held (HeldEditions.tsx). */
+
+.held__title {
+  font-size: clamp(2.3rem, 5.4vw, 4.6rem);
+  line-height: 1.35;
+}
+
+/* Photos of the openings: the latest one large, the others around it. */
+.held__openings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.held__openings > li:first-child {
+  grid-column: 1 / -1;
+}
+
+.held__opening {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-height: 9.5rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 1.3rem;
+  background: #0b0e12;
+}
+
+.held__openings > li:first-child .held__opening {
+  aspect-ratio: 4 / 3;
+  border-radius: 1.7rem;
+}
+
+.held__opening img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.held__opening::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(4, 6, 9, 0.92), rgba(4, 6, 9, 0.35) 42%, transparent 72%);
+  content: "";
+}
+
+.held__caption {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  bottom: 0;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.9rem;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 0.75rem;
+  line-height: 1.75;
+}
+
+.held__caption strong {
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.held__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  color: #f0cd86;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.held__credit {
+  position: absolute;
+  z-index: 1;
+  top: 0.75rem;
+  inset-inline-end: 0.75rem;
+  border-radius: 999px;
+  background: rgba(6, 9, 12, 0.66);
+  padding: 0.1rem 0.65rem;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.68rem;
+}
+
+.held__openings > li:first-child .held__caption {
+  padding: 1.25rem;
+  font-size: 0.95rem;
+}
+
+.held__openings > li:first-child strong {
+  font-size: clamp(1.7rem, 3.4vw, 2.7rem);
+  line-height: 1.5;
+}
+
+@media (hover: hover) {
+  .held__opening:hover img {
+    transform: scale(1.04);
+  }
+}
+
+.held__opening:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (min-width: 1024px) {
+  .held__openings {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(15rem, 1fr));
+    gap: 1rem;
+  }
+
+  .held__openings > li:first-child {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .held__openings > li:first-child .held__opening {
+    aspect-ratio: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .held__opening img {
+    transition: none;
+  }
+}
+
+.held__wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 1rem;
+  margin-top: 1.75rem;
+}
+
+.held__item {
+  display: block;
+  width: 100%;
+  text-align: start;
+}
+
+.held__poster {
+  position: relative;
+  display: grid;
+  aspect-ratio: 5 / 7;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 1.1rem;
+  background: #0b0e12;
+  box-shadow: 0 1.4rem 2.6rem -1.4rem rgba(0, 0, 0, 0.55);
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.45s;
+}
+
+.held__glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(22px) brightness(0.5) saturate(1.1);
+  transform: scale(1.2);
+}
+
+.held__print {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.held__zoom {
+  position: absolute;
+  inset-block-end: 0.6rem;
+  inset-inline-end: 0.6rem;
+  display: grid;
+  width: 2.1rem;
+  height: 2.1rem;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(6, 9, 12, 0.72);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .held__item:hover .held__poster {
+    transform: translateY(-0.35rem);
+    box-shadow: 0 2.2rem 3.2rem -1.5rem rgba(0, 0, 0, 0.65);
+  }
+}
+
+.held__item:focus-visible {
+  outline: none;
+}
+
+.held__item:focus-visible .held__poster {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+@media (min-width: 640px) {
+  .held__wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .held__wall {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* On the home page phones swipe through the posters. */
+@media (max-width: 639px) {
+  .held__wall--strip {
+    display: flex;
+    margin-inline: calc(var(--gutter, 1.25rem) * -1);
+    overflow-x: auto;
+    padding: 0.25rem var(--gutter, 1.25rem) 1rem;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .held__wall--strip > li {
+    width: 58%;
+    flex: none;
+    scroll-snap-align: center;
+  }
+}
+
+/* ---- Full-size viewer */
+.held__viewer {
+  width: min(76rem, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: 1.5rem;
+  background: var(--background);
+  padding: 0;
+  color: var(--ink);
+}
+
+.held__viewer::backdrop {
+  background: rgba(3, 5, 7, 0.84);
+}
+
+.held__stage {
+  display: grid;
+  place-items: center;
+  background: #0b0e12;
+  padding: 0.75rem;
+}
+
+.held__stage img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 72dvh;
+  border-radius: 0.5rem;
+}
+
+.held__side {
+  padding: 1.25rem;
+}
+
+.held__key {
+  display: grid;
+  width: 2.9rem;
+  height: 2.9rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.held__link {
+  display: inline-flex;
+  min-height: 2.9rem;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  padding-inline: 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.held__link:hover,
+.held__key:hover {
+  border-color: color-mix(in srgb, var(--gold) 60%, transparent);
+}
+
+@media (min-width: 900px) {
+  .held__sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(20rem, 1fr);
+  }
+
+  .held__stage {
+    padding: 1.25rem;
+  }
+
+  .held__stage img {
+    max-height: calc(100dvh - 4.5rem);
+  }
+
+  .held__side {
+    align-self: center;
+    padding: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .held__poster {
+    transition: none;
+  }
+}

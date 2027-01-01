@@ -142,7 +142,6 @@ function makeDownload(lang: Lang): SiteContent["registration"]["downloads"][numb
   return {
     label: lang === "fa" ? "فایل جدید" : "New file",
     href: "/downloads/new-file.pdf",
-    sourceHref: "https://arattaexpo.ir/",
     type: "PDF",
     fileName: "new-file.pdf",
     size: "—",
@@ -802,7 +801,6 @@ function DownloadsEditor({ content, updateContent, makeItem }: { content: SiteCo
             <Field label={label(lang, "عنوان", "Label")} value={item.label} dir={content.dir} onChange={(value) => updateItems(items.map((entry, itemIndex) => (itemIndex === index ? { ...entry, label: value } : entry)))} />
             <SelectField label={label(lang, "دسته‌بندی", "Category")} value={item.category} options={[{ value: "form", label: label(lang, "فرم", "Form") }, { value: "participants", label: label(lang, "مشارکت‌کنندگان", "Participants") }, { value: "equipment", label: label(lang, "تجهیزات", "Equipment") }]} onChange={(value) => updateItems(items.map((entry, itemIndex) => itemIndex === index ? { ...entry, category: value as typeof item.category } : entry))} />
             <Field label={label(lang, "مسیر فایل محلی", "Local file path")} value={item.href} onChange={(value) => updateItems(items.map((entry, itemIndex) => (itemIndex === index ? { ...entry, href: value } : entry)))} />
-            <Field label={label(lang, "منبع رسمی", "Official source")} value={item.sourceHref} onChange={(value) => updateItems(items.map((entry, itemIndex) => (itemIndex === index ? { ...entry, sourceHref: value } : entry)))} />
             <Field label={label(lang, "نام فایل", "File name")} value={item.fileName} onChange={(value) => updateItems(items.map((entry, itemIndex) => (itemIndex === index ? { ...entry, fileName: value } : entry)))} />
             <Field label={label(lang, "نوع فایل", "Type")} value={item.type} onChange={(value) => updateItems(items.map((entry, itemIndex) => (itemIndex === index ? { ...entry, type: value } : entry)))} />
             <Field label={label(lang, "حجم فایل", "Size")} value={item.size} onChange={(value) => updateItems(items.map((entry, itemIndex) => (itemIndex === index ? { ...entry, size: value } : entry)))} />

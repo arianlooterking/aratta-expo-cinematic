@@ -4,17 +4,19 @@ import Link from "next/link";
 import { Map as MapIcon, PackageCheck, PackageOpen, Printer, Search, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
-import { num, percent, pick, sep } from "@/lib/portal/format";
+import { dayTime, num, percent, pick, sep } from "@/lib/portal/format";
+import { spaceLabel } from "@/lib/portal/space-use";
 import type { Booth, EquipmentOrder } from "@/lib/portal/types";
 import { useExhibition } from "./ExhibitionProvider";
-import { usePortal } from "./PortalProvider";
+import { useNow, usePortal } from "./PortalProvider";
+import { NoExhibition } from "./SetupCard";
 import { normalizeSearch } from "./SearchPalette";
 import { equipmentPatch, nextEquipmentStep } from "@/lib/portal/furniture";
 import { CrewBar, useCrew } from "./crew";
-import { usePageTour } from "./Tour";
 import { EquipmentLine } from "./map/BoothPanel";
+import { dueOf } from "./HandoverTimes";
 import { ProblemCard } from "./ProblemFlag";
-import { Button, Card, Empty, Progress, Segmented, Skeleton } from "./ui";
+import { Button, Card, Empty, Pill, Progress, Segmented, Skeleton } from "./ui";
 
 type Mode = "deliver" | "collect" | "issues";
 
@@ -29,14 +31,14 @@ export function Handover() {
   const [query, setQuery] = useState("");
   const [showDone, setShowDone] = useState(false);
   const { crew } = useCrew();
-  usePageTour("handover");
+  const now = useNow();
 
   const returnable = (o: EquipmentOrder) => x.itemById.get(o.item_id)?.returnable ?? true;
 
   const groups = useMemo(() => {
     const q = normalizeSearch(query);
     const boothById = new Map(x.booths.map((b) => [b.id, b]));
-    const out: Array<{ booth: Booth; company: string; orders: EquipmentOrder[]; open: EquipmentOrder[] }> = [];
+    const out: Array<{ booth: Booth; company: string; orders: EquipmentOrder[]; open: EquipmentOrder[]; due: string | null; owes: boolean }> = [];
     for (const [boothId, list] of x.ordersByBooth) {
       const booth = boothById.get(boothId);
       if (!booth || (hallId !== "all" && booth.hall_id !== hallId)) continue;
@@ -51,13 +53,21 @@ export function Handover() {
       const open = relevant.filter((o) => (mode === "issues" ? true : nextEquipmentStep(o, returnable(o)) === (mode === "deliver" ? "deliver" : "collect")));
       const deal = booth.deal_id ? x.dealById.get(booth.deal_id) : undefined;
       const companyRow = deal ? x.companyById.get(deal.company_id) : undefined;
-      const company = companyRow ? pick(lang, companyRow.name_fa, companyRow.name_en) : "";
+      const company = companyRow ? pick(lang, companyRow.name_fa, companyRow.name_en) : spaceLabel(booth, lang);
       if (q && !normalizeSearch(`${booth.code} ${company}`).includes(q)) continue;
-      out.push({ booth, company, orders: relevant, open });
+      out.push({
+        booth,
+        company,
+        orders: relevant,
+        open,
+        due: mode === "issues" ? null : dueOf(open, mode === "deliver" ? "delivery_due_at" : "pickup_due_at"),
+        owes: Boolean(deal && (x.balanceByDeal.get(deal.id)?.balance ?? 0) > 0),
+      });
     }
-    return out.sort((a, b) => a.booth.code.localeCompare(b.booth.code, undefined, { numeric: true }));
+    // Booths with a time come first, the soonest on top.
+    return out.sort((a, b) => (a.due ?? "9").localeCompare(b.due ?? "9") || a.booth.code.localeCompare(b.booth.code, undefined, { numeric: true }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- returnable reads itemById
-  }, [x.ordersByBooth, x.booths, x.dealById, x.companyById, x.itemById, hallId, mode, query, lang]);
+  }, [x.ordersByBooth, x.booths, x.dealById, x.companyById, x.itemById, x.balanceByDeal, hallId, mode, query, lang]);
 
   const pieces = useMemo(() => {
     let total = 0;
@@ -102,6 +112,7 @@ export function Handover() {
       </div>
     );
   }
+  if (!x.exhibition) return <NoExhibition icon={<PackageCheck className="size-6" />} />;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 sm:px-6 lg:py-7">
@@ -122,7 +133,7 @@ export function Handover() {
       <Card className="grid gap-3 p-4 print:hidden">
         <div data-tour="handover-modes">
           <Segmented
-            className="w-full [&>button]:flex-1"
+            className="w-full max-sm:[&_svg]:hidden [&>button]:flex-1"
             value={mode}
             onChange={setMode}
             options={[
@@ -228,25 +239,34 @@ export function Handover() {
           return (
             <li key={g.booth.id}>
               <Card className={cn("overflow-hidden", g.open.length === 0 && mode !== "issues" && "opacity-70")}>
-                <div className="flex items-center gap-3 border-b border-p-line px-4 py-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-p-line px-4 py-3">
                   <span className="tabular grid h-10 min-w-12 place-items-center rounded-xl bg-p-sunken px-2 text-sm font-bold" dir="ltr">
                     {g.booth.code}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{g.company || (fa ? "بدون شرکت" : "No company")}</p>
+                  {/* On a phone the buttons go under the name, which keeps its full width. */}
+                  <div className="min-w-48 flex-1">
+                    <p dir="auto" className="font-semibold company-name">{g.company || (fa ? "بدون شرکت" : "No company")}</p>
                     <p className="truncate text-xs text-p-ink-3">
                       {hall ? pick(lang, hall.name_fa, hall.name_en) : ""}
                       {mode !== "issues" ? `${sep(lang)}${fa ? `${num(lang, g.open.length)} قلم مانده` : `${g.open.length} lines left`}` : ""}
                     </p>
+                    {g.due || (g.owes && mode === "deliver") ? (
+                      <p className="mt-1 flex flex-wrap gap-1.5">
+                        {g.due ? <Pill tone={now && Date.parse(g.due) < now ? "danger" : "info"}>{dayTime(lang, g.due)}</Pill> : null}
+                        {g.owes && mode === "deliver" ? <Pill tone="warn">{fa ? "تسویه نشده" : "Not paid in full"}</Pill> : null}
+                      </p>
+                    ) : null}
                   </div>
-                  <Link href={`/${lang}/staff/map?booth=${g.booth.id}`} className="grid size-9 place-items-center rounded-xl text-p-ink-3 hover:bg-p-sunken print:hidden" aria-label={fa ? "نمایش روی نقشه" : "Show on map"}>
-                    <MapIcon className="size-4" />
-                  </Link>
-                  {can.edit && mode !== "issues" && g.open.length > 1 ? (
-                    <Button size="sm" tone="primary" className="print:hidden" onClick={() => finishBooth(g.open)}>
-                      {mode === "deliver" ? (fa ? "تحویل همه" : "Deliver all") : fa ? "جمع همه" : "Collect all"}
-                    </Button>
-                  ) : null}
+                  <div className="ms-auto flex items-center gap-3">
+                    <Link href={`/${lang}/staff/map?booth=${g.booth.id}`} className="grid size-9 place-items-center rounded-xl text-p-ink-3 hover:bg-p-sunken print:hidden" aria-label={fa ? "نمایش روی نقشه" : "Show on map"}>
+                      <MapIcon className="size-4" />
+                    </Link>
+                    {can.edit && mode !== "issues" && g.open.length > 1 ? (
+                      <Button size="sm" tone="primary" className="print:hidden" onClick={() => finishBooth(g.open)}>
+                        {mode === "deliver" ? (fa ? "تحویل همه" : "Deliver all") : fa ? "جمع همه" : "Collect all"}
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
                 <ul className="grid gap-2 p-3">
                   {g.orders.map((o) => (

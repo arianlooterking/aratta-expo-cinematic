@@ -6,8 +6,9 @@ import {
   Ban,
   CalendarDays,
   Check,
-  Copy,
+  KeyRound,
   Languages,
+  ListPlus,
   ListTodo,
   Mail,
   MapPin,
@@ -28,16 +29,21 @@ import { cn } from "@/lib/cn";
 import { Constants } from "@/lib/platform/database.types";
 import { departmentLabels, roleDescriptions, roleLabels } from "@/lib/platform/labels";
 import { date, num, pick, relativeTime } from "@/lib/portal/format";
-import { canEditProfile, canEditTeam, canManageAccess, grantableRoles, isEmail, normalizePhone, parseSkills, workloadFor } from "@/lib/portal/team";
+import { canEditProfile, canEditTeam, canManageAccess, grantableRoles, isEmail, isGoogleMail, normalizePhone, parseSkills, workloadFor } from "@/lib/portal/team";
 import type { Department, StaffMember, StaffRole, Team } from "@/lib/portal/types";
 import { DatePicker } from "../DatePicker";
 import { useExhibition } from "../ExhibitionProvider";
 import { useCollection, useNow, usePortal } from "../PortalProvider";
+import { ProfileLearning } from "../learn/LearnCard";
 import { AvatarChooser, personName, StaffAvatar } from "../people";
 import { Button, Card, Empty, Field, Input, Select, Sheet, Skeleton, Textarea } from "../ui";
 import { History } from "./History";
 import { ChipToggles } from "./InviteSheet";
-import { RolePill, StatusPill, TeamChip, inviteMailto, signInUrl } from "./shared";
+import { Toggle } from "../website/ListingCard";
+import { canManageWebsite } from "@/lib/portal/website";
+import { TaskForm } from "../tasks/TaskForm";
+import { CopyInvite, RolePill, StatusPill, TeamChip, inviteMailto } from "./shared";
+import { PasswordSheet } from "./StartingPassword";
 
 export function StaffProfile({ id }: { id: string }) {
   const { lang, user, can, toast } = usePortal();
@@ -50,7 +56,8 @@ export function StaffProfile({ id }: { id: string }) {
   const person = x.staffById.get(id);
   const [editing, setEditing] = useState(false);
   const [picture, setPicture] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [giving, setGiving] = useState(false);
+  const [password, setPassword] = useState(false);
   const Back = fa ? ArrowRight : ArrowLeft;
 
   if (!person) {
@@ -118,8 +125,13 @@ export function StaffProfile({ id }: { id: string }) {
                   {fa ? "تماس" : "Call"}
                 </a>
               ) : null}
+              {can.edit && !isMe && person.status !== "suspended" ? (
+                <Button tone="primary" icon={<ListPlus className="size-4" />} onClick={() => setGiving(true)}>
+                  {fa ? "سپردن کار" : "Give work"}
+                </Button>
+              ) : null}
               {editable ? (
-                <Button tone="primary" icon={<Pencil className="size-4" />} onClick={() => setEditing(true)}>
+                <Button tone={isMe ? "primary" : "secondary"} icon={<Pencil className="size-4" />} onClick={() => setEditing(true)}>
                   {fa ? "ویرایش مشخصات" : "Edit details"}
                 </Button>
               ) : null}
@@ -145,29 +157,25 @@ export function StaffProfile({ id }: { id: string }) {
       {person.status === "invited" && can.admin ? (
         <Card className="flex flex-col gap-3 border-p-warn/40 bg-p-warn-soft/40 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-p-ink-2">
-            {fa
-              ? `هنوز وارد نشده. باید با حساب Google یا Apple ایمیل ${person.email} وارد شود.`
-              : `Not signed in yet. They need to sign in with the Google or Apple account for ${person.email}.`}
+            {isGoogleMail(person.email)
+              ? fa
+                ? "از قبل تایید شده و هنوز وارد نشده است. با دکمه «ادامه با Google» و همین جیمیل وارد می شود، بدون گذرواژه. پیام آماده را برایش بفرستید."
+                : "Approved in advance, not signed in yet. They use “Continue with Google” and this Gmail address, no password needed. Send them the ready message."
+              : fa
+                ? `هنوز وارد نشده. یک گذرواژه شروع برایش بگذارید و مشخصات ورود را بفرستید؛ با ${person.email} وارد می شود.`
+                : `Not signed in yet. Give them a starting password and send the sign-in details. They sign in as ${person.email}.`}
           </p>
           <div className="flex flex-wrap gap-2">
-            <a href={inviteMailto(lang, person.email, person.display_name, user.name)} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-p-brand px-2.5 text-[13px] font-medium text-p-brand-ink">
+            <CopyInvite email={person.email} name={person.display_name} size="sm" />
+            {access && !isGoogleMail(person.email) ? (
+              <Button size="sm" icon={<KeyRound className="size-3.5" />} onClick={() => setPassword(true)}>
+                {fa ? "گذرواژه شروع" : "Set starting password"}
+              </Button>
+            ) : null}
+            <a href={inviteMailto(lang, person.email, person.display_name, user.name)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-p-line bg-p-surface px-2.5 text-[13px] font-medium text-p-ink-2 hover:border-p-line-strong">
               <Mail className="size-3.5" />
-              {fa ? "ایمیل دعوت دوباره" : "Email the invite again"}
+              {fa ? "ایمیل دعوت" : "Email the invite"}
             </a>
-            <Button
-              size="sm"
-              icon={copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(signInUrl(lang));
-                  setCopied(true);
-                } catch {
-                  toast(signInUrl(lang));
-                }
-              }}
-            >
-              {copied ? (fa ? "کپی شد" : "Copied") : fa ? "کپی نشانی ورود" : "Copy sign-in link"}
-            </Button>
           </div>
         </Card>
       ) : null}
@@ -228,7 +236,35 @@ export function StaffProfile({ id }: { id: string }) {
         </div>
 
         <div className="space-y-5">
+          <ProfileLearning id={person.id} />
           <AccessCard person={person} allowed={access} isMe={isMe} />
+          {access && person.status !== "suspended" ? (
+            <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+              <div className="min-w-0">
+                <h2 className="text-[15px] font-semibold">{fa ? "ورود به سامانه" : "Sign-in"}</h2>
+                <p className="mt-0.5 text-[13px] text-p-ink-3">
+                  {person.user_id
+                    ? fa
+                      ? isGoogleMail(person.email)
+                        ? "با حساب Google خودش وارد می شود. اگر خواست با گذرواژه هم وارد شود، این جا یکی برایش بگذارید."
+                        : "با ایمیل و گذرواژه خودش وارد می شود. اگر فراموش کرد، گذرواژه تازه ای برایش بگذارید."
+                      : isGoogleMail(person.email)
+                        ? "Signs in with their Google account. If they also want a password, set one here."
+                        : "Signs in with their email and own password. If they forget it, give them a new one."
+                    : fa
+                      ? isGoogleMail(person.email)
+                        ? "با اولین ورود با Google فعال می شود. گذرواژه لازم نیست."
+                        : "هنوز حساب ورود ندارد. با یک گذرواژه شروع فعال می شود."
+                      : isGoogleMail(person.email)
+                        ? "Switches on with their first Google sign-in. No password needed."
+                        : "No sign-in account yet. A starting password switches it on."}
+                </p>
+              </div>
+              <Button icon={<KeyRound className="size-4" />} onClick={() => setPassword(true)}>
+                {person.user_id ? (fa ? "گذرواژه تازه" : "New password") : fa ? "گذرواژه شروع" : "Set starting password"}
+              </Button>
+            </Card>
+          ) : null}
           <TeamsCard person={person} teams={teams} />
           {can.manage ? (
             <div>
@@ -248,8 +284,10 @@ export function StaffProfile({ id }: { id: string }) {
         </div>
       </div>
 
+      <TaskForm open={giving} onClose={() => setGiving(false)} preset={{ people: [person.id] }} />
       <ProfileSheet open={editing} onClose={() => setEditing(false)} person={person} adminEdit={hasAdmin(user.role)} />
       {isMe ? <AvatarChooser open={picture} onClose={() => setPicture(false)} /> : null}
+      {access ? <PasswordSheet open={password} onClose={() => setPassword(false)} person={person} /> : null}
     </div>
   );
 }
@@ -330,6 +368,7 @@ function AccessCard({ person, allowed, isMe }: { person: StaffMember; allowed: b
             disabled={!deptEditable}
           />
         </Field>
+        <WebsiteRight person={person} />
         {!allowed ? <p className="rounded-xl bg-p-surface-2 px-3 py-2 text-xs text-p-ink-3">{reason}</p> : null}
         {deptEditable ? (
           <div className="flex justify-end gap-2">
@@ -364,6 +403,41 @@ function AccessCard({ person, allowed, isMe }: { person: StaffMember; allowed: b
         ) : null}
       </div>
     </Card>
+  );
+}
+
+/** The right to edit the public website, given to one colleague whatever their role. */
+function WebsiteRight({ person }: { person: StaffMember }) {
+  const { lang, user, store, toast } = usePortal();
+  const fa = lang === "fa";
+  const byRole = canManageWebsite({ role: person.role, departments: person.departments });
+  const on = byRole || Boolean(person.website_editor);
+  const admin = hasAdmin(user.role);
+  return (
+    <div className="rounded-xl border border-p-line p-3">
+      <Toggle
+        label={fa ? "ویرایش سایت (متن، عکس، فیلم، بخش ها و خبر)" : "Edit the website (texts, pictures, films, sections and news)"}
+        on={on}
+        disabled={!admin || byRole}
+        onChange={async (v) => {
+          const res = await store.update("staff_members", person.id, { website_editor: v });
+          if (res.ok) toast(v ? (fa ? "اجازه ویرایش سایت داده شد" : "Website editing allowed") : fa ? "اجازه ویرایش سایت گرفته شد" : "Website editing removed");
+        }}
+      />
+      <p className="mt-1.5 text-xs leading-5 text-p-ink-3">
+        {byRole
+          ? fa
+            ? "با این نقش یا واحد، خودبه خود این اجازه را دارد."
+            : "This role or department has it already."
+          : admin
+            ? fa
+              ? "بدون تغییر نقش، فقط اجازه ویرایش سایت را می دهد."
+              : "Gives only website editing, without changing the role."
+            : fa
+              ? "فقط مدیر سامانه یا مالک این اجازه را می دهد."
+              : "Only admins and owners give this."}
+      </p>
+    </div>
   );
 }
 

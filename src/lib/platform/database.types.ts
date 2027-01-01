@@ -5,6 +5,306 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      access_requests: {
+        Row: {
+          id: string;
+          user_id: string;
+          email: string;
+          method: "google" | "apple" | "email";
+          email_verified: boolean;
+          full_name: string;
+          phone: string;
+          company: string | null;
+          job_title: string | null;
+          note: string | null;
+          avatar: string | null;
+          state: "pending" | "approved" | "declined";
+          decline_reason: string | null;
+          staff_id: string | null;
+          decided_by: string | null;
+          decided_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        // Written only through the access_request_* functions.
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      access_settings: {
+        Row: { id: string; singleton: boolean; requests_open: boolean; updated_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      website_inquiries: {
+        Row: {
+          id: string;
+          kind: "booth" | "equipment" | "plan" | "notify" | "contact";
+          locale: "fa" | "en";
+          full_name: string;
+          company: string | null;
+          phone: string | null;
+          email: string | null;
+          exhibition_name: string | null;
+          exhibition_id: string | null;
+          area_m2: number | null;
+          message: string;
+          state: "new" | "contacted" | "converted" | "closed" | "spam";
+          assignee_id: string | null;
+          company_id: string | null;
+          deal_id: string | null;
+          staff_note: string | null;
+          handled_by: string | null;
+          handled_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        // Filed only through submit_website_inquiry; staff change how it is handled.
+        Insert: never;
+        Update: {
+          state?: "new" | "contacted" | "converted" | "closed" | "spam";
+          assignee_id?: string | null;
+          company_id?: string | null;
+          deal_id?: string | null;
+          staff_note?: string | null;
+          handled_by?: string | null;
+          handled_at?: string | null;
+          exhibition_id?: string | null;
+        };
+        Relationships: [];
+      };
+      website_posts: {
+        Row: {
+          id: string;
+          slug: string;
+          kind: "news" | "notice";
+          title_fa: string;
+          title_en: string | null;
+          summary_fa: string | null;
+          summary_en: string | null;
+          body_fa: string;
+          body_en: string | null;
+          image_path: string | null;
+          pinned: boolean;
+          published: boolean;
+          published_at: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          kind?: "news" | "notice";
+          title_fa: string;
+          title_en?: string | null;
+          summary_fa?: string | null;
+          summary_en?: string | null;
+          body_fa?: string;
+          body_en?: string | null;
+          image_path?: string | null;
+          pinned?: boolean;
+          published?: boolean;
+          published_at?: string | null;
+          created_by?: string | null;
+        };
+        Update: {
+          slug?: string;
+          kind?: "news" | "notice";
+          title_fa?: string;
+          title_en?: string | null;
+          summary_fa?: string | null;
+          summary_en?: string | null;
+          body_fa?: string;
+          body_en?: string | null;
+          image_path?: string | null;
+          pinned?: boolean;
+          published?: boolean;
+          published_at?: string | null;
+        };
+        Relationships: [];
+      };
+      website_content: {
+        Row: {
+          id: string;
+          key: string;
+          draft: Json | null;
+          published: Json | null;
+          published_at: string | null;
+          published_by: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          key: string;
+          draft?: Json | null;
+          published?: Json | null;
+          published_at?: string | null;
+          published_by?: string | null;
+          updated_by?: string | null;
+        };
+        Update: {
+          draft?: Json | null;
+          published?: Json | null;
+          published_at?: string | null;
+          published_by?: string | null;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      website_content_versions: {
+        Row: {
+          id: string;
+          content_key: string;
+          data: Json;
+          published_by: string | null;
+          published_at: string;
+        };
+        Insert: {
+          id?: string;
+          content_key: string;
+          data: Json;
+          published_by?: string | null;
+          published_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      website_media: {
+        Row: {
+          id: string;
+          path: string;
+          kind: "image" | "video";
+          name: string;
+          alt_fa: string | null;
+          alt_en: string | null;
+          width: number | null;
+          height: number | null;
+          bytes: number | null;
+          duration_s: number | null;
+          poster_path: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          path: string;
+          kind: "image" | "video";
+          name?: string;
+          alt_fa?: string | null;
+          alt_en?: string | null;
+          width?: number | null;
+          height?: number | null;
+          bytes?: number | null;
+          duration_s?: number | null;
+          poster_path?: string | null;
+          created_by?: string | null;
+        };
+        Update: {
+          name?: string;
+          alt_fa?: string | null;
+          alt_en?: string | null;
+          poster_path?: string | null;
+        };
+        Relationships: [];
+      };
+      ai_agents: {
+        Row: {
+          id: string;
+          name: string;
+          provider: "claude" | "chatgpt" | "grok" | "other";
+          acts_for: string | null;
+          scopes: string[];
+          needs_approval: boolean;
+          token_hash: string;
+          token_hint: string;
+          created_by: string | null;
+          created_at: string;
+          last_used_at: string | null;
+          expires_at: string | null;
+          revoked_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          provider?: "claude" | "chatgpt" | "grok" | "other";
+          acts_for?: string | null;
+          scopes?: string[];
+          needs_approval?: boolean;
+          token_hash: string;
+          token_hint: string;
+          created_by?: string | null;
+          created_at?: string;
+          last_used_at?: string | null;
+          expires_at?: string | null;
+          revoked_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          provider?: "claude" | "chatgpt" | "grok" | "other";
+          acts_for?: string | null;
+          scopes?: string[];
+          needs_approval?: boolean;
+          token_hash?: string;
+          token_hint?: string;
+          created_by?: string | null;
+          created_at?: string;
+          last_used_at?: string | null;
+          expires_at?: string | null;
+          revoked_at?: string | null;
+        };
+        Relationships: [];
+      };
+      ai_agent_actions: {
+        Row: {
+          id: string;
+          agent_id: string;
+          acting_for: string | null;
+          tool: string;
+          summary: string;
+          input: Json;
+          status: "done" | "failed" | "pending" | "approved" | "rejected";
+          result: Json | null;
+          error: string | null;
+          created_at: string;
+          decided_by: string | null;
+          decided_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          agent_id: string;
+          acting_for?: string | null;
+          tool: string;
+          summary: string;
+          input?: Json;
+          status: "done" | "failed" | "pending" | "approved" | "rejected";
+          result?: Json | null;
+          error?: string | null;
+          created_at?: string;
+          decided_by?: string | null;
+          decided_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          agent_id?: string;
+          acting_for?: string | null;
+          tool?: string;
+          summary?: string;
+          input?: Json;
+          status?: "done" | "failed" | "pending" | "approved" | "rejected";
+          result?: Json | null;
+          error?: string | null;
+          created_at?: string;
+          decided_by?: string | null;
+          decided_at?: string | null;
+        };
+        Relationships: [];
+      };
       activities: {
         Row: {
           id: string;
@@ -718,6 +1018,128 @@ export type Database = {
           { foreignKeyName: "equipment_orders_item_id_fkey"; columns: ["item_id"]; isOneToOne: false; referencedRelation: "inventory_items"; referencedColumns: ["id"] },
         ];
       };
+      expenses: {
+        Row: {
+          id: string;
+          exhibition_id: string;
+          category: "venue" | "build" | "equipment" | "marketing" | "staff" | "transport" | "hospitality" | "permits" | "other";
+          title: string;
+          payee: string | null;
+          amount: number;
+          currency: Database["public"]["Enums"]["currency_code"];
+          spent_on: string;
+          paid: boolean;
+          reference: string | null;
+          notes: string | null;
+          import_key: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          exhibition_id: string;
+          category?: "venue" | "build" | "equipment" | "marketing" | "staff" | "transport" | "hospitality" | "permits" | "other";
+          title: string;
+          payee?: string | null;
+          amount: number;
+          currency?: Database["public"]["Enums"]["currency_code"];
+          spent_on?: string;
+          paid?: boolean;
+          reference?: string | null;
+          notes?: string | null;
+          import_key?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          exhibition_id?: string;
+          category?: "venue" | "build" | "equipment" | "marketing" | "staff" | "transport" | "hospitality" | "permits" | "other";
+          title?: string;
+          payee?: string | null;
+          amount?: number;
+          currency?: Database["public"]["Enums"]["currency_code"];
+          spent_on?: string;
+          paid?: boolean;
+          reference?: string | null;
+          notes?: string | null;
+          import_key?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "expenses_exhibition_id_fkey"; columns: ["exhibition_id"]; isOneToOne: false; referencedRelation: "exhibitions"; referencedColumns: ["id"] },
+          { foreignKeyName: "expenses_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "staff_members"; referencedColumns: ["id"] },
+        ];
+      };
+      learning_progress: {
+        Row: {
+          id: string;
+          staff_id: string;
+          lesson: string;
+          tours: number;
+          quizzes: number;
+          practices: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          staff_id?: string;
+          lesson: string;
+          tours?: number;
+          quizzes?: number;
+          practices?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          staff_id?: string;
+          lesson?: string;
+          tours?: number;
+          quizzes?: number;
+          practices?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "learning_progress_staff_id_fkey"; columns: ["staff_id"]; isOneToOne: false; referencedRelation: "staff_members"; referencedColumns: ["id"] },
+        ];
+      };
+      recognitions: {
+        Row: {
+          id: string;
+          staff_id: string;
+          given_by: string | null;
+          kind: "thanks" | "teamwork" | "quality" | "initiative" | "customer" | "month";
+          note: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          staff_id: string;
+          given_by?: string | null;
+          kind?: "thanks" | "teamwork" | "quality" | "initiative" | "customer" | "month";
+          note: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          staff_id?: string;
+          given_by?: string | null;
+          kind?: "thanks" | "teamwork" | "quality" | "initiative" | "customer" | "month";
+          note?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "recognitions_staff_id_fkey"; columns: ["staff_id"]; isOneToOne: false; referencedRelation: "staff_members"; referencedColumns: ["id"] },
+          { foreignKeyName: "recognitions_given_by_fkey"; columns: ["given_by"]; isOneToOne: false; referencedRelation: "staff_members"; referencedColumns: ["id"] },
+        ];
+      };
       exhibitions: {
         Row: {
           id: string;
@@ -1374,6 +1796,7 @@ export type Database = {
           bio: string | null;
           start_date: string | null;
           skills: string[];
+          website_editor: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -1394,6 +1817,7 @@ export type Database = {
           bio?: string | null;
           start_date?: string | null;
           skills?: string[];
+          website_editor?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -1414,6 +1838,7 @@ export type Database = {
           bio?: string | null;
           start_date?: string | null;
           skills?: string[];
+          website_editor?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -1597,6 +2022,23 @@ export type Database = {
         };
         Relationships: [];
       };
+      website_news: {
+        Row: {
+          slug: string | null;
+          kind: "news" | "notice" | null;
+          title_fa: string | null;
+          title_en: string | null;
+          summary_fa: string | null;
+          summary_en: string | null;
+          body_fa: string | null;
+          body_en: string | null;
+          image_path: string | null;
+          pinned: boolean | null;
+          published_at: string | null;
+          updated_at: string | null;
+        };
+        Relationships: [];
+      };
       deal_balances: {
         Row: {
           deal_id: string | null;
@@ -1651,6 +2093,38 @@ export type Database = {
       register_push_device: { Args: { p_token: string; p_platform: string; p_app_version?: string }; Returns: undefined };
       unregister_push_device: { Args: { p_token: string }; Returns: undefined };
       set_my_avatar: { Args: { p_avatar: string | null }; Returns: Database["public"]["Tables"]["staff_members"]["Row"] };
+      staff_set_password: { Args: { p_staff: string; p_password: string }; Returns: undefined };
+      password_change_pending: { Args: Record<PropertyKey, never>; Returns: boolean };
+      submit_website_inquiry: {
+        Args: {
+          p_kind: string;
+          p_full_name: string;
+          p_message: string;
+          p_phone?: string | null;
+          p_email?: string | null;
+          p_company?: string | null;
+          p_exhibition?: string | null;
+          p_area_m2?: number | null;
+          p_locale?: string;
+        };
+        Returns: string;
+      };
+      access_requests_open: { Args: Record<PropertyKey, never>; Returns: boolean };
+      set_access_requests_open: { Args: { p_open: boolean }; Returns: boolean };
+      access_request_sign_up: {
+        Args: { p_email: string; p_password: string; p_full_name: string; p_phone: string; p_company?: string | null; p_job_title?: string | null; p_note?: string | null };
+        Returns: undefined;
+      };
+      access_request_save: {
+        Args: { p_full_name: string; p_phone: string; p_company?: string | null; p_job_title?: string | null; p_note?: string | null };
+        Returns: Database["public"]["Tables"]["access_requests"]["Row"];
+      };
+      access_request_set_avatar: { Args: { p_avatar: string | null }; Returns: undefined };
+      access_request_approve: {
+        Args: { p_request: string; p_role: Database["public"]["Enums"]["staff_role"]; p_departments?: Database["public"]["Enums"]["department"][]; p_teams?: string[] };
+        Returns: string;
+      };
+      access_request_decline: { Args: { p_request: string; p_reason?: string | null }; Returns: undefined };
       update_my_profile: { Args: { p_display_name?: string; p_job_title?: string; p_phone?: string; p_locale?: string; p_bio?: string; p_skills?: string[] }; Returns: Database["public"]["Tables"]["staff_members"]["Row"] };
     };
     Enums: {

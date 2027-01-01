@@ -1,6 +1,6 @@
-// Booth and equipment request drafts for the public website.
-// Nothing here talks to a server: each builder only produces the text of an
-// email the visitor reviews and sends to the office themselves.
+// The text of booth and equipment requests on the public website. The same
+// text goes to the office inbox (see website-inquiry.ts) or into an email the
+// visitor sends themselves when the inbox cannot be reached.
 
 export type RequestLang = "fa" | "en";
 
@@ -62,9 +62,12 @@ export const AREA_PRESETS = [9, 12, 18, 24, 36, 54, 72];
 
 export function validateContact(c: Contact): Array<keyof Contact> {
   const bad: Array<keyof Contact> = [];
+  const email = c.email.trim();
+  const phone = c.phone.replace(/[^\d۰-۹٠-٩]/g, "");
   if (c.name.trim().length < 2) bad.push("name");
-  if (!/^\S+@\S+\.\S+$/.test(c.email.trim())) bad.push("email");
-  if (c.phone.replace(/[^\d۰-۹+]/g, "").length < 7) bad.push("phone");
+  // One way to answer is enough; whatever is filled in has to be right.
+  if (email ? !/^\S+@\S+\.\S+$/.test(email) : !phone) bad.push("email");
+  if (c.phone.trim() ? phone.length < 7 || phone.length > 15 : !email) bad.push("phone");
   return bad;
 }
 
@@ -73,8 +76,8 @@ const n = (lang: RequestLang, v: number) => (lang === "fa" ? faDigits(v) : Strin
 
 function contactLines(lang: RequestLang, c: Contact) {
   return lang === "fa"
-    ? [`نام: ${c.name}`, `شرکت: ${c.company || "-"}`, `ایمیل: ${c.email}`, `تلفن: ${c.phone}`]
-    : [`Name: ${c.name}`, `Company: ${c.company || "-"}`, `Email: ${c.email}`, `Phone: ${c.phone}`];
+    ? [`نام: ${c.name}`, `شرکت: ${c.company || "-"}`, `ایمیل: ${c.email || "-"}`, `تلفن: ${c.phone || "-"}`]
+    : [`Name: ${c.name}`, `Company: ${c.company || "-"}`, `Email: ${c.email || "-"}`, `Phone: ${c.phone || "-"}`];
 }
 
 export function boothRequestDraft(lang: RequestLang, r: BoothRequest) {
@@ -153,6 +156,42 @@ export function equipmentRequestDraft(lang: RequestLang, r: EquipmentRequest) {
         ]
   ).join("\n");
   return { subject, body, mailto: mailto(subject, body), pieces: lines.reduce((s, l) => s + l.qty, 0) };
+}
+
+/**
+ * An email asking the office for an exhibition's hall plan. Hall plans are
+ * sent by the sales team once they exist; the website never shows or reserves
+ * stand positions, and the draft says so.
+ */
+export function hallPlanRequestDraft(lang: RequestLang, exhibition: string) {
+  const fa = lang === "fa";
+  const subject = fa ? `درخواست پلان سالن - ${exhibition}` : `Hall plan request - ${exhibition}`;
+  const body = (
+    fa
+      ? [
+          "با سلام،",
+          `لطفا پلان سالن و فضاهای قابل ارائه «${exhibition}» را پس از آماده شدن برای من بفرستید.`,
+          "",
+          "نام:",
+          "شرکت:",
+          "تلفن:",
+          "متراژ و نوع غرفه مورد نظر (اختیاری):",
+          "",
+          "این درخواست فقط برای دریافت اطلاعات است و به معنی رزرو یا تخصیص غرفه نیست.",
+        ]
+      : [
+          "Hello,",
+          `Please send me the hall plan and the space on offer for "${exhibition}" once it is ready.`,
+          "",
+          "Name:",
+          "Company:",
+          "Phone:",
+          "Stand size and type I have in mind (optional):",
+          "",
+          "This request is for information only, not a booking or a stand allocation.",
+        ]
+  ).join("\n");
+  return { subject, body, mailto: mailto(subject, body) };
 }
 
 export function mailto(subject: string, body: string) {

@@ -2,7 +2,27 @@ import archive from "@/data/legacy-content.json";
 import type { Lang } from "@/lib/lang";
 
 export type ArchiveEntry = (typeof archive.entries)[number];
-export const archiveEntries = archive.entries;
+
+/**
+ * Entries that are out of date and no longer shown, with the page that took their place. The
+ * notices that an exhibition was put off are gone from the whole website at Aratta's request
+ * (31 December 2026): those exhibitions were held, and their news says so.
+ */
+export const retiredEntries: Readonly<Record<string, string>> = { "5807": "/news/kimex-10" };
+
+const outdated = /تعویق|تعلیق موقت|روشن‌بخش|سازمان توسعه تجارت ایران خبر داد|این تصمیم را در راستای پیشگیری/;
+
+/** The poster stamped "put off", which other old pages show too. */
+const retiredImages = new Set(archive.entries.filter((entry) => entry.slug in retiredEntries).flatMap((entry) => entry.images.map((image) => image.src)));
+
+export const archiveEntries: ArchiveEntry[] = archive.entries
+  .filter((entry) => !(entry.slug in retiredEntries))
+  .map((entry) => ({
+    ...entry,
+    paragraphs: entry.paragraphs.filter((p) => !outdated.test(p)),
+    images: entry.images.filter((image) => !outdated.test(image.alt) && !retiredImages.has(image.src)),
+    links: entry.links.filter((link) => !outdated.test(link.label)),
+  }));
 export const archiveAssets = archive.assets;
 export const archiveMigratedAt = archive.migratedAt;
 export const publicArchive = archiveEntries.filter(

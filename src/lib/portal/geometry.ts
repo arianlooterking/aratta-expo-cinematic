@@ -183,3 +183,51 @@ export function nextCode(codes: readonly string[], prefix?: string) {
   }
   return code;
 }
+
+/**
+ * The corner points of a booth that isn't a rectangle, in metres. The stored
+ * shape holds shares (0..1) of the booth's own box, so it follows every move
+ * and resize. Anything else stored there counts as "a rectangle".
+ */
+export function shapePoints(polygon: unknown, r: Rect): Array<[number, number]> | null {
+  if (!Array.isArray(polygon) || polygon.length < 4) return null;
+  const out: Array<[number, number]> = [];
+  for (const p of polygon) {
+    if (!Array.isArray(p) || p.length !== 2) return null;
+    const [u, v] = p as [unknown, unknown];
+    if (typeof u !== "number" || typeof v !== "number" || !(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return null;
+    out.push([r.x + u * r.width, r.y + v * r.depth]);
+  }
+  return out;
+}
+
+function insideShape(points: ReadonlyArray<readonly [number, number]>, x: number, y: number) {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [xi, yi] = points[i];
+    const [xj, yj] = points[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** The largest upright rectangle inside an L- or U-shaped booth, where its name fits. */
+export function roomInShape(points: ReadonlyArray<readonly [number, number]>, fallback: Rect): Rect {
+  const xs = [...new Set(points.map((p) => p[0]))].sort((a, b) => a - b);
+  const ys = [...new Set(points.map((p) => p[1]))].sort((a, b) => a - b);
+  let best: Rect | null = null;
+  for (let x1 = 0; x1 < xs.length; x1++) {
+    for (let x2 = x1 + 1; x2 < xs.length; x2++) {
+      for (let y1 = 0; y1 < ys.length; y1++) {
+        for (let y2 = y1 + 1; y2 < ys.length; y2++) {
+          const r = { x: xs[x1], y: ys[y1], width: xs[x2] - xs[x1], depth: ys[y2] - ys[y1] };
+          if (best && r.width * r.depth <= best.width * best.depth) continue;
+          let full = true;
+          for (let i = x1; full && i < x2; i++) for (let j = y1; full && j < y2; j++) full = insideShape(points, (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2);
+          if (full) best = r;
+        }
+      }
+    }
+  }
+  return best ?? fallback;
+}

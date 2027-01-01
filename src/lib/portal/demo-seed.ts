@@ -2,6 +2,7 @@
 // made up. Dates are relative to today so the demo always looks current:
 // one show is being built this week, one just ended (collection under way),
 // and one is still selling space months ahead.
+import { emptyForm, formSummary } from "../registration-form.ts";
 import type { DemoSnapshot } from "./demo-store";
 import type { AnyRow } from "./store";
 
@@ -267,9 +268,11 @@ export function demoSeed(): DemoSnapshot {
     invoices: [],
     invoice_lines: [],
     payments: [],
+    expenses: [],
     inventory_items: [],
     equipment_orders: [],
     tasks: [],
+    task_comments: [],
     problems: [],
     staff_members: [],
     teams: [],
@@ -277,6 +280,15 @@ export function demoSeed(): DemoSnapshot {
     chat_channels: [],
     chat_members: [],
     chat_messages: [],
+    access_requests: [],
+    access_settings: [],
+    website_inquiries: [],
+    website_posts: [],
+    website_content: [],
+    website_content_versions: [],
+    website_media: [],
+    learning_progress: [],
+    recognitions: [],
   };
   const push = (table: keyof DemoSnapshot, r: Record<string, unknown>) => {
     out[table].push(r as AnyRow);
@@ -536,7 +548,8 @@ export function demoSeed(): DemoSnapshot {
     order.forEach((booth, index) => {
       if (index >= soldCount) {
         if (index === soldCount) booth.status = "held";
-        if (index === booths.length - 1) booth.status = "blocked";
+        // Two spaces nobody pays for: the organiser's own office and a stand given to a charity.
+        if (index >= booths.length - 2) Object.assign(booth, { status: "blocked", zone: index === booths.length - 1 ? "office" : "ngo: خیریه نمونه کرمان" });
         return;
       }
       const company = pool[poolIndex++ % pool.length];
@@ -577,6 +590,7 @@ export function demoSeed(): DemoSnapshot {
       ];
 
       if (deal.stage === "won") {
+        const issuedAgo = Math.floor(random() * 80) + 8;
         const invoice = push("invoices", {
           ...stamps,
           id: id(),
@@ -587,7 +601,7 @@ export function demoSeed(): DemoSnapshot {
           number: String(invoiceNo++),
           status: random() < 0.6 ? "registered" : "issued",
           official: true,
-          issued_on: day(-Math.floor(random() * 30) - 5),
+          issued_on: day(-issuedAgo),
           due_on: day(spec.start - 7),
           currency: "IRR",
           vat_rate: 0.1,
@@ -639,7 +653,8 @@ export function demoSeed(): DemoSnapshot {
             invoice_id: invoice.id,
             amount: first,
             currency: "IRR",
-            paid_on: day(-Math.floor(random() * 20) - 2),
+            // Paid some time after the invoice was issued.
+            paid_on: day(-Math.floor(random() * (issuedAgo - 6)) - 6),
             method: "bank_transfer",
             reference: null,
             notes: null,
@@ -658,9 +673,10 @@ export function demoSeed(): DemoSnapshot {
               invoice_id: invoice.id,
               amount: rest,
               currency: "IRR",
-              paid_on: day(-Math.floor(random() * 5)),
-              method: "pos",
-              reference: null,
+              // Some pay the rest with a dated cheque that falls due later.
+              ...(random() < 0.4
+                ? { paid_on: day(Math.floor(random() * 40) - 6), method: "cheque", reference: `${7700000 + Math.floor(random() * 99999)}` }
+                : { paid_on: day(-Math.floor(random() * 5)), method: "pos", reference: null }),
               notes: null,
               recorded_by: staff[3].id,
               voided_at: null,
@@ -980,6 +996,228 @@ export function demoSeed(): DemoSnapshot {
       if (mentionsMe && m.staff_id === DEMO_STAFF_ID) m.mention_count = Number(m.mention_count) + 1;
     }
   }
+
+  // Access requests: a partner who used Google, and someone who registered
+  // with the invited colleague's address (unverified).
+  push("access_settings", { id: id(), singleton: true, requests_open: true, updated_at: now });
+  const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+  push("access_requests", {
+    id: id(),
+    user_id: id(),
+    email: "partner@buildco.example",
+    method: "google",
+    email_verified: true,
+    full_name: "پویا مرادی",
+    phone: "09121234567",
+    company: "غرفه‌سازی بنا",
+    job_title: "مدیر پروژه",
+    note: "پیمانکار غرفه‌سازی سالن ۳ هستیم و باید برنامهٔ تحویل را ببینیم.",
+    avatar: "preset:9",
+    state: "pending",
+    decline_reason: null,
+    staff_id: null,
+    decided_by: null,
+    decided_at: null,
+    created_at: hoursAgo(3),
+    updated_at: hoursAgo(3),
+  });
+  push("access_requests", {
+    id: id(),
+    user_id: id(),
+    email: "new.colleague@example.com",
+    method: "email",
+    email_verified: false,
+    full_name: "Laleh Karimi",
+    phone: "09359876543",
+    company: null,
+    job_title: null,
+    note: null,
+    avatar: null,
+    state: "pending",
+    decline_reason: null,
+    staff_id: null,
+    decided_by: null,
+    decided_at: null,
+    created_at: hoursAgo(26),
+    updated_at: hoursAgo(26),
+  });
+  // Admins hear about each new request in the bell.
+  const waiting = out.access_requests![0];
+  push("notifications", {
+    id: id(), recipient_id: DEMO_STAFF_ID, actor_id: null, kind: "access.requested", title: `درخواست دسترسی: ${waiting.full_name}`,
+    body: `${waiting.email} · ${waiting.company} · ${waiting.job_title}`, link: "/staff/team?tab=requests", entity_type: "access_request", entity_id: waiting.id,
+    read_at: null, created_at: hoursAgo(3),
+  });
+
+  // What visitors sent from the website, and one news post.
+  const firstShow = out.exhibitions![0];
+  push("website_inquiries", {
+    id: id(), kind: "booth", locale: "fa", full_name: "حسین نمونه", company: "ماشین‌سازی البرز نمونه", phone: "09121110022", email: "sales@alborz.example",
+    exhibition_name: "نمایشگاه معدن و صنایع معدنی کرمان", exhibition_id: firstShow.id, area_m2: 36,
+    message: "نمایشگاه: نمایشگاه معدن و صنایع معدنی کرمان\nنوع غرفه: غرفه‌سازی اختصاصی\nمتراژ تقریبی: ۳۶ متر مربع\nموقعیت دلخواه: نبش (دو بر باز)\nخدمات مورد نیاز: نورپردازی، تلویزیون و صوت\n\nتوضیحات: دو دستگاه سنگ‌شکن کوچک را می‌آوریم.",
+    state: "new", assignee_id: null, company_id: null, deal_id: null, staff_note: null, handled_by: null, handled_at: null, created_at: hoursAgo(1), updated_at: hoursAgo(1),
+  });
+  // The registration form, filled in on the website: the sheet shows it on the official pages.
+  push("website_inquiries", {
+    id: id(), kind: "booth", locale: "fa", full_name: "سارا نمونه", company: "شرکت سنگ نمونه جیرفت", phone: "03432110044", email: "info@sang.example",
+    exhibition_name: "جیمکس ۱۴۰۵", exhibition_id: firstShow.id, area_m2: 36,
+    message: formSummary("fa", {
+      ...emptyForm, nameFa: "شرکت سنگ نمونه جیرفت", nameEn: "Sang Nemuneh Co", nationalId: "۱۴۰۰۰۰۰۰۰۰۰", activity: "استخراج و فرآوری سنگ", address: "جیرفت، شهرک صنعتی، خیابان نمونه ۲", postalCode: "7860000000",
+      phone: "034-32110044", email: "info@sang.example", website: "sang.example", manager: "سارا نمونه", managerMobile: "09130000044", ceo: "رضا نمونه", hallArea: "۳۶", fasciaFa: "سنگ نمونه", fasciaEn: "SANG NEMUNEH",
+      people: [{ first: "Sara", last: "Nemuneh" }, { first: "Mohammad Reza", last: "Nemuneh" }], signer: "رضا نمونه", signerRole: "مدیرعامل", signedOn: "۱۴۰۵/۱۰/۱۰", agreed: true,
+    }, "جیمکس ۱۴۰۵"),
+    state: "new", assignee_id: null, company_id: null, deal_id: null, staff_note: null, handled_by: null, handled_at: null, created_at: hoursAgo(2), updated_at: hoursAgo(2),
+  });
+  push("website_inquiries", {
+    id: id(), kind: "equipment", locale: "fa", full_name: "مینا نمونه", company: "ابزار دقیق سنجش گستر", phone: "09132220033", email: null,
+    exhibition_name: "نمایشگاه معدن و صنایع معدنی کرمان", exhibition_id: firstShow.id, area_m2: null,
+    message: "کد یا شماره غرفه: B07\nاقلام:\n- صندلی: ۴\n- میز جلسه: ۱\n- تلویزیون: ۱",
+    state: "contacted", assignee_id: DEMO_STAFF_ID, company_id: null, deal_id: null, staff_note: "قرار شد فردا موجودی را اعلام کنیم.", handled_by: DEMO_STAFF_ID, handled_at: hoursAgo(20), created_at: hoursAgo(27), updated_at: hoursAgo(20),
+  });
+  push("website_posts", {
+    id: id(), slug: "sample-news", kind: "news", title_fa: "نمونه خبر: آغاز پذیرش درخواست غرفه", title_en: "Sample news: booth requests are open",
+    summary_fa: "این یک خبر نمونه است تا ببینید خبرهای شما در سایت چطور دیده می‌شود.", summary_en: "A sample post, to show how your news looks on the website.",
+    body_fa: "متن خبر را این‌جا بنویسید. هر خط خالی، یک بند تازه می‌سازد.\n\nپس از انتشار، خبر در صفحهٔ اخبار سایت می‌آید.", body_en: null, image_path: null,
+    pinned: false, published: true, published_at: hoursAgo(50), created_by: DEMO_STAFF_ID, created_at: hoursAgo(52), updated_at: hoursAgo(50),
+  });
+
+  // What each exhibition cost, so the profit view has something to show.
+  const costs: Array<[string, string, string | null, number, number, boolean]> = [
+    ["venue", "اجاره سالن ها از نمایشگاه بین المللی", "شرکت نمایشگاه های بین المللی کرمان", 4_200_000_000, -60, true],
+    ["build", "ساخت غرفه های پیش ساخته", "کارگاه سازه نمایش", 2_650_000_000, -12, true],
+    ["build", "رنگ و چاپ دیواره ها", "چاپ پارس", 380_000_000, -8, false],
+    ["equipment", "کرایه نور و برق سالن", "برق صنعت کویر", 540_000_000, -10, true],
+    ["marketing", "بیلبورد شهری و تبلیغ پیامکی", "آژانس تبلیغاتی نقش", 760_000_000, -35, true],
+    ["staff", "دستمزد نیروهای اجرایی و نظافت", null, 610_000_000, -3, false],
+    ["transport", "حمل تجهیزات از انبار", "باربری سیرجان", 145_000_000, -9, true],
+    ["hospitality", "پذیرایی افتتاحیه و اقامت مهمانان", "هتل پارس کرمان", 330_000_000, -2, false],
+    ["permits", "عوارض و مجوز برگزاری", "اتاق بازرگانی", 120_000_000, -50, true],
+  ];
+  for (const ex of out.exhibitions) {
+    const scale = ex.status === "selling" ? 0.4 : 1;
+    costs.forEach(([category, title, payee, amount, offset, paid], i) => {
+      if (scale < 1 && i % 2) return;
+      push("expenses", {
+        ...stamps,
+        id: id(),
+        exhibition_id: ex.id,
+        category,
+        title,
+        payee,
+        amount: Math.round((amount * scale) / 1_000_000) * 1_000_000,
+        currency: "IRR",
+        spent_on: day(offset),
+        paid,
+        reference: null,
+        notes: null,
+        import_key: null,
+        created_by: DEMO_STAFF_ID,
+      });
+    });
+  }
+
+  // A few months of work behind everyone, so the work record has something to say.
+  // Titles are general: nothing here belongs to a real exhibition.
+  const jobs = ["هماهنگی با مشتری", "بازدید سالن", "آماده کردن فهرست تجهیزات", "پیگیری پرداخت", "ارسال قرارداد", "هماهنگی حمل", "بازبینی نقشه", "تماس با شرکت های دوره قبل"];
+  // [person, finished tasks, one in how many is late, one in how many is early]
+  const habits: Array<[number, number, number, number]> = [
+    [0, 9, 9, 3],
+    [1, 26, 9, 3],
+    [2, 17, 4, 5],
+    [3, 20, 12, 2],
+    [4, 31, 8, 4],
+    [5, 12, 5, 3],
+    [6, 14, 3, 6],
+    [7, 4, 4, 2],
+  ];
+  for (const [who, count, lateEvery, earlyEvery] of habits) {
+    for (let i = 0; i < count; i += 1) {
+      const due = -Math.round((i * 150) / count) - 2;
+      const done = (i + 1) % lateEvery === 0 ? due + 2 : i % earlyEvery === 0 ? due - 2 : due;
+      push("tasks", {
+        ...stamps,
+        id: id(),
+        created_at: at(due - 5, 9),
+        updated_at: at(done, 15),
+        exhibition_id: null,
+        title: jobs[(who + i) % jobs.length],
+        description: null,
+        status: "done",
+        priority: "normal",
+        assignee_id: staff[who].id,
+        created_by: who === 3 ? DEMO_STAFF_ID : staff[3].id,
+        due_at: at(due, 17),
+        started_at: at(due - 3, 9),
+        completed_at: at(done, 15),
+        booth_id: null,
+        deal_id: null,
+        company_id: null,
+        checklist: [],
+        sort_order: 0,
+      });
+    }
+  }
+  for (const [who, calls] of [[1, 34], [2, 19], [3, 8], [0, 6]] as const) {
+    for (let i = 0; i < calls; i += 1) {
+      const company = companies[(who * 7 + i) % companies.length];
+      push("activities", {
+        id: id(),
+        company_id: company.id,
+        deal_id: null,
+        contact_id: null,
+        kind: i % 4 === 3 ? "message" : "call",
+        summary: i % 2 ? "پیگیری حضور در نمایشگاه" : "معرفی نمایشگاه و ارسال نقشه",
+        body: null,
+        outcome: null,
+        occurred_at: at(-Math.round((i * 120) / calls) - 7, 11),
+        next_follow_up_at: null,
+        author_id: staff[who].id,
+        import_key: null,
+        created_at: at(-Math.round((i * 120) / calls) - 7, 11),
+      });
+    }
+  }
+  const fixedBooths = out.booths.filter((b) => b.deal_id).slice(0, 7);
+  fixedBooths.forEach((b, i) =>
+    push("problems", {
+      ...stamps,
+      id: id(),
+      exhibition_id: b.exhibition_id,
+      booth_id: b.id,
+      deal_id: b.deal_id,
+      order_id: null,
+      step: i % 2 ? "power" : "build",
+      note: i % 2 ? "پریز دیوار کار نمی کرد" : "یک پنل کج نصب شده بود",
+      raised_by: staff[[5, 1, 6][i % 3]].id,
+      raised_at: at(-3 - i * 4, 10),
+      assignee_id: staff[4].id,
+      resolved_at: at(-3 - i * 4, 10 + (i % 5) + 1),
+      resolved_by: staff[i % 4 === 3 ? 6 : 4].id,
+      resolution: null,
+    }),
+  );
+
+  // Who has learned what so far. The person trying the demo starts fresh.
+  const lessons: Array<[number, string[], number]> = [
+    [1, ["welcome", "mywork", "tasks", "chat", "assistant", "crm", "company", "pipeline", "contracts"], 6],
+    [2, ["welcome", "mywork", "tasks", "crm"], 2],
+    [3, ["welcome", "tasks", "chat", "accounting", "invoice", "books", "overview"], 5],
+    [4, ["welcome", "mywork", "tasks", "chat", "map", "booth", "handover", "equipment", "problems"], 8],
+    [5, ["welcome", "mywork", "tasks"], 1],
+    [6, ["welcome", "mywork", "handover", "equipment"], 3],
+  ];
+  for (const [who, keys, practised] of lessons) {
+    keys.forEach((lesson, i) =>
+      push("learning_progress", { ...stamps, id: id(), staff_id: staff[who].id, lesson, tours: 1, quizzes: 1 + (i % 4 === 1 ? 1 : 0), practices: i < practised ? 1 : 0 }),
+    );
+  }
+  const thanks: Array<[number, number, string, string, number]> = [
+    [4, 0, "quality", "تحویل دو سالن را یک روز زودتر و بدون کسری تمام کرد.", -6],
+    [1, 3, "customer", "مشتری ناراضی را با حوصله آرام کرد و قراردادش را نگه داشت.", -15],
+    [6, 0, "initiative", "خودش فهرست انبار را شمرد و کسری ها را پیدا کرد.", -32],
+    [0, 3, "teamwork", "در روز غرفه سازی کنار تیم ماند و کمک کرد.", -9],
+  ];
+  for (const [to, from, kind, note, offset] of thanks) push("recognitions", { id: id(), staff_id: staff[to].id, given_by: staff[from].id, kind, note, created_at: at(offset, 18) });
 
   return out;
 }

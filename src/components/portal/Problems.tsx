@@ -4,10 +4,12 @@ import { CheckCircle2, Search, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { num, pick } from "@/lib/portal/format";
+import { spaceLabel } from "@/lib/portal/space-use";
 import type { ProblemStep } from "@/lib/portal/types";
 import { problemStepLabel } from "@/lib/portal/workflow";
 import { useExhibition } from "./ExhibitionProvider";
 import { usePortal } from "./PortalProvider";
+import { NoExhibition } from "./SetupCard";
 import { ProblemCard } from "./ProblemFlag";
 import { normalizeSearch } from "./SearchPalette";
 import { Card, Empty, Segmented, Skeleton } from "./ui";
@@ -47,7 +49,7 @@ export function Problems() {
     const booth = p.booth_id ? boothById.get(p.booth_id) : undefined;
     const deal = p.deal_id ? x.dealById.get(p.deal_id) : undefined;
     const company = deal ? x.companyById.get(deal.company_id) : undefined;
-    return normalizeSearch(`${booth?.code ?? ""} ${company?.name_fa ?? ""} ${company?.name_en ?? ""} ${p.note ?? ""}`).includes(q);
+    return normalizeSearch(`${booth?.code ?? ""} ${booth ? spaceLabel(booth, lang) : ""} ${company?.name_fa ?? ""} ${company?.name_en ?? ""} ${p.note ?? ""}`).includes(q);
   });
 
   if (!x.ready) {
@@ -58,6 +60,7 @@ export function Problems() {
       </div>
     );
   }
+  if (!x.exhibition) return <NoExhibition />;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 sm:px-6 lg:py-7">
@@ -73,7 +76,7 @@ export function Problems() {
         </p>
       </div>
 
-      <Card className="grid gap-3 p-4">
+      <Card className="grid gap-3 p-4" data-tour="problems-filters">
         <Segmented
           className="w-full [&>button]:flex-1"
           value={view}
@@ -147,7 +150,7 @@ export function Problems() {
           />
         </Card>
       ) : (
-        <ul className="grid gap-2">
+        <ul className="grid gap-2" data-tour="problems-list">
           {shown.map((p) => (
             <ProblemCard key={p.id} problem={p} />
           ))}
