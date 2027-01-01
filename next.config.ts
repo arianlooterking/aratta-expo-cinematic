@@ -23,7 +23,20 @@ const nextConfig: NextConfig = {
   async headers() {
     // Pictures that change only with a new file name: repeat visits on slow lines skip them.
     const keep = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
+    // Every page: no other site may show ours inside a frame (so nobody can trick a
+    // signed-in colleague into clicking portal buttons under a fake page), browsers
+    // keep to the file types we send, and addresses of portal pages stay on this site.
+    const safety = [
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()" },
+      // HTTPS only, for a year. Not for subdomains: the mail server has names of its own.
+      { key: "Strict-Transport-Security", value: "max-age=31536000" },
+    ];
     return [
+      { source: "/:path*", headers: safety },
       ...["hero-stills", "booth-reel", "brand-v3", "archive-covers", "gallery", "films"].map((dir) => ({ source: `/${dir}/:path*`, headers: keep })),
       {
         // The browser must always see the newest worker.

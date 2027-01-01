@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { contentByLang, type SiteContent } from "@/data/aratta-content";
 import { isLang, type Lang } from "@/lib/lang";
 
@@ -16,6 +17,13 @@ function jsonResponse(body: unknown, status = 200) {
       "Cache-Control": "no-store",
     },
   });
+}
+
+/** Compares without leaking, through timing, how much of a guess was right. */
+function sameSecret(given: string, expected: string) {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 function adminConfig() {
@@ -90,7 +98,7 @@ export async function POST(request: Request) {
   }
 
   const token = request.headers.get("x-admin-token");
-  if (!token || token !== process.env.ADMIN_WRITE_TOKEN) {
+  if (!token || !sameSecret(token, process.env.ADMIN_WRITE_TOKEN as string)) {
     return jsonResponse({ ok: false, code: "UNAUTHORIZED", message: "Invalid admin token." }, 401);
   }
 

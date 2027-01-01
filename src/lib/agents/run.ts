@@ -113,11 +113,17 @@ export async function runApproved(db: Db, actionId: string, decidedBy: string) {
   if (!action || action.status !== "pending") throw new AgentError("this request was already decided", 409);
   const { data: agent } = await db.from("ai_agents").select("*").eq("id", action.agent_id).maybeSingle();
   if (!agent || agent.revoked_at) throw new AgentError("the agent was removed", 409);
+  if (agent.expires_at && Date.parse(agent.expires_at) < Date.now()) throw new AgentError("this agent key has expired", 409);
   let actingFor: Staff | null = null;
   if (agent.acts_for) {
     const { data } = await db.from("staff_members").select("id, display_name, email, role, status, departments").eq("id", agent.acts_for).maybeSingle();
-    actingFor = data ?? null;
+    // Same checks as when the agent asked: a colleague who left, or can now only view, changes nothing.
+    if (!data || data.status !== "active") throw new AgentError("the person this agent works for is no longer active", 409);
+    if (rank[data.role] < rank.member) throw new AgentError("the person this agent works for can only view", 403);
+    actingFor = data;
   }
+  const tool = toolByName.get(action.tool);
+  if (!tool || !toolsFor(agent.scopes).includes(tool)) throw new AgentError(`this agent can no longer use "${action.tool}"`, 409);
   const ctx: AgentContext = { db, agent, actingFor, signature: agentSignature(agent.name, actingFor?.display_name ?? null), scopes: agent.scopes as AgentScope[] };
   const now = new Date().toISOString();
   try {
