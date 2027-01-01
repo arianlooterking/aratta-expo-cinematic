@@ -62,3 +62,13 @@ export function deviceKind(ua: string, touchPoints: number): Device {
   if (/Android/i.test(ua)) return "android";
   return "computer";
 }
+
+/**
+ * A page opened inside another app (Telegram, Instagram, ...) can't be put on the home screen.
+ * On iPhones only real browsers name Safari; on Android an embedded page says "; wv)".
+ */
+export function insideAnotherApp(ua: string): boolean {
+  if (/Instagram|FBAN|FBAV|Telegram|Twitter|LinkedInApp|\bLine\//i.test(ua)) return true;
+  if (/iPhone|iPad|iPod/i.test(ua)) return !/Safari\//.test(ua);
+  return /Android/i.test(ua) && /; wv\)/.test(ua);
+}

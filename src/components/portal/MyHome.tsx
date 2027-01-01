@@ -18,6 +18,7 @@ import { AskBox } from "./assistant/AskBox";
 import { BackupReminder } from "./BackupReminder";
 import { useExhibition } from "./ExhibitionProvider";
 import { ArrangeSheet } from "./home/ArrangeSheet";
+import { HomeScreenCard } from "./home/HomeScreenCard";
 import { OthersCard, SectionCard } from "./home/FeedCards";
 import { NumbersCard, ShortcutsCard, SuggestionCard } from "./home/SideCards";
 import { useHomeFeed } from "./home/useHomeFeed";
@@ -274,6 +275,7 @@ export function MyHome() {
       </div>
 
       <LearnCard />
+      <HomeScreenCard />
       <AskBox />
       {suggestion ? <SuggestionCard suggestion={suggestion} prefs={prefs} save={save} areas={areas} shortcuts={shortcuts} /> : null}
 

@@ -70,7 +70,7 @@ test("every lesson is complete in both languages and its questions have one righ
 });
 
 test("a lesson points at things that exist: its pages and every spot it lights up", async () => {
-  const code = await sources("../src/components/portal/");
+  const code = (await sources("../src/components/portal/")) + (await sources("../src/components/native/"));
   for (const l of LESSONS) {
     for (const s of l.steps) {
       if (s.target) assert.ok(code.includes(`data-tour="${s.target}"`) || code.includes(`tour: "${s.target}"`) || code.includes(`"${s.target}"`), `${l.key}: nothing carries "${s.target}"`);

@@ -8,6 +8,7 @@ export type Section = "start" | "ops" | "sales" | "money" | "lead";
 export type LessonKey =
   | "welcome"
   | "mywork"
+  | "install"
   | "tasks"
   | "chat"
   | "assistant"
@@ -265,6 +266,59 @@ export const LESSONS: Lesson[] = [
         { check: "own-task-done", text: { fa: "حالا «انجام شد» را بزنید", en: "Now tap Done" } },
       ],
     },
+  },
+  {
+    key: "install",
+    section: "start",
+    title: { fa: "اپ روی صفحه گوشی", en: "On your home screen" },
+    gain: { fa: "پورتال با یک ضربه باز می شود، مثل بقیه اپ ها.", en: "The portal opens with one tap, like your other apps." },
+    route: "/app",
+    steps: [
+      {
+        title: { fa: "همین پورتال، مثل یک اپ", en: "This portal, as an app" },
+        body: {
+          fa: "لازم نیست هر بار نشانی را بنویسید. پورتال را روی صفحه گوشی می گذارید و از همان جا، تمام صفحه، باز می کنید. همیشه هم آخرین نسخه است.",
+          en: "No need to type the address each time. Put the portal on your home screen and open it from there, full screen. It is always the latest version.",
+        },
+      },
+      {
+        target: "install-steps",
+        title: { fa: "آیفون یا اندروید", en: "iPhone or Android" },
+        body: {
+          fa: "گوشی خود را انتخاب کنید و قدم ها را یکی یکی بروید. نصب از Safari در آیفون و از Chrome در اندروید انجام می شود، نه از داخل تلگرام یا اینستاگرام.",
+          en: "Pick your phone and follow the steps one by one. Do it in Safari on an iPhone and in Chrome on Android, not from inside Telegram or Instagram.",
+        },
+      },
+      {
+        title: { fa: "یک بار وارد شوید", en: "Sign in once" },
+        body: {
+          fa: "اپ را که باز کردید، یک بار با همان جیمیل وارد شوید. دفعه های بعد خودش وارد است. روی زنگ هم بزنید و «نمایش اعلان» را روشن کنید.",
+          en: "When you open the app, sign in once with the same Gmail. After that it remembers you. Tap the bell too and turn on notifications.",
+        },
+      },
+    ],
+    quiz: [
+      {
+        ask: { fa: "لینک پورتال را در تلگرام باز کرده اید و گزینه نصب نیست. چه می کنید؟", en: "You opened the link inside Telegram and can't find the install option. What now?" },
+        options: [
+          { fa: "همان نشانی را در Safari یا Chrome باز می کنم", en: "Open the same address in Safari or Chrome" },
+          { fa: "گوشی را عوض می کنم", en: "Get another phone" },
+          { fa: "هر بار از تلگرام وارد می شوم", en: "Always go in through Telegram" },
+        ],
+        answer: 0,
+        why: { fa: "فقط مرورگر خود گوشی می تواند اپ را روی صفحه بگذارد.", en: "Only the phone's own browser can put it on the home screen." },
+      },
+      {
+        ask: { fa: "برای گرفتن نسخه تازه اپ چه باید کرد؟", en: "How do you get a new version of the app?" },
+        options: [
+          { fa: "آن را پاک و دوباره نصب می کنم", en: "Delete and install it again" },
+          { fa: "هیچ کار، همیشه آخرین نسخه باز می شود", en: "Nothing, it always opens the latest one" },
+          { fa: "از مدیر فایل تازه می گیرم", en: "Ask a manager for a new file" },
+        ],
+        answer: 1,
+        why: { fa: "اپ همان پورتال است و هر بار از اینترنت تازه می شود.", en: "The app is the portal itself and is fresh each time it opens." },
+      },
+    ],
   },
   {
     key: "tasks",

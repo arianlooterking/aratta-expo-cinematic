@@ -261,6 +261,25 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Pulled past its end, the page shows the portal's own colour. */
+html:has(.portal) {
+  background: #f3f4f1;
+}
+html:has(.portal[data-theme="dark"]) {
+  background: #0b1210;
+}
+/* As an app on the home screen: no reload in the middle of writing, no menu on a long press of a button. */
+@media (display-mode: standalone) {
+  html:has(.portal) {
+    overscroll-behavior-y: none;
+  }
+  .portal :is(button, nav a) {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 .portal :focus-visible {
   outline: 2px solid var(--p-brand);
   outline-offset: 2px;

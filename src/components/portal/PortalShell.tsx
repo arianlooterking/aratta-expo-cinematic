@@ -67,6 +67,7 @@ import { useChatBadge } from "./chat/useChat";
 import { useAccessRequestCount } from "./team/AccessRequests";
 import { useNewInquiryCount } from "./website/useWebsite";
 import { UpdateNotice } from "./UpdateNotice";
+import { useAppBadge, useBarColour } from "./useAppFeel";
 import { Button, Empty, IconButton, MenuItem, Popover } from "./ui";
 import { useToday } from "./useToday";
 
@@ -105,6 +106,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
   const [themePref, setThemePref] = usePersistentState<"system" | "light" | "dark">("aratta.portal.theme", "system");
   const systemDark = useSystemDark();
   const theme = themePref === "system" ? (systemDark ? "dark" : "light") : themePref;
+  useBarColour(theme);
   // The tour overlay sits inside .portal so it gets the portal's colours and theme.
   return (
     <div className="portal min-h-dvh" data-theme={theme}>
@@ -603,14 +605,17 @@ function DemoBanner() {
 }
 
 function Inbox() {
-  const { lang, store, user } = usePortal();
+  const { lang, store, user, mode, practice } = usePortal();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const chat = useChatBadge();
   const { rows } = useCollection("notifications", { column: "recipient_id", value: user.id });
   const sorted = useMemo(() => [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 30), [rows]);
   const unread = sorted.filter((n) => !n.read_at).length;
   const label = useCallback((kind: string) => notificationKind(lang, kind), [lang]);
   useDeviceAlerts(rows, label);
+  // Messages are counted by the chat itself, so a message is never counted twice.
+  useAppBadge(rows.filter((n) => !n.read_at && !n.kind.startsWith("chat.")).length + chat.badge, mode === "live" && !practice);
   return (
     <div className="relative" data-tour="inbox">
       <IconButton label={t(lang, "notifications")} onClick={() => setOpen((o) => !o)} active={open}>
@@ -723,6 +728,12 @@ function UserMenu({ otherLangPath, theme, onToggleTheme }: { otherLangPath: stri
         <div className="sm:hidden">
           <MenuItem icon={theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />} onClick={onToggleTheme}>
             {theme === "dark" ? (lang === "fa" ? "حالت روشن" : "Light mode") : lang === "fa" ? "حالت تیره" : "Dark mode"}
+          </MenuItem>
+        </div>
+        {/* An app on the home screen has no reload button of its own. */}
+        <div className="hidden [@media(display-mode:standalone)]:block">
+          <MenuItem icon={<RefreshCw className="size-4" />} onClick={() => window.location.reload()}>
+            {lang === "fa" ? "تازه کردن صفحه" : "Reload"}
           </MenuItem>
         </div>
         {practice ? null : mode === "demo" ? (

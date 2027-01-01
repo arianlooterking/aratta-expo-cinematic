@@ -1,62 +1,15 @@
 "use client";
 
 import { Check, Download, MonitorSmartphone } from "lucide-react";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 import { deviceKind, installState, promptInstall, subscribeInstall, type Device } from "@/lib/install-prompt";
 import type { Lang } from "@/lib/lang";
+import { InstallSteps } from "./InstallSteps";
 
 type Styles = { card: string; mark: string; title: string; muted: string; faint: string; primary: string; secondary: string; step: string; pill: string };
 
 const none = () => () => {};
-const faDigits = "۱۲۳۴";
-
-function Menu({ children }: { children: string }) {
-  return (
-    <bdi dir="ltr" className="font-semibold">
-      {children}
-    </bdi>
-  );
-}
-
-const steps: Record<Device, Record<Lang, ReactNode[]>> = {
-  iphone: {
-    fa: [
-      <>این صفحه را در Safari باز کنید.</>,
-      <>دکمه اشتراک گذاری (مربع با فلش رو به بالا) را بزنید و <Menu>Add to Home Screen</Menu> را انتخاب کنید.</>,
-      <>روی <Menu>Add</Menu> بزنید. نشان اَرَتَ کنار بقیه اپ ها می آید؛ از آن وارد شوید.</>,
-    ],
-    en: [
-      <>Open this page in Safari.</>,
-      <>Tap the Share button (a square with an arrow up), then <Menu>Add to Home Screen</Menu>.</>,
-      <>Tap <Menu>Add</Menu>. The Aratta icon appears with your other apps; sign in from there.</>,
-    ],
-  },
-  android: {
-    fa: [
-      <>این صفحه را در Chrome باز کنید.</>,
-      <>منوی سه نقطه را بزنید و <Menu>Add to Home screen</Menu> یا <Menu>Install app</Menu> را انتخاب کنید.</>,
-      <>نشان اَرَتَ کنار بقیه اپ ها می آید؛ از آن وارد شوید.</>,
-    ],
-    en: [
-      <>Open this page in Chrome.</>,
-      <>Tap the three-dot menu, then <Menu>Add to Home screen</Menu> or <Menu>Install app</Menu>.</>,
-      <>The Aratta icon appears with your other apps; sign in from there.</>,
-    ],
-  },
-  computer: {
-    fa: [
-      <>این صفحه را در Chrome یا Edge باز کنید.</>,
-      <>نشان نصب را در انتهای نوار آدرس بزنید، یا از منوی مرورگر <Menu>Install</Menu> را انتخاب کنید.</>,
-      <>پورتال در پنجره خودش باز می شود و در منوی برنامه ها و نوار وظیفه می ماند.</>,
-    ],
-    en: [
-      <>Open this page in Chrome or Edge.</>,
-      <>Press the install icon at the end of the address bar, or choose <Menu>Install</Menu> from the browser&apos;s menu.</>,
-      <>The portal opens in its own window and stays in your apps and taskbar.</>,
-    ],
-  },
-};
 
 /** Installing straight from the browser: works on every phone and computer, today. */
 export function InstallCard({ lang, styles: s }: { lang: Lang; styles: Styles }) {
@@ -71,7 +24,7 @@ export function InstallCard({ lang, styles: s }: { lang: Lang; styles: Styles })
     ["computer", fa ? "کامپیوتر" : "Computer"],
   ];
   return (
-    <section className={cn(s.card, "grid gap-5")} aria-label={fa ? "نصب از مرورگر" : "Install from the browser"}>
+    <section className={cn(s.card, "grid gap-5")} data-tour="install-steps" aria-label={fa ? "نصب از مرورگر" : "Install from the browser"}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className={cn("grid size-12 shrink-0 place-items-center rounded-2xl", s.mark)}>
@@ -109,14 +62,7 @@ export function InstallCard({ lang, styles: s }: { lang: Lang; styles: Styles })
             </button>
           ))}
         </div>
-        <ol className="grid gap-3 md:grid-cols-3 md:gap-5">
-          {steps[device][lang].map((step, i) => (
-            <li key={i} className={cn("flex gap-3 text-sm leading-7", s.muted)}>
-              <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold", s.step)}>{fa ? faDigits[i] : i + 1}</span>
-              <span className="min-w-0">{step}</span>
-            </li>
-          ))}
-        </ol>
+        <InstallSteps lang={lang} device={device} text={s.muted} mark={s.step} className="md:grid-cols-2 md:gap-x-8" />
       </div>
     </section>
   );
