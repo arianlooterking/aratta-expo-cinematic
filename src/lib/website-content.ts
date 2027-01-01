@@ -831,3 +831,11 @@ export function sameDoc(a: unknown, b: unknown): boolean {
   const norm = (v: unknown): unknown => (Array.isArray(v) ? v.map(norm) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v as object).sort(([x], [y]) => x.localeCompare(y)).map(([k, x]) => [k, norm(x)])) : v);
   return JSON.stringify(norm(a ?? null)) === JSON.stringify(norm(b ?? null));
 }
+
+/**
+ * JSON that is safe inside a <script> tag: editors write the address and
+ * numbers it carries, so no "<" may close the tag early.
+ */
+export function jsonForScript(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+}

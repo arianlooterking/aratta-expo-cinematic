@@ -10,6 +10,7 @@ import { siteUrl } from "@/lib/seo";
 import { getSitePosts } from "@/lib/site-news-source";
 import { visibleSections, type LiveSite } from "@/lib/website-content";
 import { siteTexts } from "@/lib/website-content-source";
+import { jsonForScript } from "@/lib/website-content";
 
 /** The home page, from the published content or, in a colleague's preview, the drafts. */
 export async function HomePage({ lang, site, banner }: { lang: Lang; site: LiveSite; banner?: React.ReactNode }) {
@@ -39,7 +40,7 @@ export async function HomePage({ lang, site, banner }: { lang: Lang; site: LiveS
   return (
     <>
       {banner ? null : (
-        <Script id="aratta-structured-data" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
+        <Script id="aratta-structured-data" type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonForScript(structuredData) }} />
       )}
       {banner}
       <SiteChrome content={content} />

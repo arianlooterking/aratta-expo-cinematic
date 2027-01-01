@@ -16,6 +16,7 @@ import {
   emptyBlock,
   gaps,
   homeGuides,
+  jsonForScript,
   mediaPaths,
   mediaUrl,
   moveEntry,
@@ -208,4 +209,14 @@ test("the home page follows the saved layout and the preview stays private", asy
   assert.match(refresh, /revalidateTag\("website-content"/);
   assert.match(migration, /grant select on public\.website_live_content to anon, authenticated;/);
   assert.doesNotMatch(migration, /grant (?:select|insert|update|delete)[^;]* on public\.website_(?:content|media|content_versions) to anon/);
+});
+
+test("an address an editor writes cannot close the structured-data script", async () => {
+  const content = applyAreas(base("fa"), { contact: { address: { fa: "</script><script>alert(1)</script>", en: "x" } } });
+  const out = jsonForScript({ streetAddress: content.contact.address });
+  assert.ok(!out.includes("<"), out);
+  assert.equal(JSON.parse(out).streetAddress, "</script><script>alert(1)</script>");
+  const page = await readFile(new URL("../src/components/HomePage.tsx", import.meta.url), "utf8");
+  assert.match(page, /__html: jsonForScript\(structuredData\)/);
+  assert.doesNotMatch(page, /JSON\.stringify\(structuredData\)/);
 });
