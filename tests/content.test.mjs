@@ -483,14 +483,25 @@ test("the hall around the stand is designed and built in the background", async 
   assert.doesNotMatch(sources, /^\s*(?:if \(.*\)\s*)?\[[\w.,\s]+\]\s*=\s*\[/m);
 });
 
-test("under the next exhibition stand the latest one held and the ones before it, each with its poster", async () => {
-  assert.match(upcomingExhibitions, /<FeaturedCard[\s\S]*<EarlierEditions latest=\{latest\}[\s\S]*<WaitingRow/);
-  assert.match(earlierEditions, /\[latest, \.\.\.before\]/);
+test("right under the next exhibition stands the latest one held, in the same card, then the ones before it", async () => {
+  assert.match(upcomingExhibitions, /<FeaturedCard[\s\S]*\{latestCard\}\s*<EarlierEditions latest=\{latest\}[\s\S]*<WaitingRow/);
+  const latestCard = await readFile(new URL("../src/components/LatestEdition.tsx", import.meta.url), "utf8");
+  for (const shared of ["featured-event", "lg:grid-cols-[minmax(0,0.68fr)_minmax(0,1fr)]", "<PosterStage poster="]) {
+    assert.ok(upcomingExhibitions.includes(shared) && latestCard.includes(shared), shared);
+  }
   assert.match(earlierEditions, /<PosterStage\s+card/);
+
   const { heldEditions, latestEdition } = await import("../src/data/past-editions.ts");
+  const { nextEdition } = await import("../src/lib/public-calendar.ts");
+  const { getExhibitionSeries } = await import("../src/data/exhibition-series.ts");
   for (const lang of ["fa", "en"]) {
     const latest = latestEdition(lang);
-    const row = [latest, ...heldEditions(lang).filter((e) => e.poster && e.startsOn < latest.startsOn)].slice(0, 4);
-    assert.deepEqual(row.map((e) => e.key), ["kimex-10", "kimex-9", "sice-5", "simex-2024"]);
+    const older = heldEditions(lang).filter((e) => e.poster && e.startsOn < latest.startsOn).slice(0, 4);
+    assert.deepEqual([latest, ...older].map((e) => e.key), ["kimex-10", "kimex-9", "sice-5", "simex-2024", "kimex-8"]);
+    // Its card says when the next KIMEX is, also when the portal lists that one under a name of its own.
+    const series = getExhibitionSeries(lang);
+    assert.equal(nextEdition(latest, series)?.key, "kimex");
+    assert.equal(nextEdition(latest, series.map((e) => ({ ...e, key: `portal-${e.key}`, seriesKey: e.key })))?.key, "portal-kimex");
+    assert.equal(nextEdition(latest, series.filter((e) => e.startsOn)), undefined);
   }
 });

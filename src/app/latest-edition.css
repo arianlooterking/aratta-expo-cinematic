@@ -1,40 +1,4 @@
-/* The exhibition held most recently (LatestEdition.tsx): its poster, its figures and one row of films and photos. */
-
-.latest__card {
-  display: grid;
-  margin-top: 1.75rem;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--hue) 34%, transparent);
-  border-radius: 2rem;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--hue) 9%, #10161c), #0a0e13 62%);
-  box-shadow: 0 2.4rem 5rem -3rem color-mix(in srgb, var(--hue) 45%, transparent);
-}
-
-:root[data-theme="light"] .latest__card {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--hue) 6%, #fffdf9), #f8f2e7 62%);
-}
-
-.latest__copy {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  padding: 1.35rem;
-}
-
-.latest__figures {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-
-.latest__figure {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  border-radius: 1.2rem;
-  padding: 0.8rem 1rem;
-}
+/* One row of films and photos under the card of the exhibition held most recently (LatestEdition.tsx). */
 
 .media-rail {
   --tile: 20rem;
@@ -133,34 +97,5 @@
 @media (min-width: 640px) {
   .media-rail {
     --tile: 26rem;
-  }
-
-  .latest__copy {
-    padding: 2rem;
-  }
-
-  .latest__figures {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .latest__card {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.66fr);
-  }
-
-  .latest__card > .poster-stage {
-    order: 1;
-  }
-
-  .latest__copy {
-    justify-content: center;
-    padding: 2.5rem;
-  }
-}
-
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .latest__figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -1,15 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { BellRing, CalendarCheck2, CalendarClock, CalendarPlus, Clock3, Download, MapPin, Newspaper, PenLine, Send, ShieldCheck } from "lucide-react";
+import { CalendarCheck2, CalendarClock, CalendarPlus, Clock3, Download, MapPin, Newspaper, PenLine, Send, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { EarlierEditions } from "@/components/EarlierEditions";
+import { NotifyButton } from "@/components/NotifyButton";
 import { PosterStage } from "@/components/Poster";
 import { ShareButton } from "@/components/ShareButton";
-import { QuickRequest } from "@/components/requests/QuickRequest";
 import type { LatestEdition } from "@/data/past-editions";
-import type { CalendarCard as UpcomingCard, CalendarStatus } from "@/lib/public-calendar";
+import { nextEdition, type CalendarCard as UpcomingCard, type CalendarStatus } from "@/lib/public-calendar";
 
 const statusCopy: Record<CalendarStatus, { fa: string; en: string; tone: string }> = {
   "dates-tba": { fa: "تاریخ هنوز مشخص نیست", en: "Dates not set yet", tone: "border-gilt-200/30 text-[var(--gold)]" },
@@ -24,6 +24,7 @@ export function UpcomingExhibitions({
   items,
   held = [],
   latest,
+  latestCard,
   live,
   backdrop,
 }: {
@@ -31,8 +32,10 @@ export function UpcomingExhibitions({
   items: UpcomingCard[];
   /** Editions that ended recently; one that has no card among the earlier exhibitions is listed under them. */
   held?: UpcomingCard[];
-  /** The exhibition held most recently, first among the earlier ones. */
+  /** The exhibition held most recently. */
   latest: LatestEdition;
+  /** Its card (LatestEditionSection), which stands right under the next exhibition's and looks the same. */
+  latestCard: React.ReactNode;
   live: boolean;
   /** Optional decorative drawing behind the panel header. */
   backdrop?: React.ReactNode;
@@ -46,9 +49,11 @@ export function UpcomingExhibitions({
   // The next show with open requests, or the one running now, gets the wide card.
   const featured = visible.find((i) => i.status === "live" || i.status === "registration-open");
   const rest = visible.filter((i) => i !== featured && (!featured || i.startsOn));
-  const waiting = visible.filter((i) => i !== featured && !rest.includes(i));
   const unseen = held.filter((i) => i.startsOn && i.startsOn > latest.startsOn);
   const filtered = Boolean(city) || datedOnly;
+  // The latest exhibition's card already says when its next edition is.
+  const told = filtered ? undefined : nextEdition(latest, items);
+  const waiting = visible.filter((i) => i !== featured && i !== told && !rest.includes(i));
 
   return (
     <section className="industrial-card relative isolate overflow-hidden rounded-[2rem] p-5 sm:p-7" aria-labelledby="upcoming-title">
@@ -113,7 +118,12 @@ export function UpcomingExhibitions({
         </p>
       ) : null}
 
-      {filtered ? null : <EarlierEditions latest={latest} lang={lang} />}
+      {filtered ? null : (
+        <>
+          {latestCard}
+          <EarlierEditions latest={latest} lang={lang} />
+        </>
+      )}
 
       {waiting.length ? (
         <ul className="relative z-[1] mt-6 grid gap-3">
@@ -340,26 +350,6 @@ function WaitingRow({ item, lang }: { item: UpcomingCard; lang: "fa" | "en" }) {
       </div>
       <NotifyButton item={item} lang={lang} className="liquid-button inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-black text-ink max-sm:w-full" />
     </li>
-  );
-}
-
-/** "Tell me when the dates are out", for one exhibition. */
-export function NotifyButton({ item, lang, className }: { item: Pick<UpcomingCard, "name" | "mailto">; lang: "fa" | "en"; className: string }) {
-  const fa = lang === "fa";
-  return (
-    <QuickRequest
-      lang={lang}
-      kind="notify"
-      exhibition={item.name}
-      title={fa ? "از این نمایشگاه باخبر شوید" : "Hear about this exhibition"}
-      intro={fa ? "تاریخ، ثبت نام و خبرهای این نمایشگاه را همکاران اَرَتَ به شما اطلاع می‌دهند." : "The Aratta team will tell you about its dates, registration and news."}
-      message={fa ? "لطفا تاریخ و خبرهای این نمایشگاه را به من اطلاع دهید." : "Please tell me about the dates and news of this exhibition."}
-      mailto={item.mailto}
-      className={className}
-    >
-      <BellRing size={17} />
-      {fa ? "خبرم کنید" : "Notify me"}
-    </QuickRequest>
   );
 }
 

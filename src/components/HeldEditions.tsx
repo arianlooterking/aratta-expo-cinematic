@@ -10,8 +10,8 @@ const digits = (value: number, fa: boolean) => (fa ? value.toLocaleString("fa-IR
 
 /**
  * Every exhibition Aratta has held, each with its own official poster, as a wall that opens to
- * full size. `limit` keeps the home page to a few; `latest` is the edition with its own section
- * above this one (LatestEdition.tsx).
+ * full size. `limit` keeps the home page to a few; `latest` is the edition with its own card
+ * under the next exhibition's (LatestEdition.tsx).
  */
 export function HeldEditions({ lang, latest, limit }: { lang: "fa" | "en"; latest: string; limit?: number }) {
   const fa = lang === "fa";

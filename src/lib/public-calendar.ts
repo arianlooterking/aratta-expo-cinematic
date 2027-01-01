@@ -141,6 +141,10 @@ export function fromWebsiteRows(rows: readonly WebsiteExhibitionRow[], lang: Cal
   return out;
 }
 
+/** The coming edition of a series whose last one is over, while its dates are not set. */
+export const nextEdition = <T extends Pick<PublicExhibition, "key" | "seriesKey" | "startsOn">>(latest: { series: string }, items: readonly T[]) =>
+  items.find((i) => !i.startsOn && (i.seriesKey ?? i.key) === latest.series);
+
 /** The same edition listed twice: the same key, or overlapping days in the same city. */
 function sameEdition(a: PublicExhibition, b: PublicExhibition) {
   if (a.key === b.key) return true;

@@ -330,7 +330,8 @@ export function heldEditions(lang: CalendarLang): HeldEdition[] {
   }));
 }
 
-export type LatestEdition = Omit<HeldEdition, "family">;
+/** `series` is the calendar's name for the exhibition, by which its next edition is found. */
+export type LatestEdition = Omit<HeldEdition, "family"> & { series: string };
 
 /**
  * The exhibition held most recently, for its own place on the home page. `ended` are the calendar's
@@ -340,10 +341,11 @@ export type LatestEdition = Omit<HeldEdition, "family">;
 export function latestEdition(lang: CalendarLang, ended: readonly PublicExhibition[] = []): LatestEdition {
   const [latest] = heldEditions(lang);
   const next = ended.filter((e) => e.poster && e.startsOn && e.startsOn > latest.startsOn).sort((a, b) => b.startsOn!.localeCompare(a.startsOn!))[0];
-  if (!next) return latest;
+  if (!next) return { ...latest, series: latest.family };
   const poster = next.poster!;
   return {
     key: next.seriesKey ?? next.key,
+    series: next.seriesKey ?? next.key,
     short: next.shortName ?? next.name,
     name: next.name,
     dateText: dateRange(lang, next.startsOn!, next.endsOn),

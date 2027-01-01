@@ -5,7 +5,7 @@ import type { getContent } from "@/data/aratta-content";
 import { KIMEX_2025_FORM_PDF, KIMEX_2025_LIST_PDF, kimex2025Halls } from "@/data/plans";
 import { hallPlanRequestDraft } from "@/lib/public-requests";
 import { QuickRequest } from "@/components/requests/QuickRequest";
-import { NotifyButton } from "@/components/UpcomingExhibitions";
+import { NotifyButton } from "@/components/NotifyButton";
 import type { CalendarCard } from "@/lib/public-calendar";
 import { PlanViewer, type ViewerPage } from "@/components/plans/PlanViewer";
 import { StandTypeGuide } from "@/components/plans/StandTypeGuide";

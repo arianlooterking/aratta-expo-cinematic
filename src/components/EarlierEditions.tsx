@@ -1,16 +1,17 @@
 import Link from "next/link";
-import { ArrowUpLeft, ArrowUpRight, CalendarCheck2, CalendarDays, Clapperboard, MapPin, Newspaper } from "lucide-react";
+import { ArrowUpLeft, ArrowUpRight, CalendarCheck2, CalendarDays, MapPin, Newspaper } from "lucide-react";
 import { PosterStage } from "@/components/Poster";
 import { PAST_EDITIONS, heldEditions, type LatestEdition } from "@/data/past-editions";
 
-const hues = ["ruby", "copper", "lapis", "pistachio"] as const;
+const hues = ["copper", "lapis", "pistachio", "turquoise"] as const;
 
-/** Under the next exhibition: the one just held, then the ones before it, each with its own official poster. */
+/** Under the card of the exhibition just held: the ones before it, newest first, each with its own official poster. */
 export function EarlierEditions({ latest, lang }: { latest: LatestEdition; lang: "fa" | "en" }) {
   const fa = lang === "fa";
   const Arrow = fa ? ArrowUpLeft : ArrowUpRight;
-  const before = heldEditions(lang).filter((e) => e.poster && e.startsOn < latest.startsOn);
-  const shown = [latest, ...before].slice(0, hues.length);
+  const shown = heldEditions(lang)
+    .filter((e) => e.poster && e.startsOn < latest.startsOn)
+    .slice(0, hues.length);
   const count = PAST_EDITIONS.length + (PAST_EDITIONS.some((e) => e.key === latest.key) ? 0 : 1);
 
   return (
@@ -41,7 +42,7 @@ export function EarlierEditions({ latest, lang }: { latest: LatestEdition; lang:
             <div className="flex flex-1 flex-col p-5">
               <p className="inline-flex w-fit items-center gap-1.5 text-xs font-black text-[var(--hue)]">
                 <CalendarCheck2 size={14} aria-hidden="true" />
-                {i === 0 ? (fa ? "آخرین نمایشگاه برگزارشده" : "Most recently held") : fa ? "برگزار شده" : "Held"}
+                {fa ? "برگزار شده" : "Held"}
               </p>
               <h4 className="mt-2 text-2xl font-black leading-10 text-ink">{item.short}</h4>
               <p className="text-sm leading-7 text-ink-66">{item.name}</p>
@@ -61,18 +62,10 @@ export function EarlierEditions({ latest, lang }: { latest: LatestEdition; lang:
                   <dd className="text-ink-75">{item.venue.includes(item.city) ? item.venue : `${item.venue}${fa ? "، " : ", "}${item.city}`}</dd>
                 </div>
               </dl>
-              <div className="mt-auto grid gap-1">
-                {item.films.length ? (
-                  <a href="#latest" className="inline-flex min-h-11 items-center justify-center gap-2 text-sm font-bold text-[var(--hue)] hover:text-ink">
-                    <Clapperboard size={16} aria-hidden="true" />
-                    {fa ? "فیلم‌ها و عکس‌ها" : "Films and photos"}
-                  </a>
-                ) : null}
-                <Link href={item.report} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--hue)_38%,transparent)] bg-[color-mix(in_srgb,var(--hue)_12%,transparent)] px-4 py-3 text-sm font-black text-ink transition hover:bg-[color-mix(in_srgb,var(--hue)_22%,transparent)]">
-                  <Newspaper size={17} className="text-[var(--hue)]" aria-hidden="true" />
-                  {fa ? `گزارش ${item.short}` : `${item.short} report`}
-                </Link>
-              </div>
+              <Link href={item.report} className="mt-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--hue)_38%,transparent)] bg-[color-mix(in_srgb,var(--hue)_12%,transparent)] px-4 py-3 text-sm font-black text-ink transition hover:bg-[color-mix(in_srgb,var(--hue)_22%,transparent)]">
+                <Newspaper size={17} className="text-[var(--hue)]" aria-hidden="true" />
+                {fa ? `گزارش ${item.short}` : `${item.short} report`}
+              </Link>
             </div>
           </li>
         ))}
