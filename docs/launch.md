@@ -146,12 +146,33 @@ address.
 - `/api/health` gives the same yes and no answers without sign-in. It answers 200
   while the site and its database work and 503 when the database is silent. Point
   an uptime watcher there.
+- `.github/workflows/site-watch.yml` does that every 15 minutes from outside Iran and
+  GitHub emails the owner when the site or its database stays silent. It starts once
+  the file is on the repository's default branch. By hand:
+  `node scripts/check-site.mjs https://arattaexpo.ir`.
 - A host's own restart check must use `/api/version`. The site works without the
   database, so restarting it when the database is silent only adds an outage.
 - **Portal → System check → Download a backup** saves the office's records as JSON
   and CSV. Take one every week and before a big change. It is a copy to read and
   to rebuild from, not a one-click restore. Chats, passwords and pictures are not in it.
   The overview reminds administrators once a week, on a computer.
+
+## The page hangs, but the site is up
+
+Seen on 1 January 2027 from a home connection in Istanbul. Each connection to
+`arattaexpo.ir` or `www.arattaexpo.ir` answered the first requests (2 to 4) and then
+went silent, so pages hung or ended with `ERR_CONNECTION_RESET`. The app, its logs and
+single requests from about 55 of 59 places were fine, and so was
+`arattaexpo.liara.run` on the same IP address.
+
+- It follows the host name in the TLS handshake (SNI), not the `Host` header, and the
+  number of requests, not the time. With the name `arattaexpo.ir` against the old host
+  in Germany nothing is cut. So the cut is at Liara's entry server or on the route into
+  Iran. Nothing in this repository causes or cures it.
+- To see it: `node scripts/check-site.mjs` prints a warning with the number of answers.
+  A single `curl` looks healthy and proves nothing.
+- Only Liara can act on it: a support ticket with those facts. Until then
+  `https://arattaexpo.liara.run/fa` opens the same site, for as long as that address lives.
 
 ## Where it runs
 
