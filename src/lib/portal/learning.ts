@@ -12,7 +12,7 @@ type Can = { edit: boolean; manage: boolean; finance: boolean };
 
 /** The lessons that fit someone's work and rights. */
 export function lessonsFor(can: Can): Lesson[] {
-  return LESSONS.filter((l) => (l.need === "finance" ? can.finance : l.need === "manage" ? can.manage : true) && !(l.employees && can.manage));
+  return LESSONS.filter((l) => (l.need === "finance" ? can.finance : l.need === "manage" ? can.manage : true));
 }
 
 /** Who may do what, from a staff row, for looking at a colleague's lessons. */
@@ -108,7 +108,7 @@ export function parseProgress(raw: string | null | undefined): Progress {
 export function lessonAt(path: string, query: { get(name: string): string | null }, can: Can): LessonKey | null {
   const p = path.replace(/\/+$/, "");
   let key: LessonKey | null = null;
-  if (p === "") key = can.manage || query.get("view") === "overview" ? "overview" : "mywork";
+  if (p === "") key = query.get("view") === "overview" ? "overview" : "mywork";
   else if (p === "/map") key = query.get("booth") ? "booth" : "map";
   else if (p === "/accounting") key = ["cheques", "costs", "report"].includes(query.get("tab") ?? "") ? "books" : "accounting";
   else if (p === "/learn") key = query.get("tab") === "team" ? "record" : null;

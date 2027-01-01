@@ -67,8 +67,6 @@ export type Lesson = {
   section: Section;
   /** Only for people who may do this. */
   need?: "finance" | "manage";
-  /** Employees only: managers start on another page. */
-  employees?: boolean;
   title: Text;
   /** What you can do afterwards, in one line. */
   gain: Text;
@@ -192,10 +190,9 @@ export const LESSONS: Lesson[] = [
   {
     key: "mywork",
     section: "start",
-    employees: true,
     title: { fa: "میز کار من", en: "My work" },
     gain: { fa: "می دانید امروز چه کاری با شماست.", en: "You know what is yours to do today." },
-    route: "",
+    route: "?view=desk",
     steps: [
       {
         target: "my-tasks",
@@ -214,11 +211,27 @@ export const LESSONS: Lesson[] = [
         },
       },
       {
+        target: "my-section",
+        title: { fa: "بخش شما", en: "Your section" },
+        body: {
+          fa: "چیزهایی که در بخش شما رسیدگی می خواهد یا در جریان است: مثلا غرفه ای که تجهیزاتش باید برسد. پایین تر، کار بخش های دیگر است؛ هر جا توانستید کمک کنید «برمی دارم» را بزنید.",
+          en: "What needs attention or is under way in your section, such as a booth waiting for its furniture. Further down is the other sections' work; tap I'll take it wherever you can help.",
+        },
+      },
+      {
         target: "my-shortcuts",
         title: { fa: "میانبرها", en: "Shortcuts" },
         body: {
-          fa: "چهار جایی که بیشتر از همه لازم دارید: نقشه، شرکت ها، تحویل و گفتگو.",
-          en: "The four places you need most: map, companies, handover and chat.",
+          fa: "جاهایی که بیشتر از همه لازم دارید، با یک ضربه باز می شود.",
+          en: "The places you need most, one tap away.",
+        },
+      },
+      {
+        target: "arrange-home",
+        title: { fa: "این صفحه را مال خودتان کنید", en: "Make this page yours" },
+        body: {
+          fa: "با «چیدن صفحه» می گویید کار شما در کدام بخش است، کدام کارت ها بالاتر باشند و کدام میانبرها را می خواهید. اگر صفحه ای را زیاد باز کنید، خود پورتال هم پیشنهاد می دهد.",
+          en: "With Arrange you say which part of the work is yours, which cards come first and which shortcuts you want. If you open a page often, the portal suggests it too.",
         },
       },
     ],
@@ -246,7 +259,7 @@ export const LESSONS: Lesson[] = [
     ],
     practice: {
       title: { fa: "یک کار را تا آخر ببرید", en: "Take one job to the end" },
-      route: "",
+      route: "?view=desk",
       steps: [
         { check: "task-started", text: { fa: "در «کارهای من» دکمه «شروع» را بزنید", en: "In My tasks, tap Start" } },
         { check: "own-task-done", text: { fa: "حالا «انجام شد» را بزنید", en: "Now tap Done" } },
@@ -1215,7 +1228,7 @@ export const LESSONS: Lesson[] = [
     need: "manage",
     title: { fa: "نمای کلی و سپردن کار", en: "Overview and giving work" },
     gain: { fa: "در یک دقیقه وضع نمایشگاه را می بینید و کار می سپارید.", en: "See the state of the show in a minute and hand out work." },
-    route: "",
+    route: "?view=overview",
     steps: [
       {
         target: "overview-phase",
@@ -1252,7 +1265,7 @@ export const LESSONS: Lesson[] = [
     ],
     practice: {
       title: { fa: "به یک همکار کار بسپارید", en: "Give a colleague some work" },
-      route: "",
+      route: "?view=overview",
       steps: [{ check: "task-given", text: { fa: "در «چه کسی چه کاری دارد» به یک همکار کاری با مهلت بسپارید", en: "Under Who has what, give a colleague a task with a deadline" } }],
     },
   },

@@ -86,7 +86,7 @@ test("each person gets the lessons of their own work", () => {
   const keys = (can) => lessonsFor(can).map((l) => l.key);
   assert.ok(keys(MEMBER).includes("mywork") && !keys(MEMBER).includes("accounting") && !keys(MEMBER).includes("team"));
   assert.ok(keys(SALES).includes("accounting") && !keys(SALES).includes("record"));
-  assert.ok(!keys(MANAGER).includes("mywork") && keys(MANAGER).includes("team") && keys(MANAGER).includes("record"));
+  assert.ok(keys(MANAGER).includes("mywork") && keys(MANAGER).includes("team") && keys(MANAGER).includes("record"));
   assert.deepEqual(rightsOf({ role: "member", departments: ["sales"] }), SALES);
   assert.deepEqual(rightsOf({ role: "member", departments: [] }), MEMBER);
   assert.deepEqual(rightsOf({ role: "viewer", departments: ["finance"] }), VIEWER);
@@ -95,7 +95,9 @@ test("each person gets the lessons of their own work", () => {
 
 test("the address tells which lesson belongs to the page, and never one the person may not open", () => {
   const at = (path, query = "", can = MANAGER) => lessonAt(path, new URLSearchParams(query), can);
-  assert.equal(at("", ""), "overview");
+  assert.equal(at("", ""), "mywork");
+  assert.equal(at("", "view=overview"), "overview");
+  assert.equal(at("", "view=overview", MEMBER), null);
   assert.equal(at("", "", MEMBER), "mywork");
   assert.equal(at("/map", "booth=1"), "booth");
   assert.equal(at("/map/", ""), "map");

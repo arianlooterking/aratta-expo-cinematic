@@ -289,6 +289,23 @@ test("leaving a step out also leaves out what builds on it", async () => {
   assert.deepEqual(o.log, ["+tasks"]);
 });
 
+test("a booth can be kept for ourselves or given away, and is never sold from under anyone", async () => {
+  const o = office(true);
+  assert.equal((await o.planner.run("change_booth", { id: "b1", use: "ngo: Sample Charity" })).saved, true);
+  assert.deepEqual([o.t.booths[0].status, o.t.booths[0].zone], ["blocked", "ngo: Sample Charity"]);
+  assert.match(JSON.stringify(o.planner.steps[0].changes), /Charity or NGO: Sample Charity/);
+  const refused = async (args, reason) => assert.match((await o.planner.run("change_booth", args)).error ?? "accepted", reason);
+  await refused({ id: "b1", sales_file_id: "d1" }, /closed for sale and used as Charity or NGO: Sample Charity/);
+  await refused({ id: "b2", use: "office" }, /belongs to a company/);
+  await refused({ id: "b1", use: "swimming pool" }, /not one of the uses/);
+  await refused({ id: "b1", use: "office", status: "paid" }, /closed for sale/);
+  // Back on sale: the use goes with it.
+  assert.equal((await o.planner.run("change_booth", { id: "b1", status: "available" })).saved, true);
+  assert.deepEqual([o.t.booths[0].status, o.t.booths[0].zone], ["available", null]);
+  assert.equal(await undoStep(o.tools, o.planner.steps[1]).then((s) => s.state), "undone");
+  assert.deepEqual([o.t.booths[0].status, o.t.booths[0].zone], ["blocked", "ngo: Sample Charity"]);
+});
+
 test("wrong ids, values, dates and doubles are refused with a reason the AI can act on", async () => {
   const o = office();
   const bad = async (name, args, reason) => assert.match((await o.planner.run(name, args)).error ?? "accepted", reason, `${name} ${JSON.stringify(args)}`);

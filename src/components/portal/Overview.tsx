@@ -107,7 +107,7 @@ export function Overview() {
   const phaseIndex = Math.max(0, phases.findIndex((p) => p.key === phase));
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:py-7">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 pb-5 pt-4 sm:px-6 lg:pb-7">
       <SetupCard />
       <BackupReminder />
       {/* Heading */}

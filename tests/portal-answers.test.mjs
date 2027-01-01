@@ -75,3 +75,18 @@ test("every question has an answer in both languages, also when there is nothing
     }
   }
 });
+
+test("the spaces nobody pays for: our own first, then the gifts, with their area", () => {
+  const booths = [
+    { id: "b1", hall_id: "h1", code: "A1", status: "blocked", zone: "ngo: خیریه نمونه", area_m2: 9, deal_id: null },
+    { id: "b2", hall_id: "h1", code: "A2", status: "blocked", zone: "office", area_m2: 30, deal_id: null },
+    { id: "b3", hall_id: "h1", code: "A3", status: "blocked", zone: null, area_m2: 50, deal_id: null },
+    { id: "b4", hall_id: "h1", code: "A4", status: "paid", zone: "office", area_m2: 50, deal_id: "d1" },
+  ];
+  const a = answer("given", facts({ booths }), now);
+  assert.match(a.summary, /۱ فضای خودمان و ۱ غرفه رایگان/);
+  assert.match(a.summary, /۳۹/);
+  assert.equal(JSON.stringify(a).includes("A3"), false, "a booth that is simply closed isn't given to anyone");
+  assert.equal(JSON.stringify(a).includes("A4"), false);
+  assert.ok(JSON.stringify(a).includes("خیریه نمونه"));
+});
