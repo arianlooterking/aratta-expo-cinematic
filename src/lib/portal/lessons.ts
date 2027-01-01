@@ -23,6 +23,7 @@ export type LessonKey =
   | "pipeline"
   | "contracts"
   | "website"
+  | "site-content"
   | "accounting"
   | "invoice"
   | "books"
@@ -1007,8 +1008,8 @@ export const LESSONS: Lesson[] = [
     steps: [
       {
         target: "website-tabs",
-        title: { fa: "سه برگه", en: "Three tabs" },
-        body: { fa: "«درخواست ها» فرم هایی است که مردم در سایت پر کرده اند. «خبرها» و «نمایشگاه ها» همان چیزی است که روی سایت دیده می شود.", en: "Requests are forms people filled in on the website. News and Exhibitions are what the website shows." },
+        title: { fa: "برگه ها", en: "The tabs" },
+        body: { fa: "«درخواست ها» فرم هایی است که مردم در سایت پر کرده اند. «صفحه اول و بخش ها»، «عکس و فیلم»، «خبرها» و «نمایشگاه ها» همان چیزی است که روی سایت دیده می شود.", en: "Requests are forms people filled in on the website. Home page, Media, News and Exhibitions are what the website shows." },
       },
       {
         target: "website-body",
@@ -1043,6 +1044,52 @@ export const LESSONS: Lesson[] = [
       route: "/website",
       steps: [{ check: "request-answered", text: { fa: "یک درخواست تازه را باز کنید و وضعیتش را «تماس گرفته شد» کنید", en: "Open a new request and mark it as contacted" } }],
     },
+  },
+  {
+    key: "site-content",
+    section: "sales",
+    title: { fa: "متن، عکس و فیلم سایت", en: "The website's texts, pictures and films" },
+    gain: { fa: "سایت را بدون برنامه نویس به روز نگه می دارید.", en: "You keep the website up to date without a programmer." },
+    route: "/website?tab=content",
+    steps: [
+      {
+        target: "content-status",
+        title: { fa: "پیش نویس، پیش نمایش، انتشار", en: "Draft, preview, publish" },
+        body: { fa: "هر تغییر اول پیش نویس است و مردم آن را نمی بینند. «پیش نمایش» سایت را با تغییرها نشان می دهد و «انتشار همه» آن را برای همه روی سایت می برد.", en: "Every change starts as a draft that visitors don't see. Preview shows the site with your changes, and Publish all puts them on the website for everyone." },
+      },
+      {
+        target: "content-sections",
+        title: { fa: "بخش های صفحه اول", en: "Home page sections" },
+        body: { fa: "با پیکان ها ترتیب را عوض کنید، با چشم بخشی را پنهان کنید و با مداد متن ها را به فارسی و انگلیسی بنویسید. «افزودن بخش» متن و عکس، فیلم، گالری، خط زمانی، عدد یا دعوت به ثبت نام اضافه می کند.", en: "Use the arrows to change the order, the eye to hide a section and the pencil to write its texts in Persian and English. Add a section adds text and picture, film, gallery, timeline, figures or a call to register." },
+      },
+      {
+        target: "website-tabs",
+        title: { fa: "عکس و فیلم", en: "Media" },
+        body: { fa: "در برگه «عکس و فیلم» پرونده ها را یک بار بارگذاری کنید و برای هر کدام شرح کوتاه بنویسید؛ بعد در هر بخش از همین جا انتخابشان کنید.", en: "Upload files once under Media and give each a short description; then choose them from there in any section." },
+      },
+    ],
+    quiz: [
+      {
+        ask: { fa: "متن خدمات را عوض کردید و «ذخیره پیش نویس» زدید. مردم چه می بینند؟", en: "You changed the services text and saved a draft. What do visitors see?" },
+        options: [
+          { fa: "متن تازه را", en: "The new text" },
+          { fa: "همان متن قبلی را، تا وقتی منتشر شود", en: "The old text, until it is published" },
+          { fa: "صفحه خالی", en: "An empty page" },
+        ],
+        answer: 1,
+        why: { fa: "پیش نویس فقط برای همکاران است؛ با انتشار روی سایت می رود و نسخه قبلی هم نگه داشته می شود.", en: "A draft is for colleagues only; publishing puts it on the website, and the earlier version is kept." },
+      },
+      {
+        ask: { fa: "متن فارسی را نوشتید ولی انگلیسی خالی است. چه کنید؟", en: "You wrote the Persian text but the English one is empty. What do you do?" },
+        options: [
+          { fa: "همان متن را به انگلیسی هم بنویسم", en: "Write the same in English too" },
+          { fa: "مهم نیست", en: "It doesn't matter" },
+          { fa: "متن فارسی را پاک کنم", en: "Delete the Persian text" },
+        ],
+        answer: 0,
+        why: { fa: "صفحه انگلیسی باید همان چیزها را بگوید؛ وگرنه متن فارسی در آن دیده می شود.", en: "The English page must say the same things; otherwise it shows the Persian text." },
+      },
+    ],
   },
   /* ------------------------------------------------------------- Money */
   {

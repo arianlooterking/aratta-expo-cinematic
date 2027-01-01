@@ -7,7 +7,7 @@ import type { WebsiteContent, WebsiteMedia, WebsitePost } from "@/lib/portal/typ
 import { canManageWebsite } from "@/lib/portal/website";
 import { mediaPaths, mediaUrl, type MediaValue } from "@/lib/website-content";
 import { useCollection, usePortal } from "../../PortalProvider";
-import { Button, Card, Empty, Field, Input, Pill, Segmented, Sheet, Skeleton } from "../../ui";
+import { Button, Empty, Field, Input, Pill, Segmented, Sheet, Skeleton } from "../../ui";
 import { NotReady } from "../NotReady";
 import { asValue, MAX_FILM_BYTES, readableSize, uploadError, uploadMedia, useMediaSrc } from "./media";
 

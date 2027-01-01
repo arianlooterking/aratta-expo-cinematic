@@ -325,7 +325,7 @@ export function parseKey(key: string): { kind: "layout" } | { kind: "area"; area
   if (key === LAYOUT_KEY) return { kind: "layout" };
   if (key.startsWith("area.")) {
     const area = key.slice(5);
-    return area in AREAS ? { kind: "area", area: area as AreaKey } : null;
+    return Object.hasOwn(AREAS, area) ? { kind: "area", area: area as AreaKey } : null;
   }
   if (key.startsWith("block.")) {
     const id = key.slice(6);
@@ -363,7 +363,8 @@ export function normalizeLayout(raw: unknown, blockIds: Iterable<string> = []): 
   BUILT_IN_SECTIONS.forEach((s, i) => {
     if (seen.has(s.key)) return;
     const before = BUILT_IN_SECTIONS.slice(0, i).reverse().find((p) => seen.has(p.key));
-    order.splice(before ? order.indexOf(before.key) + 1 : 0, 0, s.key);
+    const after = before ? null : BUILT_IN_SECTIONS.slice(i + 1).find((p) => seen.has(p.key));
+    order.splice(before ? order.indexOf(before.key) + 1 : after ? order.indexOf(after.key) : order.length, 0, s.key);
     seen.add(s.key);
   });
   const hidden = (Array.isArray(source.hidden) ? source.hidden : []).filter((e): e is string => typeof e === "string" && seen.has(e));
@@ -415,7 +416,7 @@ export function safeLink(value: unknown): string {
   const v = value.trim();
   if (!v || v.length > 500) return "";
   if (/^\/(?!\/)[^\s]*$/.test(v) || /^#[\w-]+$/.test(v)) return v;
-  if (/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(v)) return v;
+  if (/^https?:\/\/[^\s/$.?#][^\s]*$/i.test(v)) return v;
   if (/^mailto:[^\s@]+@[^\s@]+$/i.test(v) || /^tel:\+?[\d\s-]{5,20}$/i.test(v)) return v;
   return "";
 }
@@ -496,7 +497,7 @@ export function emptyBlock(type: BlockType): Doc {
 
 export function blockType(doc: unknown): BlockType | null {
   const t = doc && typeof doc === "object" ? (doc as Doc).type : null;
-  return typeof t === "string" && t in BLOCKS ? (t as BlockType) : null;
+  return typeof t === "string" && Object.hasOwn(BLOCKS, t) ? (t as BlockType) : null;
 }
 
 export function cleanBlock(raw: unknown): Doc | null {
