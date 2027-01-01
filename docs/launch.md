@@ -169,6 +169,10 @@ single requests from about 55 of 59 places were fine, and so was
   number of requests, not the time. With the name `arattaexpo.ir` against the old host
   in Germany nothing is cut. So the cut is at Liara's entry server or on the route into
   Iran. Nothing in this repository causes or cures it.
+- The same afternoon Liara put a notice on its console: limits set by the country's
+  internet infrastructure disturb some services' international access and some
+  operators' users. Look for that notice first. It can also break the link to GitHub
+  that publishing needs.
 - To see it: `node scripts/check-site.mjs` prints a warning with the number of answers.
   A single `curl` looks healthy and proves nothing.
 - Only Liara can act on it: a support ticket with those facts. Until then
